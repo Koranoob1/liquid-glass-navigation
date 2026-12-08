@@ -6,9 +6,15 @@ CI checks out pinned [Morphe Patches](https://github.com/MorpheApp/morphe-patche
 
 - main: upstream v2.5.0 stable candidate.
 - dev: upstream v2.6.0-dev.4 prerelease candidate.
-- Liquid Glass v2: visible layered specular highlights and a selected-tab lens even on flat backgrounds; Android 13+ adds stronger AGSL refraction and safe overlapping sibling sampling. Older Android uses the optical overlay without refraction. Real backdrop distortion requires overlapping content and is device-dependent.
+- Liquid Glass v3: independent AGSL lenses for the bar and the animated selected tab, a lighter selected-tab tint, and low-blur overlapping sibling sampling. Older Android uses the optical overlay without refraction. Real backdrop distortion requires overlapping content and is device-dependent.
 - Select **Liquid Glass navigation** and enable the original Glass navigation bar in YouTube settings. Use the resulting full bundle instead of combining it with the official one.
 - No universal Manager/Patcher/YouTube compatibility or device test is claimed.
+
+## Diagnostics
+
+Use `adb logcat -s LiquidGlassNavigation` to verify `v3 optional patch active`, `v3 renderer active`, and the number of overlapping views. The original Glass navigation bar must be enabled. Fresh patching with the v3 MPP is required; the original MPP cannot be upgraded in place.
+
+The two-lens design is inspired by the supplied AndroidLiquidGlass 2.0.2 sample (`LiquidBottomTabs` and `Lens`); the implementation here is original Java/AGSL, not a direct Compose library port.
 
 ## Source and license
 

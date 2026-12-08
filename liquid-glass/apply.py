@@ -28,6 +28,7 @@ EDITS = [
 
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
+        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v3 optional patch active");
         invalidateSelf();
     }
 
@@ -40,6 +41,27 @@ EDITS = [
         } catch (RuntimeException | LinkageError error) {
             liquidGlassFailed = true;
             liquidGlassRenderer = null;
+            android.util.Log.w("LiquidGlassNavigation", "Backdrop lens fallback", error);
+            return false;
+        }
+    }
+
+    private void resetLiquidFrame() {
+        if (liquidGlassEnabled && android.os.Build.VERSION.SDK_INT >= 33
+                && liquidGlassRenderer != null) {
+            ((LiquidGlassRenderer) liquidGlassRenderer).reset();
+        }
+    }
+
+    private boolean drawLiquidSelection(Canvas canvas, RectF rect, float radius) {
+        if (!liquidGlassEnabled || liquidGlassFailed || android.os.Build.VERSION.SDK_INT < 33
+                || liquidGlassRenderer == null) return false;
+        try {
+            return ((LiquidGlassRenderer) liquidGlassRenderer).drawSelection(canvas, getBounds(), rect, radius);
+        } catch (RuntimeException | LinkageError error) {
+            liquidGlassFailed = true;
+            liquidGlassRenderer = null;
+            android.util.Log.w("LiquidGlassNavigation", "Selection lens fallback", error);
             return false;
         }
     }
@@ -53,7 +75,7 @@ EDITS = [
             liquidOpticsTop = rect.top;
             liquidOpticsBottom = rect.bottom;
             liquidOpticsGradient = new LinearGradient(0, rect.top, 0, rect.bottom,
-                    new int[]{0x88FFFFFF, 0x24FFFFFF, 0x04FFFFFF, 0x08000000, 0x35C8E4FF, 0x70FFFFFF},
+                    new int[]{0xA8FFFFFF, 0x35FFFFFF, 0x04FFFFFF, 0x08000000, 0x25DDEBFF, 0x8AFFFFFF},
                     new float[]{0f, 0.10f, 0.34f, 0.65f, 0.93f, 1f}, Shader.TileMode.CLAMP);
         }
         liquidOpticsPaint.setStyle(Paint.Style.FILL);
@@ -81,10 +103,23 @@ EDITS = [
     (GLASS, "                    host.drawBackdrop(canvas);", """                    if (!drawLiquidGlass(canvas, null, radius)) {
                         host.drawBackdrop(canvas);
                     }"""),
+    (GLASS, "            host.getCapsule(getBounds(), capsule);", """            resetLiquidFrame();
+            host.getCapsule(getBounds(), capsule);"""),
     (GLASS, "            drawIndicator(canvas);", """            drawLiquidOptics(canvas, capsule, radius, false);
             drawIndicator(canvas);"""),
-    (GLASS, "        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);", """        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);
-        drawLiquidOptics(canvas, scratch, radius, true);"""),
+    (GLASS, "        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);", """        if (liquidGlassEnabled) {
+            boolean refracted = drawLiquidSelection(canvas, scratch, radius);
+            int oldAlpha = indicatorPaint.getAlpha();
+            indicatorPaint.setAlpha(Math.min(oldAlpha, refracted ? 24 : 58));
+            try {
+                canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);
+            } finally {
+                indicatorPaint.setAlpha(oldAlpha);
+            }
+            drawLiquidOptics(canvas, scratch, radius, true);
+        } else {
+            canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);
+        }"""),
 ]
 ADDITIONS = {
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java": "LiquidGlassRenderer.java",

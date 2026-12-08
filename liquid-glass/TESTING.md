@@ -10,3 +10,7 @@
 ## v2 checks
 - On a solid black background, the capsule and selected pill should visibly differ with the optional patch enabled. With it disabled, upstream appearance must be unchanged.
 - Scroll a colorful feed underneath the bar and verify live bending; if the layout has no overlapping content, only highlights or native backdrop can be shown. Verify no flickering, ghost UI, or video movement.
+
+## v3
+- Use the v3-named MPP, select Liquid Glass navigation, and confirm `adb logcat -s LiquidGlassNavigation` reports the optional patch active and renderer active. Record overlapping sources and fallback warnings.
+- Compare selected-tab lens on a high-contrast thumbnail with the normal bar. The selected tab should distort the background independently without moving its icons or interfering with navigation.
