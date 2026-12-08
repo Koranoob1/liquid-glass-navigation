@@ -4,6 +4,8 @@ import android.graphics.Canvas;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Path;
+import android.graphics.Shader;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
@@ -24,6 +26,7 @@ final class LiquidGlassRenderer {
         uniform float4 capsule;
         uniform float radius;
         uniform float2 size;
+        uniform float lensStrength;
         half4 main(float2 p) {
             float2 center = (capsule.xy + capsule.zw) * 0.5;
             float2 halfSize = (capsule.zw - capsule.xy) * 0.5;
@@ -37,19 +40,29 @@ final class LiquidGlassRenderer {
                                    : float2(0.0, sign(delta.y));
             }
             normal = normal / max(length(normal), 0.001);
-            float band = max(2.0, min(radius * 0.95, halfSize.y * 0.9));
+            float band = max(2.0, min(radius * 1.2, halfSize.y * 0.98));
             float edge = 1.0 - smoothstep(0.0, band, abs(distance));
-            float bend = min(radius * 0.72, halfSize.y * 0.60) * edge * edge;
-            float2 samplePos = clamp(p - normal * bend, float2(0.5),
+            // Circular cross-section: maximum displacement near the rim, smooth at the center.
+            float bend = band * lensStrength * (1.0 - sqrt(max(0.0, 1.0 - edge * edge)));
+            float2 samplePos = clamp(center + delta * (1.0 - 0.09 * lensStrength) - normal * bend, float2(0.5),
                                      max(float2(0.5), size - 0.5));
             half4 c = content.eval(samplePos);
-            half4 red = content.eval(clamp(samplePos - normal * edge * 1.6, float2(0.5), size - 0.5));
-            half4 blue = content.eval(clamp(samplePos + normal * edge * 1.6, float2(0.5), size - 0.5));
+            half4 red = content.eval(clamp(samplePos - normal * edge * 2.0 * lensStrength, float2(0.5), size - 0.5));
+            half4 blue = content.eval(clamp(samplePos + normal * edge * 2.0 * lensStrength, float2(0.5), size - 0.5));
             return half4(min(red.r, c.a), c.g, min(blue.b, c.a), c.a);
         }
         """;
     private final RuntimeShader shader = new RuntimeShader(SHADER);
     private final RenderNode node = new RenderNode("LiquidGlassNavigation");
+    private final RenderNode selectionNode = new RenderNode("LiquidGlassSelection");
+    private final RuntimeShader selectionShader = new RuntimeShader(SHADER);
+    private final Path selectionClip = new Path();
+    private final RectF previousSelection = new RectF();
+    private float previousSelectionRadius = -1;
+    private int selectionW, selectionH;
+    private boolean ready, reported;
+    private boolean rawSources;
+    void reset() { ready = false; }
     private final RectF lastCapsule = new RectF();
     private int lastWidth, lastHeight;
     private float lastRadius = -1;
@@ -61,22 +74,33 @@ final class LiquidGlassRenderer {
     private final List<View> sources = new ArrayList<>();
 
     boolean draw(Canvas canvas, Drawable background, View target, Rect bounds, RectF capsule, float radius) {
+        ready = false;
         if (GlassBackdrop.isRecording()) return false;
         // Do not draw the target, its ancestors, or sibling video surfaces. Prefer real content
         // behind the capsule when it exists; otherwise keep the native drawable.
         collectSources(target);
         if (sources.isEmpty() && background == null) return false;
+        final boolean hasSources = !sources.isEmpty();
         final int w = bounds.width(), h = bounds.height();
         final float l = capsule.left - bounds.left, t = capsule.top - bounds.top;
         final float r = capsule.right - bounds.left, b = capsule.bottom - bounds.top;
-        if (w != lastWidth || h != lastHeight || radius != lastRadius
+        if (w != lastWidth || h != lastHeight || radius != lastRadius || rawSources != hasSources
                 || lastCapsule.left != l || lastCapsule.top != t
                 || lastCapsule.right != r || lastCapsule.bottom != b) {
             shader.setFloatUniform("size", (float) w, (float) h);
             shader.setFloatUniform("capsule", l, t, r, b);
             shader.setFloatUniform("radius", Math.max(1f, Math.min(radius, Math.min(r-l,b-t)/2)));
             node.setPosition(0, 0, w, h);
-            node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"));
+            shader.setFloatUniform("lensStrength", 0.95f);
+            RenderEffect lens = RenderEffect.createRuntimeShaderEffect(shader, "content");
+            // A low blur preserves edge detail; the native background is already blurred.
+            if (hasSources) {
+                float blur = Math.max(1f, target.getResources().getDisplayMetrics().density * 2f);
+                lens = RenderEffect.createChainEffect(lens,
+                        RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
+            }
+            node.setRenderEffect(lens);
+            rawSources = hasSources;
             lastWidth = w; lastHeight = h; lastRadius = radius;
             lastCapsule.set(l,t,r,b);
         }
@@ -106,6 +130,49 @@ final class LiquidGlassRenderer {
         try {
             canvas.translate(bounds.left,bounds.top);
             canvas.drawRenderNode(node);
+        } finally {
+            canvas.restoreToCount(save);
+        }
+        ready = true;
+        if (!reported) {
+            android.util.Log.i("LiquidGlassNavigation", "v3 renderer active; overlapping sources=" + sources.size());
+            reported = true;
+        }
+        return true;
+    }
+
+    /** A second independent lens, clipped to the animated selected tab. */
+    boolean drawSelection(Canvas canvas, Rect bounds, RectF rect, float radius) {
+        if (!ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
+        int w = bounds.width(), h = bounds.height();
+        if (w <= 0 || h <= 0 || rect.isEmpty()) return false;
+        if (!previousSelection.equals(rect) || radius != previousSelectionRadius
+                || w != selectionW || h != selectionH) {
+            selectionShader.setFloatUniform("size", (float) w, (float) h);
+            selectionShader.setFloatUniform("capsule", rect.left - bounds.left, rect.top - bounds.top,
+                    rect.right - bounds.left, rect.bottom - bounds.top);
+            selectionShader.setFloatUniform("radius", Math.max(1f, radius));
+            selectionShader.setFloatUniform("lensStrength", 1.25f);
+            selectionNode.setPosition(0, 0, w, h);
+            selectionNode.setRenderEffect(RenderEffect.createRuntimeShaderEffect(selectionShader, "content"));
+            previousSelection.set(rect);
+            previousSelectionRadius = radius;
+            selectionW = w;
+            selectionH = h;
+        }
+        RecordingCanvas recording = selectionNode.beginRecording(w, h);
+        try {
+            recording.drawRenderNode(node);
+        } finally {
+            selectionNode.endRecording();
+        }
+        int save = canvas.save();
+        try {
+            selectionClip.reset();
+            selectionClip.addRoundRect(rect, radius, radius, Path.Direction.CW);
+            canvas.clipPath(selectionClip);
+            canvas.translate(bounds.left, bounds.top);
+            canvas.drawRenderNode(selectionNode);
         } finally {
             canvas.restoreToCount(save);
         }
