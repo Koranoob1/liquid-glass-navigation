@@ -169,7 +169,7 @@ final class LiquidGlassRenderer {
     private final Rect targetVisible = new Rect();
     private final List<View> sources = new ArrayList<>();
 
-    boolean draw(Canvas canvas, Drawable background, View target, Rect bounds, RectF capsule, float radius, boolean dark) {
+    boolean draw(Canvas canvas, Drawable background, View target, Rect bounds, RectF capsule, float radius, boolean dark, boolean moving) {
         ready = false;
         if (GlassBackdrop.isRecording()) return false;
         final int w=bounds.width(), h=bounds.height();
@@ -177,7 +177,10 @@ final class LiquidGlassRenderer {
         final long now=SystemClock.uptimeMillis();
         density=target.getResources().getDisplayMetrics().density;
         final boolean preferRaw=quality>0 || background==null;
-        final long interval=quality==2?17L:quality==1?34L:67L;
+        final long normalInterval=quality==2?17L:quality==1?34L:67L;
+        // Avoid coinciding expensive raw hierarchy recordings with spring frames.
+        // Geometry changes still force immediate recording; normal cadence resumes at rest.
+        final long interval=moving?Math.max(34L,normalInterval):normalInterval;
         if(preferRaw) target.getLocationInWindow(targetLocation);
         final boolean geometryChanged=lastRawX!=targetLocation[0]||lastRawY!=targetLocation[1]
                 || !rawBounds.equals(capsule)||captureW!=w||captureH!=h;
@@ -285,7 +288,7 @@ final class LiquidGlassRenderer {
         ready=true;
         if(!reported||rawReported!=raw) {
             rawReported=raw;reported=true;
-            android.util.Log.i("LiquidGlassNavigation","v10 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
+            android.util.Log.i("LiquidGlassNavigation","v10.1 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
         }
         return true;
     }

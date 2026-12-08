@@ -50,3 +50,6 @@
 
 ## V10 motion checks
 - 60/120 Hz rapid tab changes, tap/hold/release, selected-tab horizontal drag to Home/Shorts/Subscriptions/You/Notifications, release outside/cancel/multitouch, long press after timeout, disabled animation, optional haptic, reduced motion, thermal/battery saver. Ensure Create/Search/Settings never trigger on drag and ordinary taps and long presses still work. Verify native dispatch triggers exactly one destination, clipped lens, no lingering frame callbacks at rest and no stuck press on detach. Compare V9.1 rendering and power under identical conditions.
+
+## V10.1 motion regression
+- Compare V10 and V10.1 on 60/120Hz with identical High/Clear settings, rapid taps and drag. Inspect frame timing and jank, full settled lens, temporary simplified moving lens, transition on settling, slow/fast drag, long press, dark/light contrast and outer clipping. Check no extra frame loop at rest, normal capture cadence restored, optional haptics and native selection unchanged. Actual frame-rate improvement is not claimed without measurements.
