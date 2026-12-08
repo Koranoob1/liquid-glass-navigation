@@ -134,6 +134,23 @@ jobs:
         with:
           name: liquid-glass-${{ steps.channel.outputs.upstream }}
           path: dist
+      - name: Sign MPP and verify pinned signer
+        env:
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          python3 liquid-glass/sign_mpp.py selftest
+          git fetch origin +refs/heads/main:refs/remotes/origin/main +refs/heads/dev:refs/remotes/origin/dev
+          for branch in main dev; do
+            if git show "origin/$branch:patches-bundle.json" > "$RUNNER_TEMP/pinned-$branch.json"; then
+              python3 -m json.tool "$RUNNER_TEMP/pinned-$branch.json" >/dev/null
+            else
+              rm -f "$RUNNER_TEMP/pinned-$branch.json"
+            fi
+          done
+          version=$(cat dist/version.txt)
+          python3 liquid-glass/sign_mpp.py sign "dist/patches-$version.mpp" --key-out dist/signing.pub --pin-manifest "$RUNNER_TEMP/pinned-main.json" --pin-manifest "$RUNNER_TEMP/pinned-dev.json"
+          python3 liquid-glass/sign_mpp.py verify "dist/patches-$version.mpp" --expected "$(cat dist/signing.pub)"
       - name: Publish immutable release and advance source manifest
         run: |
           set -euo pipefail
@@ -155,11 +172,15 @@ jobs:
             echo "Release tag already exists; refusing to replace immutable assets."
             exit 1
           fi
-          notes="Unofficial Liquid Glass Navigation build from $GITHUB_SHA; upstream ${{ steps.channel.outputs.upstream }}. Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is unsigned."
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Liquid Glass $version" --notes "$notes" "${flags[@]}" "dist/$asset" dist/source.tar.gz dist/LICENSE dist/NOTICE dist/LICENSE-APACHE-2.0 dist/THIRD_PARTY.md
+          notes="Unofficial Liquid Glass Navigation build from $GITHUB_SHA; upstream ${{ steps.channel.outputs.upstream }}. Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1)."
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Liquid Glass $version" --notes "$notes" "${flags[@]}" "dist/$asset" dist/source.tar.gz dist/LICENSE dist/NOTICE dist/LICENSE-APACHE-2.0 dist/THIRD_PARTY.md dist/signing.pub
           # Verify the expected release asset exists before publishing its URL.
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$asset"
-          export VERSION="$version" ASSET="$asset" RELEASE_NOTES="$notes"
+          mkdir -p "$RUNNER_TEMP/verified-release"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$RUNNER_TEMP/verified-release"
+          python3 liquid-glass/sign_mpp.py verify "$RUNNER_TEMP/verified-release/$asset" --expected "$(cat dist/signing.pub)"
+          cmp "dist/$asset" "$RUNNER_TEMP/verified-release/$asset"
+          export VERSION="$version" ASSET="$asset" RELEASE_NOTES="$notes" PUBLIC_KEY="$(cat dist/signing.pub)"
           python3 - <<'PY'
           import json, os
           from datetime import datetime, timezone
@@ -171,7 +192,7 @@ jobs:
               "created_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "description":os.environ["RELEASE_NOTES"],
               "signature_download_url":"",
-              "public_key":None,
+              "public_key":os.environ["PUBLIC_KEY"],
           }
           Path("patches-bundle.json").write_text(json.dumps(manifest,indent=2)+"\n")
           PY
