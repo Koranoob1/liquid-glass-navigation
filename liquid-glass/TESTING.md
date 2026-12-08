@@ -47,3 +47,6 @@
 
 ## V9.1 performance regression checks
 - Compare V9 and V9.1 using identical quality, preset, background, brightness and refresh rate. Inspect lens edges, dispersion, magnification and spring drag; verify no visible seam or cropped highlights. Test feed scrolling, opening search, switching pages, miniplayer, native fallback, source replacement and visibility, rotation and thermal/power saver. Source discovery interval must not reduce recording cadence. Measure GPU time, frames and thermal/power before claiming gains. Verify both builds and stable-before-dev version ordering.
+
+## V10 motion checks
+- 60/120 Hz rapid tab changes, tap/hold/release, selected-tab horizontal drag to Home/Shorts/Subscriptions/You/Notifications, release outside/cancel/multitouch, long press after timeout, disabled animation, optional haptic, reduced motion, thermal/battery saver. Ensure Create/Search/Settings never trigger on drag and ordinary taps and long presses still work. Verify native dispatch triggers exactly one destination, clipped lens, no lingering frame callbacks at rest and no stuck press on detach. Compare V9.1 rendering and power under identical conditions.

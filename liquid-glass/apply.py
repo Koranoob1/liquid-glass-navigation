@@ -10,6 +10,12 @@ NAV = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/Nav
 SETTINGS = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/Settings.java"
 FRAGMENT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment.java"
 EDITS = [
+    (GLASS, "    public void onSelectedTabChanged() {", """    public void onSelectedTabChanged() {
+        if (liquidGlassEnabled && liquidTouch) {
+            indicatorAnimator.cancel();
+            invalidateSelf();
+            return;
+        }"""),
     (GLASS, "public void invalidateDrawable(@NonNull Drawable who) {", """public void invalidateDrawable(@NonNull Drawable who) {
             markLiquidNativeDirty();"""),
     (GLASS, "public void setAppBackground(@Nullable Drawable background) {", """public void setAppBackground(@Nullable Drawable background) {
@@ -19,7 +25,12 @@ EDITS = [
         final LiquidGlassTabClip liquidTabClip = new LiquidGlassTabClip();
         pivotBar.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) {}
-            @Override public void onViewDetachedFromWindow(View v) { liquidTabClip.clear(); }
+            @Override public void onViewDetachedFromWindow(View v) {
+                liquidTabClip.clear();
+                GlassCapsuleDrawable old=currentDrawable.get();
+                if (old!=null && v.getBackground()==old) old.resetLiquidMotion();
+                clearLiquidGesture(v);
+            }
         });"""),
     (YT, "            if (layoutChanged && skippedFrames[0] < 2) {", """            // Clip the entire PivotBar render node: background, children, foreground,
             // and the bar's own overlay. A child-only outline misses native pressed effects.
@@ -62,6 +73,7 @@ EDITS = [
     (FRAGMENT, "            preferenceScreen = getPreferenceScreen();", """            preferenceScreen = getPreferenceScreen();
             addLiquidGlassPreference();"""),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
+    public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
     public enum LiquidGlassQuality { ECONOMY, BALANCED, HIGH }
     public static final EnumSetting<LiquidGlassQuality> LIQUID_GLASS_QUALITY = new EnumSetting<>("morphe_liquid_glass_quality", LiquidGlassQuality.BALANCED, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_ENABLED = new BooleanSetting("morphe_liquid_glass_enabled", TRUE, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
@@ -102,9 +114,9 @@ EDITS = [
     private float liquidBlur = 2.8f, liquidRefraction = 1f, liquidOpacity = 0.25f, liquidHighlight = 1f;
     private boolean liquidAutoPower = true, liquidTouch = true;
     private int liquidQuality = 1;
-    private float liquidDragOffset, liquidDownX;
+    private final LiquidGlassMotion liquidMotion = new LiquidGlassMotion();
     private boolean liquidTracking;
-    private final ValueAnimator liquidReturnAnimator = ValueAnimator.ofFloat(0f,1f);
+    private float liquidDragCenter;
 
     public void configureLiquidGlass(float blur, float refraction, float opacity, float highlight, boolean power, boolean touch, int quality) {
         liquidBlur = Math.max(0f,Math.min(10f,blur));
@@ -138,72 +150,36 @@ EDITS = [
     private final Paint liquidOpticsPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF liquidOpticsBounds = new RectF();
     private final RectF liquidSelectedBounds = new RectF();
-    private final ValueAnimator liquidPressAnimator = ValueAnimator.ofFloat(0f,1f);
     private float liquidPress;
-    private boolean liquidPressInitialized;
     private LinearGradient liquidOpticsGradient, liquidSelectedGradient;
     private final RectF liquidGradientBounds = new RectF();
     private final RectF liquidSelectedGradientBounds = new RectF();
 
-    private static float spring(float x) {
-        if (x >= 1f) return 1f;
-        return (float)(1.0-Math.exp(-6.0*x)*Math.cos(9.0*x));
-    }
-
     public void liquidTouchPosition(int action,float x) {
         if (!liquidGlassEnabled || !liquidTouch) return;
         if (action == android.view.MotionEvent.ACTION_DOWN) {
-            liquidReturnAnimator.cancel();
-            liquidDragOffset=0f;
-            liquidTracking=lastIndicatorValid && x>=lastIndicatorLeft && x<=lastIndicatorRight;
-            liquidDownX=x;
-            setLiquidPressed(true);
-        } else if (action == android.view.MotionEvent.ACTION_MOVE && liquidTracking) {
-            liquidDragOffset=x-liquidDownX;
-            invalidateSelf();
-        } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL
+            liquidTracking=false;
+            liquidMotion.press(true);
+        } else if (action == android.view.MotionEvent.ACTION_MOVE) {
+            liquidTracking=true;
+            liquidDragCenter=x;
+        } else if (action == android.view.MotionEvent.ACTION_UP
+                || action == android.view.MotionEvent.ACTION_CANCEL
                 || action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
             liquidTracking=false;
-            setLiquidPressed(false);
-            liquidReturnAnimator.cancel();
-            liquidReturnAnimator.removeAllUpdateListeners();
-            final float from=liquidDragOffset;
-            if(Math.abs(from)>0.5f) {
-                liquidReturnAnimator.setDuration(380);
-                liquidReturnAnimator.setInterpolator(input -> spring(input));
-                liquidReturnAnimator.addUpdateListener(anim -> {
-                    liquidDragOffset=from*(1f-(float)anim.getAnimatedValue());
-                    invalidateSelf();
-                });
-                liquidReturnAnimator.start();
-            } else {liquidDragOffset=0f;invalidateSelf();}
+            liquidMotion.press(false);
         }
+        invalidateSelf();
     }
 
-    public void setLiquidPressed(boolean pressed) {
-        if (!liquidGlassEnabled || !liquidTouch) return;
-        if (!liquidPressInitialized) {
-            liquidPressAnimator.addUpdateListener(animation -> {
-                liquidPress = (float) animation.getAnimatedValue();
-                invalidateSelf();
-            });
-            liquidPressInitialized = true;
-        }
-        liquidPressAnimator.cancel();
-        liquidPressAnimator.setFloatValues(liquidPress, pressed ? 1f : 0f);
-        liquidPressAnimator.setDuration(pressed ? 150 : 280);
-        liquidPressAnimator.setInterpolator(input -> spring(input));
-        liquidPressAnimator.start();
+    public void resetLiquidMotion() {
+        liquidTracking=false;
+        liquidPress=0f;
+        liquidMotion.reset();
     }
 
     private float liquidProgress() {
-        if (!liquidTouch) return 0f;
-        float progress = liquidPress;
-        if (indicatorAnimator.isRunning()) {
-            float f = (float) indicatorAnimator.getAnimatedValue();
-            progress = Math.max(progress, (float)Math.sin(Math.PI * Math.max(0f,Math.min(1f,f))));
-        }
-        return Math.max(0f,Math.min(1f,progress));
+        return liquidTouch ? liquidPress : 0f;
     }
     // Keep the API-33 implementation lazy.
     private Object liquidGlassRenderer;
@@ -217,11 +193,8 @@ EDITS = [
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
         if (enabled) {
-            android.util.Log.i("LiquidGlassNavigation", "v9.1 optional patch active");
-            if (liquidTouch) {
-                indicatorAnimator.setDuration(360);
-                indicatorAnimator.setInterpolator(input -> spring(input));
-            }
+            android.util.Log.i("LiquidGlassNavigation", "v10 optional patch active");
+            // Custom motion uses a damped physical spring rather than a time interpolator.
         }
         invalidateSelf();
     }
@@ -303,7 +276,13 @@ EDITS = [
         canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
     }"""),
     (NAV, "    public static MotionEvent navigationBarTouched(MotionEvent event) {", """    public static MotionEvent navigationBarTouched(MotionEvent event) {
-        YouTubeGlassNavigationBar.liquidGlassTouch(event);"""),
+        MotionEvent liquidEvent=YouTubeGlassNavigationBar.liquidGlassTouch(event,tabLongPressed);
+        if(liquidEvent!=event){
+            cancelTabLongPress();
+            touchedTabRef=new WeakReference<>(null);
+            tabLongPressed=false;
+            return liquidEvent;
+        }"""),
     (YT, "    private YouTubeGlassNavigationBar() {", """    private static boolean liquidGlassActive() {
         return isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
     }
@@ -322,13 +301,136 @@ EDITS = [
     }
 
     private static final int[] liquidTouchLocation = new int[2];
-    static void liquidGlassTouch(android.view.MotionEvent event) {
-        if (!liquidGlassActive()) return;
-        GlassCapsuleDrawable drawable = currentDrawable.get();
+    private static final int[] liquidTabLocation = new int[2];
+    private static WeakReference<View> liquidGestureBar=new WeakReference<>(null);
+    private static WeakReference<View> liquidHoverTab=new WeakReference<>(null);
+    private static float liquidStartX,liquidStartY,liquidGrabOffset;
+    private static long liquidStartTime;
+    private static boolean liquidCandidate,liquidDragging,liquidSynthetic;
+    private static int liquidGestureGeneration;
+
+    private static void clearLiquidGesture(View bar) {
+        if(liquidGestureBar.get()!=bar)return;
+        liquidCandidate=false;liquidDragging=false;
+        liquidHoverTab.clear();liquidGestureBar.clear();
+        liquidGestureGeneration++;
+    }
+
+    private static boolean belongsTo(View tab,View bar) {
+        android.view.ViewParent parent=tab.getParent();
+        while(parent instanceof View v){
+            if(v==bar)return true;
+            parent=v.getParent();
+        }
+        return false;
+    }
+
+    private static View liquidTabAt(View bar,float rawX,float rawY) {
+        synchronized(tabViews){
+            for(java.util.Map.Entry<NavigationButton,WeakReference<View>> entry:tabViews.entrySet()){
+                NavigationButton button=entry.getKey();
+                // Only regular navigation destinations, not action buttons.
+                if(button!=NavigationButton.HOME && button!=NavigationButton.SHORTS
+                        && button!=NavigationButton.SUBSCRIPTIONS && button!=NavigationButton.LIBRARY
+                        && button!=NavigationButton.NOTIFICATIONS)continue;
+                View tab=entry.getValue().get();
+                if(tab==null||!tab.isShown()||!tab.isEnabled()||!belongsTo(tab,bar))continue;
+                tab.getLocationOnScreen(liquidTabLocation);
+                if(rawX>=liquidTabLocation[0]&&rawX<liquidTabLocation[0]+tab.getWidth()
+                        &&rawY>=liquidTabLocation[1]&&rawY<liquidTabLocation[1]+tab.getHeight())return tab;
+            }
+        }
+        return null;
+    }
+
+    private static android.view.MotionEvent cancelLiquidTouch(android.view.MotionEvent event){
+        android.view.MotionEvent cancel=android.view.MotionEvent.obtain(event);
+        cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+        return cancel;
+    }
+
+    static android.view.MotionEvent liquidGlassTouch(android.view.MotionEvent event,boolean longPressed) {
+        if(liquidSynthetic||!liquidGlassActive()||!Settings.LIQUID_GLASS_TOUCH.get())return event;
+        GlassCapsuleDrawable drawable=currentDrawable.get();
         View bar=currentPivotBar.get();
-        if (drawable == null || bar == null || bar.getBackground()!=drawable) return;
+        if(drawable==null||bar==null||bar.getBackground()!=drawable||!bar.isShown())return event;
         bar.getLocationOnScreen(liquidTouchLocation);
-        drawable.liquidTouchPosition(event.getActionMasked(),event.getRawX()-liquidTouchLocation[0]);
+        float x=event.getRawX(),y=event.getRawY();
+        int action=event.getActionMasked();
+        if(action==android.view.MotionEvent.ACTION_DOWN){
+            liquidGestureGeneration++;
+            liquidGestureBar=new WeakReference<>(bar);
+            View tab=liquidTabAt(bar,x,y);
+            liquidCandidate=tab!=null&&tab==getSelectedTabView();
+            liquidDragging=false;liquidHoverTab.clear();
+            liquidStartX=x;liquidStartY=y;liquidStartTime=event.getEventTime();
+            if(liquidCandidate){
+                tab.getLocationOnScreen(liquidTabLocation);
+                liquidGrabOffset=liquidTabLocation[0]+tab.getWidth()/2f-x;
+            }
+            drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]);
+            return event;
+        }
+        if(liquidGestureBar.get()!=bar)return event;
+        if(action==android.view.MotionEvent.ACTION_MOVE){
+            float dx=Math.abs(x-liquidStartX),dy=Math.abs(y-liquidStartY);
+            int slop=android.view.ViewConfiguration.get(bar.getContext()).getScaledTouchSlop();
+            if(!liquidDragging&&liquidCandidate){
+                if(longPressed||event.getEventTime()-liquidStartTime>=android.view.ViewConfiguration.getLongPressTimeout()
+                        ||dy>slop&&dy>dx)liquidCandidate=false;
+                else if(dx>slop&&dx>dy*1.2f)liquidDragging=true;
+            }
+            if(liquidDragging){
+                drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]+liquidGrabOffset);
+                View hover=liquidTabAt(bar,x,y);
+                if(hover!=liquidHoverTab.get()){
+                    liquidHoverTab=new WeakReference<>(hover);
+                    if(hover!=null&&Settings.LIQUID_GLASS_HAPTIC.get())
+                        hover.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                }
+                return cancelLiquidTouch(event);
+            }
+            return event;
+        }
+        if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL
+                ||action==android.view.MotionEvent.ACTION_POINTER_DOWN){
+            boolean dragged=liquidDragging;
+            View destination=dragged&&action==android.view.MotionEvent.ACTION_UP&&!longPressed
+                    ?liquidTabAt(bar,x,y):null;
+            drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]);
+            clearLiquidGesture(bar);
+            if(dragged){
+                if(destination!=null&&destination!=getSelectedTabView()){
+                    final int generation=liquidGestureGeneration;
+                    bar.post(()->{
+                        if(generation!=liquidGestureGeneration||currentPivotBar.get()!=bar
+                                ||!bar.isAttachedToWindow()||!destination.isShown()
+                                ||!destination.isEnabled()||!belongsTo(destination,bar))return;
+                        // Run a native tap after the original drag is cancelled. The synthetic
+                        // pair must go through the bar itself, which owns its tab dispatch.
+                        bar.getLocationOnScreen(liquidTouchLocation);
+                        destination.getLocationOnScreen(liquidTabLocation);
+                        float tx=liquidTabLocation[0]+destination.getWidth()/2f;
+                        float ty=liquidTabLocation[1]+destination.getHeight()/2f;
+                        long now=android.os.SystemClock.uptimeMillis();
+                        android.view.MotionEvent down=android.view.MotionEvent.obtain(now,now,android.view.MotionEvent.ACTION_DOWN,tx,ty,0);
+                        android.view.MotionEvent up=android.view.MotionEvent.obtain(now,now,android.view.MotionEvent.ACTION_UP,tx,ty,0);
+                        // Dispatch expects bar-local coordinates; preserve screen-space raw
+                        // coordinates for Morphe's own tab hit testing.
+                        down.offsetLocation(-liquidTouchLocation[0],-liquidTouchLocation[1]);
+                        up.offsetLocation(-liquidTouchLocation[0],-liquidTouchLocation[1]);
+                        down.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                        up.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                        liquidSynthetic=true;
+                        try{bar.dispatchTouchEvent(down);bar.dispatchTouchEvent(up);}
+                        catch(RuntimeException ex){Logger.printException(()->"Liquid Glass drag selection failure",ex);}
+                        finally{liquidSynthetic=false;down.recycle();up.recycle();}
+                    });
+                }
+                return cancelLiquidTouch(event);
+            }
+        }
+        return event;
     }
 
     private YouTubeGlassNavigationBar() {"""),
@@ -357,20 +459,33 @@ EDITS = [
             }"""),
     (GLASS, "            if (rimScale <= 0) return;", """            if (liquidGlassEnabled || rimScale <= 0) return;"""),
     (GLASS, "        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);", """        if (liquidGlassEnabled) {
-            float progress = liquidProgress();
-            // Keep native tab click/drag semantics; animate only the selected glass surface.
             liquidSelectedBounds.set(scratch);
-            float offset=Math.max(capsule.left+INDICATOR_INSET-scratch.left,
-                    Math.min(capsule.right-INDICATOR_INSET-scratch.right,liquidDragOffset));
-            liquidSelectedBounds.offset(offset,0f);
-            // Leave breathing room around the selected lens even at full press.
-            // Bound its expansion before the final rounded-path clipping.
-            liquidSelectedBounds.inset(-scratch.width()*0.08f*progress,-scratch.height()*0.04f*progress);
+            if(liquidTouch){
+                float density=view.getResources().getDisplayMetrics().density;
+                float desired=liquidTracking?liquidDragCenter:scratch.centerX();
+                float half=scratch.width()/2f;
+                desired=Math.max(capsule.left+INDICATOR_INSET+half,
+                        Math.min(capsule.right-INDICATOR_INSET-half,desired));
+                boolean animate=view.isAttachedToWindow()&&view.isShown()
+                        && !liquidPowerSaving()
+                        && (android.os.Build.VERSION.SDK_INT<26||ValueAnimator.areAnimatorsEnabled());
+                liquidMotion.step(android.os.SystemClock.uptimeMillis(),desired,scratch.width(),density,animate);
+                liquidPress=liquidMotion.pressValue();
+                float stretch=liquidMotion.stretch();
+                float width=liquidMotion.width()*(1f+0.16f*liquidPress+0.18f*stretch);
+                float height=scratch.height()*(1f+0.08f*liquidPress-0.05f*stretch);
+                float center=Math.max(capsule.left+width/2f,
+                        Math.min(capsule.right-width/2f,liquidMotion.center()));
+                liquidSelectedBounds.set(center-width/2f,scratch.centerY()-height/2f,
+                        center+width/2f,scratch.centerY()+height/2f);
+                if(animate&&liquidMotion.isMoving())view.postInvalidateOnAnimation();
+            }
+            float progress=Math.max(liquidProgress(),liquidMotion.stretch()*0.65f);
             if (!liquidSelectedBounds.intersect(capsule.left + INDICATOR_INSET * 0.5f,
                     capsule.top + INDICATOR_INSET * 0.5f,
                     capsule.right - INDICATOR_INSET * 0.5f,
                     capsule.bottom - INDICATOR_INSET * 0.5f)) return;
-            float lensRadius = liquidSelectedBounds.height()/2f;
+            float lensRadius = Math.min(liquidSelectedBounds.width(),liquidSelectedBounds.height())/2f;
             int clip = canvas.save();
             try {
                 canvas.clipPath(capsulePath);
@@ -389,6 +504,7 @@ EDITS = [
         }"""),
 ]
 ADDITIONS = {
+    "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassMotion.java": "LiquidGlassMotion.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassTabClip.java": "LiquidGlassTabClip.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/LiquidGlassSettingsDialog.java": "LiquidGlassSettingsDialog.java",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java": "LiquidGlassRenderer.java",

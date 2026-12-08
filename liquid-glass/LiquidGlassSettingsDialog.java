@@ -48,7 +48,7 @@ final class LiquidGlassSettingsDialog {
     private final TextView[] choices = new TextView[4];
     private final SeekBar[] bars = new SeekBar[4];
     private final TextView[] numbers = new TextView[4];
-    private Switch enabled, power, touch;
+    private Switch enabled, power, touch, haptic;
     private LinearLayout controls;
     private TextView presetSummary, valuesSummary;
     private Preview preview;
@@ -207,7 +207,9 @@ final class LiquidGlassSettingsDialog {
         LinearLayout performance=panel(root,8);
         power=toggle(performance,tr("자동 절전","Automatic battery saver"),tr("절전 또는 심한 발열 시 굴절 효과 줄이기","Reduce lens effects during battery saver or severe thermal stress"),Settings.LIQUID_GLASS_POWER_SAVER.get());
         View divider=new View(context); divider.setBackgroundColor(stroke); add(performance,divider,1,8);
-        touch=toggle(performance,tr("터치 애니메이션","Touch animation"),tr("탭 전환과 터치 시 렌즈 확대","Expand the lens on press and tab change"),Settings.LIQUID_GLASS_TOUCH.get());
+        touch=toggle(performance,tr("터치 애니메이션","Touch animation"),tr("탄성 렌즈 및 선택 탭 드래그","Spring lens and drag to select"),Settings.LIQUID_GLASS_TOUCH.get());
+        View hapticDivider=new View(context); hapticDivider.setBackgroundColor(stroke); add(performance,hapticDivider,1,8);
+        haptic=toggle(performance,tr("드래그 햅틱","Drag haptics"),tr("다른 탭에 닿을 때 가볍게 진동","Light tick when crossing a tab"),Settings.LIQUID_GLASS_HAPTIC.get());
         add(root,text(tr("저장 후 앱을 재시작하면 적용됩니다.","Changes apply after restarting YouTube."),12,secondary,false),-2,12);
         enabled.setOnCheckedChangeListener((b,on)->refresh());
         refresh();
@@ -226,7 +228,7 @@ final class LiquidGlassSettingsDialog {
                 .addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
                 .setNeutralButton(tr("초기화","Reset"),()->{
                     System.arraycopy(PRESETS[0],0,custom,0,4); selected=0; quality=1;
-                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); refresh();
+                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); refresh();
                 }).keepOpenOnNeutralClick()
                 .setCancelButton()
                 .setOkButton(tr("저장","Save"),this::save)
@@ -274,7 +276,8 @@ final class LiquidGlassSettingsDialog {
                 || Settings.LIQUID_GLASS_PRESET.get()!=preset
                 || Settings.LIQUID_GLASS_QUALITY.get().ordinal()!=quality
                 || Settings.LIQUID_GLASS_POWER_SAVER.get()!=power.isChecked()
-                || Settings.LIQUID_GLASS_TOUCH.get()!=touch.isChecked();
+                || Settings.LIQUID_GLASS_TOUCH.get()!=touch.isChecked()
+                || Settings.LIQUID_GLASS_HAPTIC.get()!=haptic.isChecked();
         for(int i=0;i<4;i++) changed|=SETTINGS[i].get()!=custom[i];
         if(!changed)return;
         Settings.LIQUID_GLASS_ENABLED.save(enabled.isChecked());
@@ -283,6 +286,7 @@ final class LiquidGlassSettingsDialog {
         for(int i=0;i<4;i++) SETTINGS[i].save(custom[i]);
         Settings.LIQUID_GLASS_POWER_SAVER.save(power.isChecked());
         Settings.LIQUID_GLASS_TOUCH.save(touch.isChecked());
+        Settings.LIQUID_GLASS_HAPTIC.save(haptic.isChecked());
         AbstractPreferenceFragment.setRestartNeeded();
     }
     /** Small illustrative Canvas preview, no live backdrop, shaders beyond a cached gradient, or animation loop. */
