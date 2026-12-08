@@ -31,7 +31,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - name: Use preinstalled Android SDK
+        run: |
+          test -d "$ANDROID_HOME"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
+            sdkmanager 'platforms;android-36'
+          fi
+          ls "$ANDROID_HOME/platforms"
       - name: Apply and verify overlay
         run: |
           git -C upstream rev-parse HEAD
