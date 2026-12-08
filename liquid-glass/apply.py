@@ -10,6 +10,22 @@ NAV = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/Nav
 SETTINGS = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/Settings.java"
 FRAGMENT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment.java"
 EDITS = [
+    (YT, "        CapsuleHost capsuleHost = new CapsuleHost(pivotBar);", """        CapsuleHost capsuleHost = new CapsuleHost(pivotBar);
+        final LiquidGlassTabClip liquidTabClip = new LiquidGlassTabClip();
+        pivotBar.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) { liquidTabClip.clear(); }
+        });"""),
+    (YT, "            if (layoutChanged && skippedFrames[0] < 2) {", """            // The drawable clips its own lens, but native child ripples are drawn later.
+            // Clip only the tabs, not the bar background/shadow or the system gesture area.
+            if (liquidGlassActive() && pivotBar.getBackground() == glass
+                    && pivotBar instanceof ViewGroup bar && bar.getChildCount() > 0
+                    && bar.getChildAt(0) instanceof ViewGroup tabs) {
+                liquidTabClip.sync(pivotBar, tabs, capsuleHost, glass.getBounds());
+            } else {
+                liquidTabClip.clear();
+            }
+            if (layoutChanged && skippedFrames[0] < 2) {"""),
     (FRAGMENT, """    @Override
     protected void initialize() {""", """    // Runtime-only preference: no additional Android resource IDs or XML declarations.
     private void addLiquidGlassPreference() {
@@ -140,7 +156,7 @@ EDITS = [
 
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
-        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v7.2 optional patch active");
+        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v7.3 optional patch active");
         invalidateSelf();
     }
 
@@ -275,7 +291,8 @@ EDITS = [
             // Keep native tab click/drag semantics; animate only the selected glass surface.
             liquidSelectedBounds.set(scratch);
             liquidSelectedBounds.inset(-scratch.width()*0.06f*progress,-scratch.height()*0.08f*progress);
-            liquidSelectedBounds.intersect(capsule);
+            // Keep the custom lens inside the capsule as well as the native touch feedback.
+            if (!liquidSelectedBounds.intersect(capsule)) return;
             float lensRadius = liquidSelectedBounds.height()/2f;
             int clip = canvas.save();
             try {
@@ -295,6 +312,7 @@ EDITS = [
         }"""),
 ]
 ADDITIONS = {
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassTabClip.java": "LiquidGlassTabClip.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/LiquidGlassSettingsDialog.java": "LiquidGlassSettingsDialog.java",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java": "LiquidGlassRenderer.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassNavigationPatch.kt": "LiquidGlassNavigationPatch.kt",

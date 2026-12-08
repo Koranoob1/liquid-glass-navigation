@@ -32,3 +32,6 @@
 
 ## v7.2 settings appearance
 - Open from the settings list and search with the keyboard visible; keyboard should hide. Test dark/light theme, large font, landscape and scroll, all four preset tiles, custom sliders, save/cancel/reset, unchanged save, and restart. Check no extra resource XML or resource IDs are added. Static preview is illustrative and should not create a rendering loop.
+
+## v7.3 pressed effect containment
+- Long-press first, middle and last tabs, then release or cancel; confirm no native pressed feedback extends outside the capsule. Verify icons, badges, outer shadow, system gesture handle, tab long-press actions, landscape/navigation rail and disabled Liquid Glass. Check both native and power-saver rendering. Confirm no new resource changes and no per-frame outline invalidation when geometry is unchanged.
