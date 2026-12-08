@@ -2,10 +2,12 @@
 
 Unofficial experimental Morphe-derived YouTube patch. Not affiliated with MorpheApp.
 
-CI checks out pinned [Morphe Patches](https://github.com/MorpheApp/morphe-patches) tags and applies the small source overlay before building a full MPP bundle.
+CI resolves published [Morphe Patches](https://github.com/MorpheApp/morphe-patches) release tags and applies the small source overlay before building a full MPP bundle.
 
-- main: upstream v2.5.0 stable candidate.
-- dev: upstream v2.6.0-dev.4 prerelease candidate.
+- main: follows the official stable manifest.
+- dev: follows the official prerelease manifest.
+- Tracker runs every three hours (GitHub scheduling is best effort); dispatches only the channel with changed upstream tag and no active build. Failed overlay/build/signing preserves the previous published manifest; later checks retry.
+- Project bundle versions use 3.0.<build-run> (stable) and 3.0.<build-run>-dev.1 (prerelease), separate from upstream versions to avoid historical custom-version downgrades. The Manager may choose the newer stable release for a prerelease source. Actual upstream tag and commit are recorded in the release and manifest.
 - Liquid Glass v6 Balanced: contrast-aware optical shading, native background preference, bounded fallback capture (at most about 30 recordings/s in stable geometry), one sample for the resting bar, three-channel dispersion during tab motion, and battery-saver native fallback. Android 13+ for GPU refraction. Actual power savings require device measurements.
 - Select **Liquid Glass navigation** and enable the original Glass navigation bar in YouTube settings. Use the resulting full bundle instead of combining it with the official one.
 - No universal Manager/Patcher/YouTube compatibility or device test is claimed.
@@ -26,4 +28,4 @@ See Actions for CI. For local builds, clone the desired upstream tag, run `pytho
 
 If GitHub Packages access fails, configure a read-only packages credential as repository secret MORPHE_PACKAGES_TOKEN and its username as variable MORPHE_PACKAGES_USER. Never commit credentials.
 
-The initial CI builds downloadable artifacts, not verified stable releases. Test the resulting MPP and APK before publishing.
+CI publishes signed MPP releases only after overlay, compile, ZIP and signing verification. This does not establish device compatibility or runtime safety. Keep MORPHE_SIGNING_KEY unchanged across both channels.
