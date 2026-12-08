@@ -40,6 +40,7 @@ final class LiquidGlassRenderer {
         uniform float refractionAmount;
         uniform float chromaticAberration;
         uniform float grain;
+        uniform float edgeLight;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -91,12 +92,23 @@ final class LiquidGlassRenderer {
                         (red.a+orange.a+yellow.a+green.a+cyan.a+blue.a+purple.a)/7.0);
                 }
             }
+            // A broad, directional optical bevel, distinct from a painted outline.
+            // Evaluate the SDF at the original coordinate so lighting stays attached to the lens.
+            float surfaceSd = sdRoundedRect(centeredCoord,halfSize,radius);
+            float2 normal = gradSdRoundedRect(centeredCoord,halfSize,radius);
+            float depth = max(0.0,-surfaceSd);
+            float rim = exp(-depth/max(1.0,refractionHeight*0.16));
+            float directional = max(0.0,dot(normal,safeNormalize(float2(-0.75,-1.0))));
+            float opposite = max(0.0,dot(normal,safeNormalize(float2(0.75,1.0))));
+            float spec = edgeLight*rim*(0.68*directional + 0.32*opposite);
+            color.rgb = mix(color.rgb,half3(color.a),half(clamp(spec,0.0,0.55)));
             // Haze-inspired very fine, stable grain; no texture allocation or frame-dependent noise.
             float n = fract(sin(dot(floor(coord),float2(12.9898,78.233)))*43758.5453)-0.5;
             color.rgb = clamp(color.rgb + half(n*grain)*color.a, half3(0.0), half3(color.a));
             return color;
         }
-        """;    private final RuntimeShader shader = new RuntimeShader(SHADER);
+        """;
+    private final RuntimeShader shader = new RuntimeShader(SHADER);
     private final RenderNode node = new RenderNode("LiquidGlassNavigation");
     private final RenderNode selectionNode = new RenderNode("LiquidGlassSelection");
     private final RuntimeShader selectionShader = new RuntimeShader(SHADER);
@@ -105,6 +117,7 @@ final class LiquidGlassRenderer {
     private float previousSelectionRadius = -1;
     private int selectionW, selectionH;
     private boolean ready, reported;
+    boolean hasLiveSource() { return ready && rawSources; }
     private boolean rawSources;
     private float density = 1f, cachedDensity = -1f, previousProgress = -1f;
     private RenderEffect cachedBlur;
@@ -139,19 +152,20 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("capsule", l, t, r, b);
             shader.setFloatUniform("radius", Math.max(1f, Math.min(radius, Math.min(r-l,b-t)/2)));
             node.setPosition(0, 0, w, h);
-            // LiquidBottomTabs: vibrancy 1.5, blur 8dp, lens height/amount 24dp.
-            shader.setFloatUniform("refractionHeight", Math.min(24f*density, (b-t)*0.48f));
-            shader.setFloatUniform("refractionAmount", Math.min(24f*density, (b-t)*0.48f));
+            // Clear variant of the supplied LiquidBottomTabs lens: smaller blur, stronger optical rim.
+            shader.setFloatUniform("refractionHeight", Math.min(18f*density, (b-t)*0.42f));
+            shader.setFloatUniform("refractionAmount", Math.min(22f*density, (b-t)*0.48f));
             shader.setFloatUniform("chromaticAberration", 0f);
-            shader.setFloatUniform("grain", 0.012f);
+            shader.setFloatUniform("grain", 0.004f);
+            shader.setFloatUniform("edgeLight", 0.33f);
             RenderEffect lens = RenderEffect.createRuntimeShaderEffect(shader, "content");
             if (hasSources) {
                 // Haze-inspired effect-slot reuse; only rebuild blur for density changes.
                 if (cachedBlur == null || cachedDensity != density) {
-                    float blur = Math.max(1f, 8f*density);
+                    float blur = Math.max(1f, 2.2f*density);
                     cachedBlur = RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP);
                     ColorMatrix cm = new ColorMatrix();
-                    cm.setSaturation(1.5f);
+                    cm.setSaturation(1.08f);
                     cachedVibrancy = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(cm));
                 }
                 lens = RenderEffect.createChainEffect(lens,
@@ -194,7 +208,7 @@ final class LiquidGlassRenderer {
         }
         ready = true;
         if (!reported) {
-            android.util.Log.i("LiquidGlassNavigation", "v4 renderer active; overlapping sources=" + sources.size());
+            android.util.Log.i("LiquidGlassNavigation", "v5 renderer active; overlapping sources=" + sources.size());
             reported = true;
         }
         return true;
@@ -202,7 +216,7 @@ final class LiquidGlassRenderer {
 
     /** A second independent lens, clipped to the animated selected tab. */
     boolean drawSelection(Canvas canvas, Rect bounds, RectF rect, float radius, float progress) {
-        if (progress <= 0.005f || !ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
+        if (!ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
         int w = bounds.width(), h = bounds.height();
         if (w <= 0 || h <= 0 || rect.isEmpty()) return false;
         if (!previousSelection.equals(rect) || radius != previousSelectionRadius
@@ -211,9 +225,10 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("capsule", rect.left - bounds.left, rect.top - bounds.top,
                     rect.right - bounds.left, rect.bottom - bounds.top);
             selectionShader.setFloatUniform("radius", Math.max(1f, radius));
-            selectionShader.setFloatUniform("refractionHeight", Math.min(10f*density*progress,rect.height()*0.48f));
-            selectionShader.setFloatUniform("refractionAmount", 14f*density*progress);
-            selectionShader.setFloatUniform("chromaticAberration", progress);
+            selectionShader.setFloatUniform("refractionHeight", Math.min((7f+3f*progress)*density,rect.height()*0.48f));
+            selectionShader.setFloatUniform("refractionAmount", (6f+8f*progress)*density);
+            selectionShader.setFloatUniform("chromaticAberration", 0.15f+0.45f*progress);
+            selectionShader.setFloatUniform("edgeLight", 0.22f+0.18f*progress);
             selectionShader.setFloatUniform("grain", 0f);
             previousProgress = progress;
             selectionNode.setPosition(0, 0, w, h);
