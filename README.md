@@ -54,3 +54,6 @@ Damped springs for lens center, width and pressure, velocity-dependent horizonta
 
 ## V10.1 smooth motion
 During physical motion or active drag the bar retains its main refraction, spring geometry, tint and directional rim, but skips the secondary RuntimeShader/RenderEffect pass. Full selected-lens optics resume on the first settled frame. High-mode raw recording interval is at least 34ms during motion, returning to 17ms at rest; geometry changes still refresh immediately. Rim gradients reuse a local matrix instead of allocating new shaders and arrays. Spring physics, native tap dispatch, haptic setting and V7.4 clipping are unchanged. The moving lens has less independent refraction/dispersion by design; actual smoothness and the transition at rest require device testing.
+
+## V10.2 rapid tab transitions
+Keeps the fast lens mode across repeated tab changes within 220ms. During a rapid burst, raw capture has a 50ms minimum interval while motion is active; ordinary animation remains 34ms and resting High returns to 17ms. A single delayed invalidation restores the full lens after the quiet window, with no continuous idle frame loop. Spring velocity is retained across targets, and invisible subpixel tails settle earlier. Native page loading itself is unchanged. Device frame timing and visual quality still require testing.

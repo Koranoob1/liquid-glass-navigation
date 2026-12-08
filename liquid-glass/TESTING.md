@@ -53,3 +53,6 @@
 
 ## V10.1 motion regression
 - Compare V10 and V10.1 on 60/120Hz with identical High/Clear settings, rapid taps and drag. Inspect frame timing and jank, full settled lens, temporary simplified moving lens, transition on settling, slow/fast drag, long press, dark/light contrast and outer clipping. Check no extra frame loop at rest, normal capture cadence restored, optional haptics and native selection unchanged. Actual frame-rate improvement is not claimed without measurements.
+
+## V10.2 rapid switching
+- Rapidly alternate regular tabs at 60/120Hz, compare V10.1/V10.2 with identical video/feed and quality. Verify no premature full lens between taps, single restore after settling, no idle animation loop or callback on detached view, normal high quality at rest, normal taps/drag/long press and thermal fallback. Distinguish YouTube page-loading jank from lens drawing. Check fast-to-full transition and temporary backdrop lag. Record actual frame times rather than infer FPS from capture interval.
