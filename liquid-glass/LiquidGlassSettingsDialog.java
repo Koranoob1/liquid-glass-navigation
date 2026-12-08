@@ -188,7 +188,7 @@ final class LiquidGlassSettingsDialog {
 
         heading(root,tr("성능 및 움직임","PERFORMANCE & MOTION"));
         LinearLayout performance=panel(root,8);
-        power=toggle(performance,tr("자동 절전","Automatic battery saver"),tr("시스템 절전 시 굴절 효과 줄이기","Reduce lens effects in battery saver"),Settings.LIQUID_GLASS_POWER_SAVER.get());
+        power=toggle(performance,tr("자동 절전","Automatic battery saver"),tr("절전 또는 심한 발열 시 굴절 효과 줄이기","Reduce lens effects during battery saver or severe thermal stress"),Settings.LIQUID_GLASS_POWER_SAVER.get());
         View divider=new View(context); divider.setBackgroundColor(stroke); add(performance,divider,1,8);
         touch=toggle(performance,tr("터치 애니메이션","Touch animation"),tr("탭 전환과 터치 시 렌즈 확대","Expand the lens on press and tab change"),Settings.LIQUID_GLASS_TOUCH.get());
         add(root,text(tr("저장 후 앱을 재시작하면 적용됩니다.","Changes apply after restarting YouTube."),12,secondary,false),-2,12);

@@ -10,6 +10,11 @@ NAV = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/Nav
 SETTINGS = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/Settings.java"
 FRAGMENT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment.java"
 EDITS = [
+    (GLASS, "public void invalidateDrawable(@NonNull Drawable who) {", """public void invalidateDrawable(@NonNull Drawable who) {
+            markLiquidNativeDirty();"""),
+    (GLASS, "public void setAppBackground(@Nullable Drawable background) {", """public void setAppBackground(@Nullable Drawable background) {
+        markLiquidNativeDirty();"""),
+    (GLASS, "for (int i = SHADOW_LAYERS; i >= 1; i--) {", """for (int i = liquidGlassEnabled && view.getClipToOutline() ? 0 : SHADOW_LAYERS; i >= 1; i--) {"""),
     (YT, "        CapsuleHost capsuleHost = new CapsuleHost(pivotBar);", """        CapsuleHost capsuleHost = new CapsuleHost(pivotBar);
         final LiquidGlassTabClip liquidTabClip = new LiquidGlassTabClip();
         pivotBar.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
@@ -113,7 +118,9 @@ EDITS = [
             liquidPowerCheck = now;
             android.os.PowerManager pm = (android.os.PowerManager) view.getContext()
                     .getSystemService(android.content.Context.POWER_SERVICE);
-            liquidPowerSave = pm != null && pm.isPowerSaveMode();
+            liquidPowerSave = pm != null && (pm.isPowerSaveMode()
+                    || (android.os.Build.VERSION.SDK_INT >= 29
+                    && pm.getCurrentThermalStatus() >= android.os.PowerManager.THERMAL_STATUS_SEVERE));
         }
         return liquidPowerSave;
     }
@@ -127,8 +134,9 @@ EDITS = [
     private final ValueAnimator liquidPressAnimator = ValueAnimator.ofFloat(0f,1f);
     private float liquidPress;
     private boolean liquidPressInitialized;
-    private LinearGradient liquidOpticsGradient;
+    private LinearGradient liquidOpticsGradient, liquidSelectedGradient;
     private final RectF liquidGradientBounds = new RectF();
+    private final RectF liquidSelectedGradientBounds = new RectF();
 
     public void setLiquidPressed(boolean pressed) {
         if (!liquidGlassEnabled || !liquidTouch) return;
@@ -158,9 +166,15 @@ EDITS = [
     // Keep the API-33 implementation lazy.
     private Object liquidGlassRenderer;
 
+    private void markLiquidNativeDirty() {
+        if (liquidGlassEnabled && android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
+            ((LiquidGlassRenderer) liquidGlassRenderer).invalidateNative();
+        }
+    }
+
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
-        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v7.4 optional patch active");
+        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v8 optional patch active");
         invalidateSelf();
     }
 
@@ -205,15 +219,19 @@ EDITS = [
         if (progress <= 0.005f) return;
         final float density = view.getResources().getDisplayMetrics().density;
         final float edge = Math.max(0.6f, 0.5f * density);
-        if (liquidOpticsGradient == null || !liquidGradientBounds.equals(rect)) {
-            liquidGradientBounds.set(rect);
-            liquidOpticsGradient = new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+        RectF cachedBounds = selected ? liquidSelectedGradientBounds : liquidGradientBounds;
+        LinearGradient gradient = selected ? liquidSelectedGradient : liquidOpticsGradient;
+        if (gradient == null || !cachedBounds.equals(rect)) {
+            cachedBounds.set(rect);
+            gradient = new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
                     new int[]{0xB0FFFFFF,0x35FFFFFF,0x08FFFFFF,0x25FFFFFF,0x90FFFFFF},
                     new float[]{0f,0.22f,0.5f,0.78f,1f}, Shader.TileMode.CLAMP);
+            if (selected) liquidSelectedGradient = gradient;
+            else liquidOpticsGradient = gradient;
         }
         liquidOpticsPaint.setStyle(Paint.Style.STROKE);
         liquidOpticsPaint.setColor(Color.WHITE);
-        liquidOpticsPaint.setShader(liquidOpticsGradient);
+        liquidOpticsPaint.setShader(gradient);
         liquidOpticsPaint.setAlpha(Math.round(255*Math.min(1f,progress*liquidHighlight)));
         liquidOpticsPaint.setStrokeWidth(edge);
         liquidOpticsBounds.set(rect);
