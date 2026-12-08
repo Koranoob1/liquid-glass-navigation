@@ -6,7 +6,7 @@ CI checks out pinned [Morphe Patches](https://github.com/MorpheApp/morphe-patche
 
 - main: upstream v2.5.0 stable candidate.
 - dev: upstream v2.6.0-dev.4 prerelease candidate.
-- Android 13+: experimental AGSL refraction of the native glass background; older Android and unavailable shaders retain upstream glass.
+- Liquid Glass v2: visible layered specular highlights and a selected-tab lens even on flat backgrounds; Android 13+ adds stronger AGSL refraction and safe overlapping sibling sampling. Older Android uses the optical overlay without refraction. Real backdrop distortion requires overlapping content and is device-dependent.
 - Select **Liquid Glass navigation** and enable the original Glass navigation bar in YouTube settings. Use the resulting full bundle instead of combining it with the official one.
 - No universal Manager/Patcher/YouTube compatibility or device test is claimed.
 

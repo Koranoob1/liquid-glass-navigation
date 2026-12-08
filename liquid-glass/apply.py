@@ -19,6 +19,10 @@ EDITS = [
     (GLASS, "    private final Host host;", """    private final Host host;
     private boolean liquidGlassEnabled;
     private boolean liquidGlassFailed;
+    private final Paint liquidOpticsPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF liquidOpticsBounds = new RectF();
+    private LinearGradient liquidOpticsGradient;
+    private float liquidOpticsTop = Float.NaN, liquidOpticsBottom = Float.NaN;
     // Keep the API-33 implementation lazy.
     private Object liquidGlassRenderer;
 
@@ -32,17 +36,55 @@ EDITS = [
                 || !canvas.isHardwareAccelerated() || getBounds().isEmpty()) return false;
         try {
             if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer();
-            ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, getBounds(), capsule, radius);
-            return true;
+            return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius);
         } catch (RuntimeException | LinkageError error) {
             liquidGlassFailed = true;
             liquidGlassRenderer = null;
             return false;
         }
+    }
+
+    // Optical highlights are independent of the availability of a native blurred background.
+    private void drawLiquidOptics(Canvas canvas, RectF rect, float radius, boolean selected) {
+        if (!liquidGlassEnabled || rect.width() <= 0 || rect.height() <= 0) return;
+        final float h = rect.height();
+        final float edge = Math.max(1f, h * (selected ? 0.025f : 0.034f));
+        if (liquidOpticsGradient == null || liquidOpticsTop != rect.top || liquidOpticsBottom != rect.bottom) {
+            liquidOpticsTop = rect.top;
+            liquidOpticsBottom = rect.bottom;
+            liquidOpticsGradient = new LinearGradient(0, rect.top, 0, rect.bottom,
+                    new int[]{0x88FFFFFF, 0x24FFFFFF, 0x04FFFFFF, 0x08000000, 0x35C8E4FF, 0x70FFFFFF},
+                    new float[]{0f, 0.10f, 0.34f, 0.65f, 0.93f, 1f}, Shader.TileMode.CLAMP);
+        }
+        liquidOpticsPaint.setStyle(Paint.Style.FILL);
+        liquidOpticsPaint.setColor(Color.WHITE);
+        liquidOpticsPaint.setShader(liquidOpticsGradient);
+        canvas.drawRoundRect(rect, radius, radius, liquidOpticsPaint);
+        liquidOpticsPaint.setStyle(Paint.Style.STROKE);
+        liquidOpticsPaint.setStrokeWidth(edge);
+        liquidOpticsBounds.set(rect);
+        liquidOpticsBounds.inset(edge / 2, edge / 2);
+        canvas.drawRoundRect(liquidOpticsBounds, Math.max(0, radius-edge/2), Math.max(0, radius-edge/2), liquidOpticsPaint);
+        liquidOpticsPaint.setShader(null);
+        liquidOpticsPaint.setStrokeWidth(Math.max(0.8f, edge * 0.38f));
+        liquidOpticsPaint.setColor(0x80FFFFFF);
+        liquidOpticsBounds.set(rect);
+        liquidOpticsBounds.inset(edge * 1.8f, edge * 1.8f);
+        if (!liquidOpticsBounds.isEmpty()) {
+            canvas.drawRoundRect(liquidOpticsBounds, Math.max(0, radius-edge*1.8f), Math.max(0, radius-edge*1.8f), liquidOpticsPaint);
+        }
     }"""),
+    (YT, "return capsule.height() * CORNER_RADIUS_FRACTION;", """return capsule.height() * (isPatchIncluded() ? 0.5f : CORNER_RADIUS_FRACTION);"""),
     (GLASS, "                    appBackground.draw(canvas);", """                    if (!drawLiquidGlass(canvas, appBackground, radius)) {
                         appBackground.draw(canvas);
                     }"""),
+    (GLASS, "                    host.drawBackdrop(canvas);", """                    if (!drawLiquidGlass(canvas, null, radius)) {
+                        host.drawBackdrop(canvas);
+                    }"""),
+    (GLASS, "            drawIndicator(canvas);", """            drawLiquidOptics(canvas, capsule, radius, false);
+            drawIndicator(canvas);"""),
+    (GLASS, "        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);", """        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);
+        drawLiquidOptics(canvas, scratch, radius, true);"""),
 ]
 ADDITIONS = {
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java": "LiquidGlassRenderer.java",
