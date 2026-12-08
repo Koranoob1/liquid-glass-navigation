@@ -26,3 +26,6 @@
 
 ## v7 settings
 - Verify EN/KO menu only appears with optional patch; standard glass must be enabled. Verify each preset, Custom slider limits, app restart persistence, disabled state restoring upstream glass, independent touch and battery saver switches. Native blur cannot be removed; test on both raw and native sources. Check shared music glass remains unchanged.
+
+## v7.1 resource-free settings
+- Repatch the same stock YouTube 21.49.124 APK with Liquid Glass enabled using Manager 2.11.0-dev.6 / Patcher 2.9.0-dev.6. Check that APK encoding finishes, then open the runtime Liquid Glass row and test saved preferences, cancel/reset, EN/KO and disabled patch. No new Android strings/arrays or preference XML are added by the optional patch. If encoding still fails, capture the first incremental-encoder warning and complete patch log; do not delete startup animation files.

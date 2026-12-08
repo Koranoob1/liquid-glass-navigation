@@ -8,59 +8,144 @@ YT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/YouT
 GLASS = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/GlassCapsuleDrawable.java"
 NAV = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java"
 SETTINGS = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/Settings.java"
-STRINGS = "patches/src/main/resources/addresources/values/youtube/strings.xml"
-KOREAN = "patches/src/main/resources/addresources/values-ko-rKR/youtube/strings.xml"
-ARRAYS = "patches/src/main/resources/addresources/values/youtube/arrays.xml"
+FRAGMENT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment.java"
 EDITS = [
-    (STRINGS, "</resources>", """    <string name="morphe_liquid_glass_screen_title">Liquid Glass</string>
-    <string name="morphe_liquid_glass_screen_summary">Configure the custom navigation glass. Enable the standard glass navigation bar first.</string>
-    <string name="morphe_liquid_glass_enabled_title">Enable Liquid Glass</string>
-    <string name="morphe_liquid_glass_enabled_summary">Use the custom lens instead of the standard Morphe glass.</string>
-    <string name="morphe_liquid_glass_preset_title">Glass preset</string>
-    <string name="morphe_liquid_glass_preset_balanced">Balanced</string>
-    <string name="morphe_liquid_glass_preset_clear">Clear</string>
-    <string name="morphe_liquid_glass_preset_tinted">Tinted</string>
-    <string name="morphe_liquid_glass_preset_custom">Custom</string>
-    <string name="morphe_liquid_glass_blur_title">Background blur</string>
-    <string name="morphe_liquid_glass_refraction_title">Refraction strength</string>
-    <string name="morphe_liquid_glass_opacity_title">Glass tint opacity</string>
-    <string name="morphe_liquid_glass_highlight_title">Reflection intensity</string>
-    <string name="morphe_liquid_glass_power_saver_title">Automatic battery saver</string>
-    <string name="morphe_liquid_glass_power_saver_summary">Use lightweight glass when Android battery saver is enabled.</string>
-    <string name="morphe_liquid_glass_touch_title">Touch lens animation</string>
-    <string name="morphe_liquid_glass_touch_summary">Expand and refract the selected tab while pressing or switching.</string>
-</resources>"""),
-    (KOREAN, "</resources>", """    <string name="morphe_liquid_glass_screen_title">리퀴드 글래스</string>
-    <string name="morphe_liquid_glass_screen_summary">커스텀 내비게이션 유리를 설정합니다. 기본 글래스 내비게이션 바를 먼저 켜세요.</string>
-    <string name="morphe_liquid_glass_enabled_title">리퀴드 글래스 활성화</string>
-    <string name="morphe_liquid_glass_enabled_summary">기본 Morphe 유리 대신 커스텀 렌즈를 사용합니다.</string>
-    <string name="morphe_liquid_glass_preset_title">유리 프리셋</string>
-    <string name="morphe_liquid_glass_preset_balanced">균형</string>
-    <string name="morphe_liquid_glass_preset_clear">투명</string>
-    <string name="morphe_liquid_glass_preset_tinted">틴트</string>
-    <string name="morphe_liquid_glass_preset_custom">사용자 지정</string>
-    <string name="morphe_liquid_glass_blur_title">배경 흐림</string>
-    <string name="morphe_liquid_glass_refraction_title">굴절 강도</string>
-    <string name="morphe_liquid_glass_opacity_title">유리 틴트 불투명도</string>
-    <string name="morphe_liquid_glass_highlight_title">반사광 강도</string>
-    <string name="morphe_liquid_glass_power_saver_title">자동 절전 모드</string>
-    <string name="morphe_liquid_glass_power_saver_summary">Android 절전 모드에서 가벼운 유리 효과를 사용합니다.</string>
-    <string name="morphe_liquid_glass_touch_title">터치 렌즈 애니메이션</string>
-    <string name="morphe_liquid_glass_touch_summary">탭을 누르거나 전환할 때 선택된 렌즈가 확대되고 굴절됩니다.</string>
-</resources>"""),
-    (ARRAYS, "</resources>", """    <string-array name="morphe_liquid_glass_preset_entries">
-        <item>@string/morphe_liquid_glass_preset_balanced</item>
-        <item>@string/morphe_liquid_glass_preset_clear</item>
-        <item>@string/morphe_liquid_glass_preset_tinted</item>
-        <item>@string/morphe_liquid_glass_preset_custom</item>
-    </string-array>
-    <string-array name="morphe_liquid_glass_preset_entry_values">
-        <item>BALANCED</item>
-        <item>CLEAR</item>
-        <item>TINTED</item>
-        <item>CUSTOM</item>
-    </string-array>
-</resources>"""),
+    (FRAGMENT, """    @Override
+    protected void initialize() {""", """    // Runtime-only preference: no additional Android resource IDs or XML declarations.
+    private void addLiquidGlassPreference() {
+        if (!app.morphe.extension.youtube.patches.YouTubeGlassNavigationBar.isPatchIncluded()) return;
+        android.preference.Preference target = findPreference("morphe_navigation_bar_screen");
+        if (!(target instanceof android.preference.PreferenceGroup group)
+                || findPreference("morphe_liquid_glass_screen") != null) return;
+        android.content.Context context = getActivity();
+        if (context == null) return;
+        boolean ko = "ko".equals(context.getResources().getConfiguration().getLocales().get(0).getLanguage());
+        android.preference.Preference row = new android.preference.Preference(context);
+        row.setKey("morphe_liquid_glass_screen");
+        row.setPersistent(false);
+        row.setTitle(ko ? "리퀴드 글래스" : "Liquid Glass");
+        row.setSummary(ko ? "프리셋, 굴절, 투명도 및 절전 설정" : "Presets, refraction, tint and power saving");
+        row.setOnPreferenceClickListener(p -> {
+            showLiquidGlassSettings(context, ko);
+            return true;
+        });
+        group.addPreference(row);
+    }
+
+    private static void showLiquidGlassSettings(android.content.Context context, boolean ko) {
+        android.widget.LinearLayout content = new android.widget.LinearLayout(context);
+        content.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = Math.round(20 * context.getResources().getDisplayMetrics().density);
+        content.setPadding(pad, pad/2, pad, pad/2);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+        scroll.addView(content);
+        android.widget.TextView note = new android.widget.TextView(context);
+        note.setText(ko ? "기본 글래스 내비게이션 바를 먼저 켜세요. 저장 후 앱 재시작 시 적용됩니다."
+                : "Enable the standard glass navigation bar first. Saved changes apply after restarting.");
+        content.addView(note);
+        android.widget.Switch enabled = new android.widget.Switch(context);
+        enabled.setText(ko ? "리퀴드 글래스 활성화" : "Enable Liquid Glass");
+        enabled.setChecked(app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_ENABLED.get());
+        content.addView(enabled);
+        android.widget.TextView presetLabel = new android.widget.TextView(context);
+        presetLabel.setText(ko ? "유리 프리셋" : "Glass preset");
+        content.addView(presetLabel);
+        android.widget.Spinner preset = new android.widget.Spinner(context);
+        String[] options = ko ? new String[]{"균형", "투명", "틴트", "사용자 지정"}
+                : new String[]{"Balanced", "Clear", "Tinted", "Custom"};
+        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
+                context, android.R.layout.simple_spinner_item, options);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        preset.setAdapter(adapter);
+        content.addView(preset);
+        app.morphe.extension.shared.settings.IntegerSetting[] settings = {
+                app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_BLUR,
+                app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_REFRACTION,
+                app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_OPACITY,
+                app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_HIGHLIGHT};
+        String[] labels = ko ? new String[]{"배경 흐림", "굴절 강도", "유리 틴트 불투명도", "반사광 강도"}
+                : new String[]{"Background blur", "Refraction strength", "Glass tint opacity", "Reflection intensity"};
+        int[][] presets = {{28,65,25,40},{12,85,12,60},{60,45,65,30}};
+        int[] custom = new int[4];
+        android.widget.SeekBar[] bars = new android.widget.SeekBar[4];
+        android.widget.TextView[] captions = new android.widget.TextView[4];
+        for (int i=0;i<4;i++) {
+            final int index = i;
+            custom[i] = Math.max(0,Math.min(100,settings[i].get()));
+            android.widget.TextView caption = new android.widget.TextView(context);
+            captions[i] = caption;
+            content.addView(caption);
+            android.widget.SeekBar bar = new android.widget.SeekBar(context);
+            bars[i] = bar;
+            bar.setMax(100);
+            bar.setProgress(custom[i]);
+            caption.setText(labels[i] + " · " + custom[i] + "%");
+            bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(android.widget.SeekBar view, int value, boolean fromUser) {
+                    caption.setText(labels[index] + " · " + value + "%");
+                    if (fromUser && preset.getSelectedItemPosition() == 3) custom[index] = value;
+                }
+                @Override public void onStartTrackingTouch(android.widget.SeekBar view) {}
+                @Override public void onStopTrackingTouch(android.widget.SeekBar view) {}
+            });
+            content.addView(bar);
+        }
+        android.widget.Switch power = new android.widget.Switch(context);
+        power.setText(ko ? "자동 절전 모드" : "Automatic battery saver");
+        power.setChecked(app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_POWER_SAVER.get());
+        content.addView(power);
+        android.widget.Switch touch = new android.widget.Switch(context);
+        touch.setText(ko ? "터치 렌즈 애니메이션" : "Touch lens animation");
+        touch.setChecked(app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_TOUCH.get());
+        content.addView(touch);
+        Runnable refresh = () -> {
+            int position = Math.max(0,Math.min(3,preset.getSelectedItemPosition()));
+            boolean active = enabled.isChecked();
+            preset.setEnabled(active);
+            power.setEnabled(active);
+            touch.setEnabled(active);
+            for (int i=0;i<4;i++) {
+                bars[i].setEnabled(active && position == 3);
+                bars[i].setProgress(position == 3 ? custom[i] : presets[position][i]);
+                captions[i].setText(labels[i] + " · " + bars[i].getProgress() + "%");
+            }
+        };
+        preset.setSelection(app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_PRESET.get().ordinal());
+        preset.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) { refresh.run(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+        enabled.setOnCheckedChangeListener((button, checked) -> refresh.run());
+        refresh.run();
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(context)
+                .setTitle(ko ? "리퀴드 글래스" : "Liquid Glass")
+                .setView(scroll)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(ko ? "초기화" : "Reset", null)
+                .setPositiveButton(android.R.string.ok, (d, which) -> {
+                    app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_ENABLED.save(enabled.isChecked());
+                    app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_PRESET.save(
+                            app.morphe.extension.youtube.settings.Settings.LiquidGlassPreset.values()[Math.max(0,Math.min(3,preset.getSelectedItemPosition()))]);
+                    for (int i=0;i<4;i++) settings[i].save(custom[i]);
+                    app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_POWER_SAVER.save(power.isChecked());
+                    app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_TOUCH.save(touch.isChecked());
+                    setRestartNeeded();
+                }).create();
+        dialog.setOnShowListener(d -> dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            System.arraycopy(presets[0],0,custom,0,4);
+            enabled.setChecked(true);
+            preset.setSelection(0);
+            power.setChecked(true);
+            touch.setChecked(true);
+            refresh.run();
+        }));
+        dialog.show();
+    }
+
+    @Override
+    protected void initialize() {"""),
+    (FRAGMENT, "            preferenceScreen = getPreferenceScreen();", """            preferenceScreen = getPreferenceScreen();
+            addLiquidGlassPreference();"""),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
     public static final BooleanSetting LIQUID_GLASS_ENABLED = new BooleanSetting("morphe_liquid_glass_enabled", TRUE, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
     public static final EnumSetting<LiquidGlassPreset> LIQUID_GLASS_PRESET = new EnumSetting<>("morphe_liquid_glass_preset", LiquidGlassPreset.BALANCED, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parent(LIQUID_GLASS_ENABLED)));
@@ -165,7 +250,7 @@ EDITS = [
 
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
-        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v7 optional patch active");
+        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v7.1 optional patch active");
         invalidateSelf();
     }
 
