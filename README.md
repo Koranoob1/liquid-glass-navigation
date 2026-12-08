@@ -37,3 +37,5 @@ CI publishes signed MPP releases only after overlay, compile, ZIP and signing ve
 V7.2 uses Morphe CustomDialog with themed preset tiles, grouped switches, a static Canvas style illustration and Custom-only sliders. The illustration is not a live lens preview; no extra APK resources are introduced.
 
 V7.3 clips the native bottom-tab content and pressed effects to the glass capsule using a child outline, preserving the outer background shadow and native touch handling. No additional resource XML or GPU effect is added.
+
+V7.4 replaces the ineffective child-only outline with a full PivotBar outline and limits selected-lens expansion. This clips the outside shadow as a deliberate trade-off and may change the area around the capsule in dark-player layouts. Window-level overlays outside PivotBar are not covered. Logcat tag LiquidGlassNavigation reports `v7.4 PivotBar clip active`.

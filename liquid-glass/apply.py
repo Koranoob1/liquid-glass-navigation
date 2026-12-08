@@ -16,14 +16,18 @@ EDITS = [
             @Override public void onViewAttachedToWindow(View v) {}
             @Override public void onViewDetachedFromWindow(View v) { liquidTabClip.clear(); }
         });"""),
-    (YT, "            if (layoutChanged && skippedFrames[0] < 2) {", """            // The drawable clips its own lens, but native child ripples are drawn later.
-            // Clip only the tabs, not the bar background/shadow or the system gesture area.
-            if (liquidGlassActive() && pivotBar.getBackground() == glass
-                    && pivotBar instanceof ViewGroup bar && bar.getChildCount() > 0
-                    && bar.getChildAt(0) instanceof ViewGroup tabs) {
-                liquidTabClip.sync(pivotBar, tabs, capsuleHost, glass.getBounds());
-            } else {
+    (YT, "            if (layoutChanged && skippedFrames[0] < 2) {", """            // Clip the entire PivotBar render node: background, children, foreground,
+            // and the bar's own overlay. A child-only outline misses native pressed effects.
+            try {
+                if (liquidGlassActive() && pivotBar.getBackground() == glass
+                        && pivotBar.isAttachedToWindow()) {
+                    liquidTabClip.sync(pivotBar, capsuleHost, glass.getBounds());
+                } else {
+                    liquidTabClip.clear();
+                }
+            } catch (Exception ex) {
                 liquidTabClip.clear();
+                Logger.printException(() -> "Liquid Glass capsule clip failure", ex);
             }
             if (layoutChanged && skippedFrames[0] < 2) {"""),
     (FRAGMENT, """    @Override
@@ -156,7 +160,7 @@ EDITS = [
 
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
-        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v7.3 optional patch active");
+        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v7.4 optional patch active");
         invalidateSelf();
     }
 
@@ -290,9 +294,13 @@ EDITS = [
             float progress = liquidProgress();
             // Keep native tab click/drag semantics; animate only the selected glass surface.
             liquidSelectedBounds.set(scratch);
-            liquidSelectedBounds.inset(-scratch.width()*0.06f*progress,-scratch.height()*0.08f*progress);
-            // Keep the custom lens inside the capsule as well as the native touch feedback.
-            if (!liquidSelectedBounds.intersect(capsule)) return;
+            // Leave breathing room around the selected lens even at full press.
+            // Bound its expansion before the final rounded-path clipping.
+            liquidSelectedBounds.inset(-scratch.width()*0.04f*progress,-scratch.height()*0.04f*progress);
+            if (!liquidSelectedBounds.intersect(capsule.left + INDICATOR_INSET * 0.5f,
+                    capsule.top + INDICATOR_INSET * 0.5f,
+                    capsule.right - INDICATOR_INSET * 0.5f,
+                    capsule.bottom - INDICATOR_INSET * 0.5f)) return;
             float lensRadius = liquidSelectedBounds.height()/2f;
             int clip = canvas.save();
             try {
