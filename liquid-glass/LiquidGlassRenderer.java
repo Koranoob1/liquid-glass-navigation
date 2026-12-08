@@ -285,7 +285,7 @@ final class LiquidGlassRenderer {
         ready=true;
         if(!reported||rawReported!=raw) {
             rawReported=raw;reported=true;
-            android.util.Log.i("LiquidGlassNavigation","v9.1 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
+            android.util.Log.i("LiquidGlassNavigation","v10 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
         }
         return true;
     }
