@@ -40,6 +40,7 @@ final class LiquidGlassRenderer {
         uniform float chromaticAberration;
         uniform float edgeLight;
         uniform float darkTheme;
+        uniform float tintStrength;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -92,15 +93,22 @@ final class LiquidGlassRenderer {
             half a = color.a;
             if (darkTheme > 0.5) {
                 half peak = max(color.r,max(color.g,color.b));
-                color.rgb *= min(half(1.0), half(0.46)*a/max(peak,half(0.001)));
+                color.rgb *= min(half(1.0), half(0.46+(0.25-tintStrength)*0.22)*a/max(peak,half(0.001)));
             } else {
                 half low = min(color.r,min(color.g,color.b));
-                half lift = max(half(0.0),half(0.63)*a-low);
+                half lift = max(half(0.0),half(0.63+(tintStrength-0.25)*0.16)*a-low);
                 color.rgb = min(color.rgb+lift,half3(a));
             }
             return color;
         }
         """;
+    private final float blurDp, bend, shine, tint;
+    LiquidGlassRenderer(float blurDp, float bend, float shine, float tint) {
+        this.blurDp = blurDp;
+        this.bend = bend;
+        this.shine = shine;
+        this.tint = tint;
+    }
     private final RuntimeShader shader = new RuntimeShader(SHADER);
     private final RenderNode node = new RenderNode("LiquidGlassNavigation");
     private final RenderNode selectionNode = new RenderNode("LiquidGlassSelection");
@@ -156,17 +164,19 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("radius", Math.max(1f, Math.min(radius, Math.min(r-l,b-t)/2)));
             node.setPosition(0, 0, w, h);
             // Clear variant of the supplied LiquidBottomTabs lens: smaller blur, stronger optical rim.
-            shader.setFloatUniform("refractionHeight", Math.min(18f*density, (b-t)*0.42f));
-            shader.setFloatUniform("refractionAmount", Math.min(22f*density, (b-t)*0.48f));
+            shader.setFloatUniform("refractionHeight", Math.min(18f*density*bend, (b-t)*0.46f));
+            shader.setFloatUniform("refractionAmount", Math.min(22f*density*bend, (b-t)*0.60f));
             shader.setFloatUniform("chromaticAberration", 0f);
-            shader.setFloatUniform("edgeLight", 0.20f);
+            shader.setFloatUniform("edgeLight", Math.min(0.42f,0.20f*shine));
+            shader.setFloatUniform("tintStrength", tint);
             shader.setFloatUniform("darkTheme", dark ? 1f : 0f);
             lastDark = dark;
             RenderEffect lens = RenderEffect.createRuntimeShaderEffect(shader, "content");
-            if (hasSources) {
-                // Haze-inspired effect-slot reuse; only rebuild blur for density changes.
-                if (cachedBlur == null || cachedDensity != density) {
-                    float blur = Math.max(1f, 2.8f*density);
+            // Native backgrounds are already blurred. Add blur only above the balanced value.
+            float effectiveBlur = hasSources ? blurDp : Math.max(0f,blurDp-2.8f);
+            if (effectiveBlur > 0.01f) {
+                if (cachedBlur == null || cachedDensity != density || rawSources != hasSources) {
+                    float blur = Math.max(0.5f, effectiveBlur*density);
                     cachedBlur = RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP);
                 }
                 lens = RenderEffect.createChainEffect(lens,cachedBlur);
@@ -215,7 +225,7 @@ final class LiquidGlassRenderer {
         }
         ready = true;
         if (!reported) {
-            android.util.Log.i("LiquidGlassNavigation", "v6 renderer active; overlapping sources=" + sources.size());
+            android.util.Log.i("LiquidGlassNavigation", "v7 renderer active; overlapping sources=" + sources.size());
             reported = true;
         }
         return true;
@@ -234,10 +244,11 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("capsule", rect.left - bounds.left, rect.top - bounds.top,
                     rect.right - bounds.left, rect.bottom - bounds.top);
             selectionShader.setFloatUniform("radius", Math.max(1f, radius));
-            selectionShader.setFloatUniform("refractionHeight", Math.min((7f+3f*progress)*density,rect.height()*0.48f));
-            selectionShader.setFloatUniform("refractionAmount", (6f+8f*progress)*density);
-            selectionShader.setFloatUniform("chromaticAberration", 0.25f*progress);
-            selectionShader.setFloatUniform("edgeLight", 0.12f+0.10f*progress);
+            selectionShader.setFloatUniform("refractionHeight", Math.min((7f+3f*progress)*density*bend,rect.height()*0.48f));
+            selectionShader.setFloatUniform("refractionAmount", (6f+8f*progress)*density*bend);
+            selectionShader.setFloatUniform("chromaticAberration", bend > 0f ? 0.25f*progress : 0f);
+            selectionShader.setFloatUniform("edgeLight", Math.min(0.42f,(0.12f+0.10f*progress)*shine));
+            selectionShader.setFloatUniform("tintStrength", tint);
             selectionShader.setFloatUniform("darkTheme", lastDark ? 1f : 0f);
             selectionDark = lastDark;
             previousProgress = progress;
