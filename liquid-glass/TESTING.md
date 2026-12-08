@@ -56,3 +56,6 @@
 
 ## V10.2 rapid switching
 - Rapidly alternate regular tabs at 60/120Hz, compare V10.1/V10.2 with identical video/feed and quality. Verify no premature full lens between taps, single restore after settling, no idle animation loop or callback on detached view, normal high quality at rest, normal taps/drag/long press and thermal fallback. Distinguish YouTube page-loading jank from lens drawing. Check fast-to-full transition and temporary backdrop lag. Record actual frame times rather than infer FPS from capture interval.
+
+## V11 menus
+- Independent optional patch, native Glass menus toggle, nav optional off/on; video overflow, playlist dialog, popup list, comment/sheet and nested menus; dark/light, opacity/blur/dim controls, corner/position changes, orientation, Samsung system blur, Android 12 rim fallback, Android 13+ optical fallback, power/thermal changes, menu dismissal and reattachment. Verify text stays sharp, menu actions and native animations unchanged, no frame loop after dismiss, no recursion and no video capture. Compare actual frame timing and readability.
