@@ -410,11 +410,15 @@ EDITS = [
                         // pair must go through the bar itself, which owns its tab dispatch.
                         bar.getLocationOnScreen(liquidTouchLocation);
                         destination.getLocationOnScreen(liquidTabLocation);
-                        float tx=liquidTabLocation[0]-liquidTouchLocation[0]+destination.getWidth()/2f;
-                        float ty=liquidTabLocation[1]-liquidTouchLocation[1]+destination.getHeight()/2f;
+                        float tx=liquidTabLocation[0]+destination.getWidth()/2f;
+                        float ty=liquidTabLocation[1]+destination.getHeight()/2f;
                         long now=android.os.SystemClock.uptimeMillis();
                         android.view.MotionEvent down=android.view.MotionEvent.obtain(now,now,android.view.MotionEvent.ACTION_DOWN,tx,ty,0);
                         android.view.MotionEvent up=android.view.MotionEvent.obtain(now,now,android.view.MotionEvent.ACTION_UP,tx,ty,0);
+                        // Dispatch expects bar-local coordinates; preserve screen-space raw
+                        // coordinates for Morphe's own tab hit testing.
+                        down.offsetLocation(-liquidTouchLocation[0],-liquidTouchLocation[1]);
+                        up.offsetLocation(-liquidTouchLocation[0],-liquidTouchLocation[1]);
                         down.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
                         up.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
                         liquidSynthetic=true;

@@ -22,17 +22,24 @@ final class LiquidGlassMotion {
     void reset(){initialized=false;pressed=false;moving=false;stretch=0f;last=0;}
     float center(){return center.value;}
     float width(){return Math.max(1f,width.value);}
-    float pressValue(){return Math.max(0f,Math.min(1.12f,press.value));}
+    float pressValue(){return Math.max(0f,Math.min(1f,press.value));}
     float stretch(){return stretch;}
     boolean isMoving(){return moving;}
     void step(long now,float targetCenter,float targetWidth,float density,boolean animate){
         float targetPress=pressed?1f:0f;
-        if(!initialized||!animate||now-last>250){
-            center.snap(targetCenter);width.snap(targetWidth);press.snap(targetPress);
-            stretch=0f;last=now;initialized=true;moving=false;return;
+        if(!initialized){
+            center.snap(targetCenter);width.snap(targetWidth);press.snap(0f);
+            last=now-16L;initialized=true;
         }
-        // Fixed-size substeps keep numerical integration stable at 60/120 Hz.
-        float dt=Math.max(0f,Math.min(0.05f,(now-last)*0.001f));last=now;
+        if(!animate){
+            center.snap(targetCenter);width.snap(targetWidth);press.snap(targetPress);
+            stretch=0f;last=now;moving=false;return;
+        }
+        // An idle gap is not simulated as a long frame. Retain the settled position
+        // so the first new touch or tab transition still animates.
+        long elapsed=now-last;
+        float dt=elapsed>250L?0.016f:Math.max(0f,Math.min(0.05f,elapsed*0.001f));
+        last=now;
         int steps=Math.max(1,(int)Math.ceil(dt/0.004f));
         float sub=dt/steps;
         for(int i=0;i<steps;i++){
