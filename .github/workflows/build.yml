@@ -70,15 +70,16 @@ jobs:
         run: |
           mkdir -p output
           for mpp in upstream/patches/build/libs/*.mpp; do
-            cp "$mpp" "output/liquid-glass-v3-${mpp##*/}"
+            cp "$mpp" "output/liquid-glass-v4-${mpp##*/}"
           done
           cp upstream/LICENSE upstream/NOTICE output/
+          cp custom/liquid-glass/LICENSE-APACHE-2.0 custom/liquid-glass/THIRD_PARTY.md output/
           git -C upstream ls-files -z -- ':!morphe-signing.pub' | tar -C upstream --null -T - -cf output/source.tar
           tar -C upstream -rf output/source.tar extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassNavigationPatch.kt
           tar -C custom -rf output/source.tar liquid-glass .github/workflows/build.yml
           gzip output/source.tar
       - uses: actions/upload-artifact@v6
         with:
-          name: liquid-glass-v3-${{ matrix.upstream }}
+          name: liquid-glass-v4-${{ matrix.upstream }}
           path: output/
           if-no-files-found: error

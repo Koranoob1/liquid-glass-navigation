@@ -29,3 +29,5 @@ to use the name "Morphe" or any of the Program's trade names, trademarks,
 service marks, or logos.
 
 Unofficial Liquid Glass Navigation derivative. Not affiliated with MorpheApp.
+
+Liquid Glass v4 incorporates modified Apache-2.0 lens shader code, Copyright 2025 Kyant (AndroidLiquidGlass 2.0.2). Haze 2.2.0 design reference, Copyright Christopher Banes and Haze contributors. See liquid-glass/THIRD_PARTY.md and LICENSE-APACHE-2.0.
