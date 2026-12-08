@@ -38,3 +38,6 @@
 
 ## v7.4 full bar clipping
 - Verify installed bundle is V7.4. Long-press Home/Shorts/Subscriptions/You with touch lens enabled and disabled. Verify the rim is contained during press/release and with different bar sizes, and the expected `v7.4 PivotBar clip active` log. Check dark-player surround, landscape/rail restoration and navigation long-press actions. Outer drawable shadow is deliberately clipped. If a circle still escapes, identify whether it belongs to a window-level overlay using a device capture/layout trace rather than guessing another child.
+
+## V8 efficiency
+- Compare V7.4 vs V8 using identical YouTube build, brightness, refresh rate, scroll and playback scripts, temperature and network. Capture frame timing, GPU busy time, power/thermal data when supported. Verify selection crop at first/middle/last tabs, maximum custom bend, rapid presses, rotation, native backdrop invalidation and scrolling, raw capture, dark/light, severe thermal and power saver, disabled optional patch. Confirm no stale background and no escaping ripple. Do not estimate actual battery savings from layer area alone. CI retries dependency resolution only; verify genuine compiler errors still fail publication.

@@ -67,7 +67,13 @@ final class LiquidGlassRenderer {
             float2 halfSize = (capsule.zw - capsule.xy) * 0.5;
             float2 centeredCoord = coord - (capsule.xy + capsule.zw)*0.5;
             float sd = sdRoundedRect(centeredCoord, halfSize, radius);
-            float2 normal = gradSdRoundedRect(centeredCoord,halfSize,radius);
+            float depth = max(0.0,-sd);
+            float rimWidth = max(1.0,refractionHeight*0.18);
+            // Interior pixels do not need SDF normals or optical lighting.
+            bool optical = (refractionHeight > 0.01 && -sd < refractionHeight)
+                    || (edgeLight > 0.0 && depth < rimWidth);
+            float2 normal = float2(0.0);
+            if (optical) normal = gradSdRoundedRect(centeredCoord,halfSize,radius);
             float2 refractedCoord = coord;
             float2 dispersion = float2(0.0);
             if (refractionHeight > 0.01 && -sd < refractionHeight) {
@@ -82,12 +88,13 @@ final class LiquidGlassRenderer {
                 color.r = min(sampleContent(refractedCoord+dispersion).r,color.a);
                 color.b = min(sampleContent(refractedCoord-dispersion).b,color.a);
             }
-            float depth = max(0.0,-sd);
-            float rim = 1.0-smoothstep(0.0,max(1.0,refractionHeight*0.18),depth);
-            float directional = max(0.0,dot(normal,float2(-0.6,-0.8)));
-            float opposite = max(0.0,dot(normal,float2(0.6,0.8)));
-            float spec = edgeLight*rim*(0.68*directional+0.32*opposite);
-            color.rgb = mix(color.rgb,half3(color.a),half(spec));
+            if (edgeLight > 0.0 && depth < rimWidth) {
+                float rim = 1.0-smoothstep(0.0,rimWidth,depth);
+                float directional = max(0.0,dot(normal,float2(-0.6,-0.8)));
+                float opposite = max(0.0,dot(normal,float2(0.6,0.8)));
+                float spec = edgeLight*rim*(0.68*directional+0.32*opposite);
+                color.rgb = mix(color.rgb,half3(color.a),half(spec));
+            }
             // Preserve dark or light icons against opposite-brightness images.
             // Operate on premultiplied RGB and bound all channels, including after specular lighting.
             half a = color.a;
@@ -111,12 +118,20 @@ final class LiquidGlassRenderer {
     }
     private final RuntimeShader shader = new RuntimeShader(SHADER);
     private final RenderNode node = new RenderNode("LiquidGlassNavigation");
-    private final RenderNode selectionNode = new RenderNode("LiquidGlassSelection");
-    private final RuntimeShader selectionShader = new RuntimeShader(SHADER);
+    private RenderNode selectionNode;
+    private RuntimeShader selectionShader;
+    private final Rect selectionCrop = new Rect();
+    private final Rect previousCrop = new Rect();
     private final Path selectionClip = new Path();
     private final RectF previousSelection = new RectF();
     private float previousSelectionRadius = -1;
-    private int selectionW, selectionH;
+    private float selectionDensity = -1f;
+    private boolean nativeDirty = true;
+    private long lastNativeRecord = -10000L;
+    private Drawable lastNativeBackground;
+    private final Rect lastNativeBounds = new Rect();
+    private final RectF lastNativeCapsule = new RectF();
+    void invalidateNative() { nativeDirty = true; }
     private boolean ready, reported;
     boolean isReady() { return ready; }
     private boolean rawSources;
@@ -143,7 +158,7 @@ final class LiquidGlassRenderer {
         // Reuse the native backdrop when available: never record it and the view tree together.
         // Raw sibling capture is a bounded fallback, not a second background pass.
         final long now = SystemClock.uptimeMillis();
-        target.getLocationInWindow(targetLocation);
+        if (background == null) target.getLocationInWindow(targetLocation);
         boolean geometryChanged = lastRawX != targetLocation[0] || lastRawY != targetLocation[1]
                 || !rawBounds.equals(capsule) || lastWidth != bounds.width() || lastHeight != bounds.height();
         boolean refreshRaw = background == null && (!rawSources || !node.hasDisplayList()
@@ -187,11 +202,22 @@ final class LiquidGlassRenderer {
             lastWidth = w; lastHeight = h; lastRadius = radius;
             lastCapsule.set(l,t,r,b);
         }
-        if (!hasSources || refreshRaw) {
+        // Keep native invalidations immediate, but reuse an unchanged display list across
+        // closely spaced redraws on high-refresh-rate screens. Never schedule extra frames.
+        boolean refreshNative = !hasSources && (nativeDirty || lastNativeBackground != background
+                || !node.hasDisplayList() || !lastNativeBounds.equals(bounds)
+                || !lastNativeCapsule.equals(capsule) || now-lastNativeRecord >= 16L);
+        if (hasSources || refreshNative) {
+        // Raw recordings already have their own 34 ms bound; preserve it.
+        if (hasSources ? refreshRaw : refreshNative) {
         RecordingCanvas recording = node.beginRecording(w,h);
         try {
             recording.translate(-bounds.left, -bounds.top);
-            if (background != null) background.draw(recording);
+            if (background != null) {
+                // Clear before drawing so a callback during draw remains pending.
+                nativeDirty = false;
+                background.draw(recording);
+            }
             if (!sources.isEmpty()) {
                 target.getLocationInWindow(targetLocation);
                 for (View source : sources) {
@@ -214,6 +240,14 @@ final class LiquidGlassRenderer {
             lastRawRecord = now;
             lastRawX = targetLocation[0]; lastRawY = targetLocation[1];
             rawBounds.set(capsule);
+            lastNativeBackground = null;
+            nativeDirty = true;
+        } else {
+            lastNativeRecord = now;
+            lastNativeBackground = background;
+            lastNativeBounds.set(bounds);
+            lastNativeCapsule.set(capsule);
+        }
         }
         }
         int save = canvas.save();
@@ -225,52 +259,71 @@ final class LiquidGlassRenderer {
         }
         ready = true;
         if (!reported) {
-            android.util.Log.i("LiquidGlassNavigation", "v7.4 renderer active; overlapping sources=" + sources.size());
+            android.util.Log.i("LiquidGlassNavigation", "v8 renderer active; overlapping sources=" + sources.size());
             reported = true;
         }
         return true;
     }
 
-    /** A second independent lens, clipped to the animated selected tab. */
+    /** A second independent lens. Allocate only on interaction and process a padded tab-sized region. */
     boolean drawSelection(Canvas canvas, Rect bounds, RectF rect, float radius, float progress) {
         if (progress < 0.02f || !ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
-        int w = bounds.width(), h = bounds.height();
-        if (w <= 0 || h <= 0 || rect.isEmpty()) return false;
-        // Quantize effect uniforms to avoid rebuilding for insignificant animation changes.
+        final int fullW = bounds.width(), fullH = bounds.height();
+        if (fullW <= 0 || fullH <= 0 || rect.isEmpty()) return false;
+        if (selectionNode == null) {
+            selectionNode = new RenderNode("LiquidGlassSelection");
+            selectionShader = new RuntimeShader(SHADER);
+        }
         progress = Math.max(0.05f,Math.round(progress*20f)/20f);
-        if (!previousSelection.equals(rect) || radius != previousSelectionRadius
-                || w != selectionW || h != selectionH || previousProgress != progress || selectionDark != lastDark) {
-            selectionShader.setFloatUniform("size", (float) w, (float) h);
-            selectionShader.setFloatUniform("capsule", rect.left - bounds.left, rect.top - bounds.top,
-                    rect.right - bounds.left, rect.bottom - bounds.top);
-            selectionShader.setFloatUniform("radius", Math.max(1f, radius));
-            selectionShader.setFloatUniform("refractionHeight", Math.min((7f+3f*progress)*density*bend,rect.height()*0.48f));
-            selectionShader.setFloatUniform("refractionAmount", (6f+8f*progress)*density*bend);
-            selectionShader.setFloatUniform("chromaticAberration", bend > 0f ? 0.25f*progress : 0f);
-            selectionShader.setFloatUniform("edgeLight", Math.min(0.42f,(0.12f+0.10f*progress)*shine));
-            selectionShader.setFloatUniform("tintStrength", tint);
-            selectionShader.setFloatUniform("darkTheme", lastDark ? 1f : 0f);
-            selectionDark = lastDark;
-            previousProgress = progress;
-            selectionNode.setPosition(0, 0, w, h);
-            selectionNode.setRenderEffect(RenderEffect.createRuntimeShaderEffect(selectionShader, "content"));
+        // Reserve enough source pixels for maximum refraction and chromatic displacement.
+        // Keep padding constant over the press animation to avoid unnecessary size changes.
+        final int pad = (int)Math.ceil(14f*density*bend*1.25f + 2f);
+        selectionCrop.set((int)Math.floor(rect.left-bounds.left)-pad,
+                (int)Math.floor(rect.top-bounds.top)-pad,
+                (int)Math.ceil(rect.right-bounds.left)+pad,
+                (int)Math.ceil(rect.bottom-bounds.top)+pad);
+        if (!selectionCrop.intersect(0,0,fullW,fullH)) return false;
+        final int w=selectionCrop.width(), h=selectionCrop.height();
+        final boolean cropChanged=!previousCrop.equals(selectionCrop);
+        if (cropChanged || !previousSelection.equals(rect) || radius != previousSelectionRadius
+                || previousProgress != progress || selectionDark != lastDark || selectionDensity != density) {
+            selectionShader.setFloatUniform("size",(float)w,(float)h);
+            selectionShader.setFloatUniform("capsule",
+                    rect.left-bounds.left-selectionCrop.left, rect.top-bounds.top-selectionCrop.top,
+                    rect.right-bounds.left-selectionCrop.left, rect.bottom-bounds.top-selectionCrop.top);
+            selectionShader.setFloatUniform("radius",Math.max(1f,radius));
+            selectionShader.setFloatUniform("refractionHeight",Math.min((7f+3f*progress)*density*bend,rect.height()*0.48f));
+            selectionShader.setFloatUniform("refractionAmount",(6f+8f*progress)*density*bend);
+            selectionShader.setFloatUniform("chromaticAberration",bend>0f?0.25f*progress:0f);
+            selectionShader.setFloatUniform("edgeLight",Math.min(0.42f,(0.12f+0.10f*progress)*shine));
+            selectionShader.setFloatUniform("tintStrength",tint);
+            selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
+            selectionDark=lastDark;
+            selectionDensity=density;
+            previousProgress=progress;
+            selectionNode.setPosition(0,0,w,h);
+            selectionNode.setRenderEffect(RenderEffect.createRuntimeShaderEffect(selectionShader,"content"));
             previousSelection.set(rect);
-            previousSelectionRadius = radius;
-            selectionW = w;
-            selectionH = h;
+            previousSelectionRadius=radius;
         }
-        RecordingCanvas recording = selectionNode.beginRecording(w, h);
-        try {
-            recording.drawRenderNode(node);
-        } finally {
-            selectionNode.endRecording();
+        // The nested RenderNode references the current bar display list. Re-record only
+        // when its crop/translation changes, not for every press animation frame.
+        if (cropChanged || !selectionNode.hasDisplayList()) {
+            RecordingCanvas recording=selectionNode.beginRecording(w,h);
+            try {
+                recording.translate(-selectionCrop.left,-selectionCrop.top);
+                recording.drawRenderNode(node);
+            } finally {
+                selectionNode.endRecording();
+            }
+            previousCrop.set(selectionCrop);
         }
-        int save = canvas.save();
+        int save=canvas.save();
         try {
             selectionClip.reset();
-            selectionClip.addRoundRect(rect, radius, radius, Path.Direction.CW);
+            selectionClip.addRoundRect(rect,radius,radius,Path.Direction.CW);
             canvas.clipPath(selectionClip);
-            canvas.translate(bounds.left, bounds.top);
+            canvas.translate(bounds.left+selectionCrop.left,bounds.top+selectionCrop.top);
             canvas.drawRenderNode(selectionNode);
         } finally {
             canvas.restoreToCount(save);

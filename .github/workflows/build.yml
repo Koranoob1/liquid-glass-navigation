@@ -58,6 +58,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            upstream/**/*.gradle*
+            upstream/gradle/libs.versions.toml
+            upstream/gradle/wrapper/gradle-wrapper.properties
       - name: Use preinstalled Android SDK
         run: |
           test -d "$ANDROID_HOME"
@@ -105,7 +110,17 @@ jobs:
           MORPHE_PACKAGES_USER: ${{ vars.MORPHE_PACKAGES_USER }}
         run: |
           chmod +x gradlew
-          ./gradlew :patches:buildAndroid -PpatchesName="Liquid Glass Navigation (unofficial)" --no-daemon --warning-mode all
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew :patches:buildAndroid -PpatchesName="Liquid Glass Navigation (unofficial)" --no-daemon --warning-mode all 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eiq 'Plugin .* was not found|Could not resolve|Could not GET|Could not HEAD|Read timed out|Connection reset|HTTP (429|5[0-9][0-9])|status code (429|5[0-9][0-9])' "$RUNNER_TEMP/gradle-build.log"; then
+              exit 1
+            fi
+            echo "::warning::Dependency resolution failed; retry $((attempt + 1))/3."
+            sleep "$((attempt * 15))"
+          done
           test -n "$(find patches/build/libs -maxdepth 1 -name '*.mpp' -print -quit)"
       - name: Archive complete corresponding source
         run: |
@@ -128,6 +143,7 @@ jobs:
           cp custom/liquid-glass/LICENSE-APACHE-2.0 custom/liquid-glass/THIRD_PARTY.md output/
           git -C upstream ls-files -z -- ':!morphe-signing.pub' | tar -C upstream --null -T - -cf output/source.tar
           tar -C upstream -rf output/source.tar extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassNavigationPatch.kt
+          tar -C upstream -rf output/source.tar extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/LiquidGlassSettingsDialog.java extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassTabClip.java
           tar -C custom -rf output/source.tar liquid-glass .github/workflows/build.yml
           gzip output/source.tar
       - uses: actions/upload-artifact@v6

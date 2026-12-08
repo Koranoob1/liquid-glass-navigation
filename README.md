@@ -39,3 +39,6 @@ V7.2 uses Morphe CustomDialog with themed preset tiles, grouped switches, a stat
 V7.3 clips the native bottom-tab content and pressed effects to the glass capsule using a child outline, preserving the outer background shadow and native touch handling. No additional resource XML or GPU effect is added.
 
 V7.4 replaces the ineffective child-only outline with a full PivotBar outline and limits selected-lens expansion. This clips the outside shadow as a deliberate trade-off and may change the area around the capsule in dark-player layouts. Window-level overlays outside PivotBar are not covered. Logcat tag LiquidGlassNavigation reports `v7.4 PivotBar clip active`.
+
+## V8 efficiency
+Selection lens uses a padded tab-sized RenderNode, allocated lazily on interaction; unchanged nested display lists and independent rim gradients are reused. Unchanged native backdrop recordings can be reused within 16 ms; drawable invalidation is immediate. Raw capture remains bounded at 34 ms when geometry is stable. Existing automatic power saver also falls back at severe Android thermal status. No FPS or battery savings are claimed until device measurement. Existing V7.4 outline and presets remain intact. Gradle dependency cache and bounded retries for resolution failures are enabled.
