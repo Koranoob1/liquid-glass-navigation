@@ -6,15 +6,15 @@ CI checks out pinned [Morphe Patches](https://github.com/MorpheApp/morphe-patche
 
 - main: upstream v2.5.0 stable candidate.
 - dev: upstream v2.6.0-dev.4 prerelease candidate.
-- Liquid Glass v3: independent AGSL lenses for the bar and the animated selected tab, a lighter selected-tab tint, and low-blur overlapping sibling sampling. Older Android uses the optical overlay without refraction. Real backdrop distortion requires overlapping content and is device-dependent.
+- Liquid Glass v4: native View port of AndroidLiquidGlass 2.0.2's rounded-rect SDF lens, seven-sample dispersion, vibrancy and thin directional highlight; Haze 2.2.0-inspired cached blur and fine grain. Selected lens expands and refracts while pressed or switching tabs. Android 13+ for refraction, older devices retain tint/highlight.
 - Select **Liquid Glass navigation** and enable the original Glass navigation bar in YouTube settings. Use the resulting full bundle instead of combining it with the official one.
 - No universal Manager/Patcher/YouTube compatibility or device test is claimed.
 
 ## Diagnostics
 
-Use `adb logcat -s LiquidGlassNavigation` to verify `v3 optional patch active`, `v3 renderer active`, and the number of overlapping views. The original Glass navigation bar must be enabled. Fresh patching with the v3 MPP is required; the original MPP cannot be upgraded in place.
+Use `adb logcat -s LiquidGlassNavigation` to verify `v4 optional patch active`, `v4 renderer active`, and the number of overlapping views. Enable original Glass navigation bar and select the optional patch when patching a fresh APK.
 
-The two-lens design is inspired by the supplied AndroidLiquidGlass 2.0.2 sample (`LiquidBottomTabs` and `Lens`); the implementation here is original Java/AGSL, not a direct Compose library port.
+Lens math is adapted from the supplied AndroidLiquidGlass 2.0.2 `Shaders.kt` and `Lens.kt`; styling and motion follow `LiquidBottomTabs.kt`, `Highlight.kt`, and `DampedDragAnimation.kt`. Haze 2.2.0 blur/effect reuse and noise/tint principles are adapted without importing the Compose libraries. See the third-party attribution and Apache license in `liquid-glass/`. This is not Apple's proprietary implementation.
 
 ## Source and license
 

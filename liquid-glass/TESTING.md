@@ -14,3 +14,6 @@
 ## v3
 - Use the v3-named MPP, select Liquid Glass navigation, and confirm `adb logcat -s LiquidGlassNavigation` reports the optional patch active and renderer active. Record overlapping sources and fallback warnings.
 - Compare selected-tab lens on a high-contrast thumbnail with the normal bar. The selected tab should distort the background independently without moving its icons or interfering with navigation.
+
+## v4
+- Verify V4 logcat markers. Compare resting and pressed tabs: resting uses a subtle tint; pressing and switching should temporarily enlarge and refract the selected lens. Single thin outer highlight, no legacy double rim. Test light and dark modes and video surfaces.
