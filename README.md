@@ -42,3 +42,6 @@ V7.4 replaces the ineffective child-only outline with a full PivotBar outline an
 
 ## V8 efficiency
 Selection lens uses a padded tab-sized RenderNode, allocated lazily on interaction; unchanged nested display lists and independent rim gradients are reused. Unchanged native backdrop recordings can be reused within 16 ms; drawable invalidation is immediate. Raw capture remains bounded at 34 ms when geometry is stable. Existing automatic power saver also falls back at severe Android thermal status. No FPS or battery savings are claimed until device measurement. Existing V7.4 outline and presets remain intact. Gradle dependency cache and bounded retries for resolution failures are enabled.
+
+## V9 optical redesign
+Balanced and High prefer available raw sibling capture, with native backdrop fallback; independent always-on selected convex lens samples the original capture rather than the bar's already refracted output. High adds resting spectral dispersion, Eco skips the second shader. Touch moves the selected lens visually, with damped spring return; actual tab activation remains YouTube's native input behavior. V7.4 clipping stays active. New quality setting is runtime-only; battery cost and actual optics need device validation.

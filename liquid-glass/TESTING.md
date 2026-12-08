@@ -41,3 +41,6 @@
 
 ## V8 efficiency
 - Compare V7.4 vs V8 using identical YouTube build, brightness, refresh rate, scroll and playback scripts, temperature and network. Capture frame timing, GPU busy time, power/thermal data when supported. Verify selection crop at first/middle/last tabs, maximum custom bend, rapid presses, rotation, native backdrop invalidation and scrolling, raw capture, dark/light, severe thermal and power saver, disabled optional patch. Confirm no stale background and no escaping ripple. Do not estimate actual battery savings from layer area alone. CI retries dependency resolution only; verify genuine compiler errors still fail publication.
+
+## V9 validation
+- Compare native Morphe and V9 on text/images behind navigation bar. Log source=raw/native and quality. Verify no missing/black/stale backdrop, no bright unreadable icons, max refraction, high/eco, static selected magnification, drag from selected tab and release/cancel, native tap and long press, V7.4 clipping, Shorts and rotation, battery saver/thermal fallback. Measure power before claiming savings. Visual drag does not promise swipe-to-select.

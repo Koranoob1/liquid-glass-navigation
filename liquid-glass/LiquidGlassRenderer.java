@@ -41,6 +41,7 @@ final class LiquidGlassRenderer {
         uniform float edgeLight;
         uniform float darkTheme;
         uniform float tintStrength;
+        uniform float magnification;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -74,7 +75,7 @@ final class LiquidGlassRenderer {
                     || (edgeLight > 0.0 && depth < rimWidth);
             float2 normal = float2(0.0);
             if (optical) normal = gradSdRoundedRect(centeredCoord,halfSize,radius);
-            float2 refractedCoord = coord;
+            float2 refractedCoord = coord - centeredCoord * magnification;
             float2 dispersion = float2(0.0);
             if (refractionHeight > 0.01 && -sd < refractionHeight) {
                 float d = circleMap(clamp(1.0+min(sd,0.0)/refractionHeight,0.0,1.0)) * -refractionAmount;
@@ -100,17 +101,19 @@ final class LiquidGlassRenderer {
             half a = color.a;
             if (darkTheme > 0.5) {
                 half peak = max(color.r,max(color.g,color.b));
-                color.rgb *= min(half(1.0), half(0.46+(0.25-tintStrength)*0.22)*a/max(peak,half(0.001)));
+                color.rgb *= min(half(1.0), half(0.53+(0.25-tintStrength)*0.26)*a/max(peak,half(0.001)));
             } else {
                 half low = min(color.r,min(color.g,color.b));
-                half lift = max(half(0.0),half(0.63+(tintStrength-0.25)*0.16)*a-low);
+                half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.20)*a-low);
                 color.rgb = min(color.rgb+lift,half3(a));
             }
             return color;
         }
         """;
     private final float blurDp, bend, shine, tint;
-    LiquidGlassRenderer(float blurDp, float bend, float shine, float tint) {
+    private final int quality;
+    LiquidGlassRenderer(float blurDp, float bend, float shine, float tint, int quality) {
+        this.quality = quality;
         this.blurDp = blurDp;
         this.bend = bend;
         this.shine = shine;
@@ -118,6 +121,11 @@ final class LiquidGlassRenderer {
     }
     private final RuntimeShader shader = new RuntimeShader(SHADER);
     private final RenderNode node = new RenderNode("LiquidGlassNavigation");
+    private final RenderNode capture = new RenderNode("LiquidGlassSource");
+    private int captureW, captureH;
+    private long lastScan = -10000L, rawRetryAfter;
+    private boolean sourceWasRaw, rawReported;
+    private final Rect coverage = new Rect();
     private RenderNode selectionNode;
     private RuntimeShader selectionShader;
     private final Rect selectionCrop = new Rect();
@@ -155,129 +163,124 @@ final class LiquidGlassRenderer {
     boolean draw(Canvas canvas, Drawable background, View target, Rect bounds, RectF capsule, float radius, boolean dark) {
         ready = false;
         if (GlassBackdrop.isRecording()) return false;
-        // Reuse the native backdrop when available: never record it and the view tree together.
-        // Raw sibling capture is a bounded fallback, not a second background pass.
-        final long now = SystemClock.uptimeMillis();
-        if (background == null) target.getLocationInWindow(targetLocation);
-        boolean geometryChanged = lastRawX != targetLocation[0] || lastRawY != targetLocation[1]
-                || !rawBounds.equals(capsule) || lastWidth != bounds.width() || lastHeight != bounds.height();
-        boolean refreshRaw = background == null && (!rawSources || !node.hasDisplayList()
-                || geometryChanged || now-lastRawRecord >= 34);
-        if (background != null) sources.clear();
-        else if (refreshRaw) collectSources(target);
-        if (sources.isEmpty() && background == null) return false;
-        final boolean hasSources = background == null;
-        density = target.getResources().getDisplayMetrics().density;
-        final int w = bounds.width(), h = bounds.height();
-        final float l = capsule.left - bounds.left, t = capsule.top - bounds.top;
-        final float r = capsule.right - bounds.left, b = capsule.bottom - bounds.top;
-        if (w != lastWidth || h != lastHeight || radius != lastRadius || rawSources != hasSources || cachedDensity != density || lastDark != dark
-                || lastCapsule.left != l || lastCapsule.top != t
-                || lastCapsule.right != r || lastCapsule.bottom != b) {
-            shader.setFloatUniform("size", (float) w, (float) h);
-            shader.setFloatUniform("capsule", l, t, r, b);
-            shader.setFloatUniform("radius", Math.max(1f, Math.min(radius, Math.min(r-l,b-t)/2)));
-            node.setPosition(0, 0, w, h);
-            // Clear variant of the supplied LiquidBottomTabs lens: smaller blur, stronger optical rim.
-            shader.setFloatUniform("refractionHeight", Math.min(18f*density*bend, (b-t)*0.46f));
-            shader.setFloatUniform("refractionAmount", Math.min(22f*density*bend, (b-t)*0.60f));
-            shader.setFloatUniform("chromaticAberration", 0f);
-            shader.setFloatUniform("edgeLight", Math.min(0.42f,0.20f*shine));
-            shader.setFloatUniform("tintStrength", tint);
-            shader.setFloatUniform("darkTheme", dark ? 1f : 0f);
-            lastDark = dark;
-            RenderEffect lens = RenderEffect.createRuntimeShaderEffect(shader, "content");
-            // Native backgrounds are already blurred. Add blur only above the balanced value.
-            float effectiveBlur = hasSources ? blurDp : Math.max(0f,blurDp-2.8f);
-            if (effectiveBlur > 0.01f) {
-                if (cachedBlur == null || cachedDensity != density || rawSources != hasSources) {
-                    float blur = Math.max(0.5f, effectiveBlur*density);
-                    cachedBlur = RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP);
-                }
-                lens = RenderEffect.createChainEffect(lens,cachedBlur);
+        final int w=bounds.width(), h=bounds.height();
+        if(w<=0||h<=0) return false;
+        final long now=SystemClock.uptimeMillis();
+        density=target.getResources().getDisplayMetrics().density;
+        final boolean preferRaw=quality>0 || background==null;
+        final long interval=quality==2?17L:quality==1?34L:67L;
+        if(preferRaw) target.getLocationInWindow(targetLocation);
+        final boolean geometryChanged=lastRawX!=targetLocation[0]||lastRawY!=targetLocation[1]
+                || !rawBounds.equals(capsule)||captureW!=w||captureH!=h;
+        boolean raw=false;
+        if(preferRaw && now>=rawRetryAfter) {
+            if(now-lastScan>=interval||captureW!=w||captureH!=h||!capture.hasDisplayList()) {
+                lastScan=now;
+                collectSources(target);
             }
-            cachedDensity = density;
-            node.setRenderEffect(lens);
-            rawSources = hasSources;
-            lastWidth = w; lastHeight = h; lastRadius = radius;
-            lastCapsule.set(l,t,r,b);
-        }
-        // Keep native invalidations immediate, but reuse an unchanged display list across
-        // closely spaced redraws on high-refresh-rate screens. Never schedule extra frames.
-        boolean refreshNative = !hasSources && (nativeDirty || lastNativeBackground != background
-                || !node.hasDisplayList() || !lastNativeBounds.equals(bounds)
-                || !lastNativeCapsule.equals(capsule) || now-lastNativeRecord >= 16L);
-        if (hasSources || refreshNative) {
-        // Raw recordings already have their own 34 ms bound; preserve it.
-        if (hasSources ? refreshRaw : refreshNative) {
-        RecordingCanvas recording = node.beginRecording(w,h);
-        try {
-            recording.translate(-bounds.left, -bounds.top);
-            if (background != null) {
-                // Clear before drawing so a callback during draw remains pending.
-                nativeDirty = false;
-                background.draw(recording);
-            }
-            if (!sources.isEmpty()) {
-                target.getLocationInWindow(targetLocation);
-                for (View source : sources) {
+            raw=!sources.isEmpty();
+        } else sources.clear();
+        final boolean refreshRaw=raw && (!sourceWasRaw||!capture.hasDisplayList()
+                ||geometryChanged||now-lastRawRecord>=interval);
+        if(refreshRaw) {
+            RecordingCanvas cc=capture.beginRecording(w,h);
+            boolean success=false;
+            try {
+                cc.translate(-bounds.left,-bounds.top);
+                for(View source:sources) {
                     source.getLocationInWindow(sourceLocation);
-                    int save = recording.save();
+                    int save=cc.save();
                     try {
-                        recording.translate(sourceLocation[0] - targetLocation[0],
-                                            sourceLocation[1] - targetLocation[1]);
-                        recording.translate(-source.getScrollX(), -source.getScrollY());
-                        GlassBackdrop.drawWithoutSurfaceViews(recording, source);
-                    } finally {
-                        recording.restoreToCount(save);
-                    }
+                        cc.translate(sourceLocation[0]-targetLocation[0],sourceLocation[1]-targetLocation[1]);
+                        cc.translate(-source.getScrollX(),-source.getScrollY());
+                        GlassBackdrop.drawWithoutSurfaceViews(cc,source);
+                    } finally { cc.restoreToCount(save); }
                 }
+                success=true;
+            } catch(RuntimeException|LinkageError ex) {
+                rawRetryAfter=now+5000L;
+                android.util.Log.w("LiquidGlassNavigation","Raw capture unavailable; using native backdrop",ex);
+            } finally {capture.endRecording();}
+            if(success) {
+                lastRawRecord=now; lastRawX=targetLocation[0];lastRawY=targetLocation[1];
+                rawBounds.set(capsule);
+            } else {raw=false;sources.clear();nativeDirty=true;}
+        }
+        if(!raw) {
+            if(background==null) return false;
+            boolean refreshNative=sourceWasRaw||nativeDirty||lastNativeBackground!=background
+                    ||!capture.hasDisplayList()||captureW!=w||captureH!=h
+                    ||!lastNativeBounds.equals(bounds)||!lastNativeCapsule.equals(capsule)
+                    ||now-lastNativeRecord>=16L;
+            if(refreshNative) {
+                RecordingCanvas cc=capture.beginRecording(w,h);
+                try {
+                    nativeDirty=false;cc.translate(-bounds.left,-bounds.top);background.draw(cc);
+                } finally {capture.endRecording();}
+                lastNativeRecord=now;lastNativeBackground=background;
+                lastNativeBounds.set(bounds);lastNativeCapsule.set(capsule);
             }
-        } finally {
-            node.endRecording();
+        } else {lastNativeBackground=null;nativeDirty=true;}
+        sourceWasRaw=raw;
+        capture.setPosition(0,0,w,h);
+        if(captureW!=w||captureH!=h||!node.hasDisplayList()) {
+            node.setPosition(0,0,w,h);
+            RecordingCanvas cc=node.beginRecording(w,h);
+            try {cc.drawRenderNode(capture);} finally {node.endRecording();}
+            captureW=w;captureH=h;
         }
-        if (hasSources) {
-            lastRawRecord = now;
-            lastRawX = targetLocation[0]; lastRawY = targetLocation[1];
-            rawBounds.set(capsule);
-            lastNativeBackground = null;
-            nativeDirty = true;
-        } else {
-            lastNativeRecord = now;
-            lastNativeBackground = background;
-            lastNativeBounds.set(bounds);
-            lastNativeCapsule.set(capsule);
+        final float l=capsule.left-bounds.left,t=capsule.top-bounds.top;
+        final float rr=capsule.right-bounds.left,b=capsule.bottom-bounds.top;
+        if(w!=lastWidth||h!=lastHeight||radius!=lastRadius||rawSources!=raw
+                ||cachedDensity!=density||lastDark!=dark
+                ||lastCapsule.left!=l||lastCapsule.top!=t||lastCapsule.right!=rr||lastCapsule.bottom!=b) {
+            shader.setFloatUniform("size",(float)w,(float)h);
+            shader.setFloatUniform("capsule",l,t,rr,b);
+            shader.setFloatUniform("radius",Math.max(1f,Math.min(radius,Math.min(rr-l,b-t)/2)));
+            shader.setFloatUniform("refractionHeight",Math.min(22f*density*bend,(b-t)*0.49f));
+            shader.setFloatUniform("refractionAmount",Math.min(29f*density*bend,(b-t)*0.72f));
+            shader.setFloatUniform("chromaticAberration",quality==2&&bend>0f?0.10f:0f);
+            shader.setFloatUniform("edgeLight",Math.min(0.48f,0.25f*shine));
+            shader.setFloatUniform("tintStrength",tint);
+            shader.setFloatUniform("darkTheme",dark?1f:0f);
+            shader.setFloatUniform("magnification",0f);
+            RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
+            float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
+            if(blurDpActual>0.01f) {
+                if(cachedBlur==null||cachedDensity!=density||rawSources!=raw) {
+                    float blur=Math.max(0.5f,blurDpActual*density);
+                    cachedBlur=RenderEffect.createBlurEffect(blur,blur,Shader.TileMode.CLAMP);
+                }
+                effect=RenderEffect.createChainEffect(effect,cachedBlur);
+            }
+            node.setRenderEffect(effect);
+            rawSources=raw;cachedDensity=density;lastDark=dark;
+            lastWidth=w;lastHeight=h;lastRadius=radius;lastCapsule.set(l,t,rr,b);
         }
-        }
-        }
-        int save = canvas.save();
-        try {
-            canvas.translate(bounds.left,bounds.top);
-            canvas.drawRenderNode(node);
-        } finally {
-            canvas.restoreToCount(save);
-        }
-        ready = true;
-        if (!reported) {
-            android.util.Log.i("LiquidGlassNavigation", "v8 renderer active; overlapping sources=" + sources.size());
-            reported = true;
+        int save=canvas.save();
+        try {canvas.translate(bounds.left,bounds.top);canvas.drawRenderNode(node);}
+        finally {canvas.restoreToCount(save);}
+        ready=true;
+        if(!reported||rawReported!=raw) {
+            rawReported=raw;reported=true;
+            android.util.Log.i("LiquidGlassNavigation","v9 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
         }
         return true;
     }
 
     /** A second independent lens. Allocate only on interaction and process a padded tab-sized region. */
     boolean drawSelection(Canvas canvas, Rect bounds, RectF rect, float radius, float progress) {
-        if (progress < 0.02f || !ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
+        if (quality==0 || !ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
         final int fullW = bounds.width(), fullH = bounds.height();
         if (fullW <= 0 || fullH <= 0 || rect.isEmpty()) return false;
         if (selectionNode == null) {
             selectionNode = new RenderNode("LiquidGlassSelection");
             selectionShader = new RuntimeShader(SHADER);
         }
-        progress = Math.max(0.05f,Math.round(progress*20f)/20f);
+        progress = Math.max(0f,Math.min(1f,Math.round(progress*20f)/20f));
         // Reserve enough source pixels for maximum refraction and chromatic displacement.
         // Keep padding constant over the press animation to avoid unnecessary size changes.
-        final int pad = (int)Math.ceil(14f*density*bend*1.25f + 2f);
+        final int pad = (int)Math.ceil(24f*density*bend*1.30f + 2f);
         selectionCrop.set((int)Math.floor(rect.left-bounds.left)-pad,
                 (int)Math.floor(rect.top-bounds.top)-pad,
                 (int)Math.ceil(rect.right-bounds.left)+pad,
@@ -292,10 +295,11 @@ final class LiquidGlassRenderer {
                     rect.left-bounds.left-selectionCrop.left, rect.top-bounds.top-selectionCrop.top,
                     rect.right-bounds.left-selectionCrop.left, rect.bottom-bounds.top-selectionCrop.top);
             selectionShader.setFloatUniform("radius",Math.max(1f,radius));
-            selectionShader.setFloatUniform("refractionHeight",Math.min((7f+3f*progress)*density*bend,rect.height()*0.48f));
-            selectionShader.setFloatUniform("refractionAmount",(6f+8f*progress)*density*bend);
-            selectionShader.setFloatUniform("chromaticAberration",bend>0f?0.25f*progress:0f);
-            selectionShader.setFloatUniform("edgeLight",Math.min(0.42f,(0.12f+0.10f*progress)*shine));
+            selectionShader.setFloatUniform("refractionHeight",Math.min((14f+5f*progress)*density*bend,rect.height()*0.49f));
+            selectionShader.setFloatUniform("refractionAmount",(13f+9f*progress)*density*bend);
+            selectionShader.setFloatUniform("chromaticAberration",bend>0f?(quality==2?0.20f+0.12f*progress:0.12f*progress):0f);
+            selectionShader.setFloatUniform("magnification",Math.min(0.32f,(0.16f+0.08f*progress)*bend));
+            selectionShader.setFloatUniform("edgeLight",Math.min(0.52f,(0.26f+0.12f*progress)*shine));
             selectionShader.setFloatUniform("tintStrength",tint);
             selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
             selectionDark=lastDark;
@@ -312,7 +316,7 @@ final class LiquidGlassRenderer {
             RecordingCanvas recording=selectionNode.beginRecording(w,h);
             try {
                 recording.translate(-selectionCrop.left,-selectionCrop.top);
-                recording.drawRenderNode(node);
+                recording.drawRenderNode(capture);
             } finally {
                 selectionNode.endRecording();
             }
@@ -336,7 +340,9 @@ final class LiquidGlassRenderer {
         if (!target.getGlobalVisibleRect(targetVisible)) return;
         // Traverse from the outermost relevant parent to the target. Only earlier siblings
         // intersecting the target's visible area are considered; never record an ancestor.
+        coverage.setEmpty();
         collectEarlierSiblings(target, 0);
+        if((long)coverage.width()*coverage.height()<Math.max(1L,(long)targetVisible.width()*targetVisible.height())*0.55f) sources.clear();
     }
 
     private void collectEarlierSiblings(View branch, int depth) {
@@ -352,6 +358,7 @@ final class LiquidGlassRenderer {
                     || !child.getGlobalVisibleRect(visible)
                     || !Rect.intersects(visible, targetVisible)) continue;
             sources.add(child);
+            if(visible.intersect(targetVisible)) coverage.union(visible);
         }
     }
 }
