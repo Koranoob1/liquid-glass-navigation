@@ -13,6 +13,10 @@ EDITS = [
     (GLASS, "    public void onSelectedTabChanged() {", """    public void onSelectedTabChanged() {
         if (liquidGlassEnabled && liquidTouch) {
             indicatorAnimator.cancel();
+            long now=android.os.SystemClock.uptimeMillis();
+            if(now-liquidLastTabChange<220L) liquidRapidUntil=now+350L;
+            liquidLastTabChange=now;
+            liquidBeginMotion(now);
             invalidateSelf();
             return;
         }"""),
@@ -151,7 +155,55 @@ EDITS = [
     private final RectF liquidOpticsBounds = new RectF();
     private final RectF liquidSelectedBounds = new RectF();
     private float liquidPress;
-    private boolean liquidMotionFast;
+    private boolean liquidMotionFast, liquidRestorePosted, liquidWasMoving;
+    private long liquidLastTabChange=-10000L, liquidRapidUntil, liquidQuietUntil;
+    private final Runnable liquidRestore = this::liquidRestoreFrame;
+
+    private void liquidRestoreFrame() {
+        liquidRestorePosted=false;
+        if(liquidGlassEnabled && view.isAttachedToWindow() && view.isShown()) invalidateSelf();
+    }
+
+    private void liquidCancelRestore() {
+        if(liquidRestorePosted){
+            view.removeCallbacks(liquidRestore);
+            liquidRestorePosted=false;
+        }
+    }
+
+    private void liquidBeginMotion(long now) {
+        liquidCancelRestore();
+        liquidMotionFast=true;
+        liquidQuietUntil=now+100L;
+    }
+
+    private void liquidUpdateMotionMode(long now,boolean animate) {
+        boolean moving=animate&&(liquidTracking||liquidMotion.isMoving());
+        if(!animate){
+            liquidCancelRestore();
+            liquidMotionFast=false;liquidWasMoving=false;
+            liquidQuietUntil=0L;
+            return;
+        }
+        if(moving){
+            liquidCancelRestore();
+            liquidMotionFast=true;
+            liquidWasMoving=true;
+            if(liquidMotion.isMoving())view.postInvalidateOnAnimation();
+            return;
+        }
+        if(liquidWasMoving){
+            liquidWasMoving=false;
+            if(now<liquidRapidUntil) liquidQuietUntil=Math.max(liquidQuietUntil,now+90L);
+        }
+        liquidMotionFast=now<liquidQuietUntil;
+        if(liquidMotionFast){
+            if(!liquidRestorePosted){
+                liquidRestorePosted=true;
+                view.postDelayed(liquidRestore,Math.max(1L,liquidQuietUntil-now));
+            }
+        } else liquidCancelRestore();
+    }
     private final android.graphics.Matrix liquidGradientMatrix = new android.graphics.Matrix();
     private final float[] liquidGradientValues = new float[9];
     private static final int[] LIQUID_RIM_COLORS = {0xB0FFFFFF,0x35FFFFFF,0x08FFFFFF,0x25FFFFFF,0x90FFFFFF};
@@ -164,6 +216,7 @@ EDITS = [
         if (!liquidGlassEnabled || !liquidTouch) return;
         if (action == android.view.MotionEvent.ACTION_DOWN) {
             liquidTracking=false;
+            liquidBeginMotion(android.os.SystemClock.uptimeMillis());
             liquidMotion.press(true);
         } else if (action == android.view.MotionEvent.ACTION_MOVE) {
             liquidTracking=true;
@@ -181,7 +234,9 @@ EDITS = [
         liquidTracking=false;
         liquidPress=0f;
         liquidMotion.reset();
-        liquidMotionFast=false;
+        liquidCancelRestore();
+        liquidMotionFast=false;liquidWasMoving=false;
+        liquidQuietUntil=0L;liquidRapidUntil=0L;liquidLastTabChange=-10000L;
     }
 
     private float liquidProgress() {
@@ -199,7 +254,7 @@ EDITS = [
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
         if (enabled) {
-            android.util.Log.i("LiquidGlassNavigation", "v10.1 optional patch active");
+            android.util.Log.i("LiquidGlassNavigation", "v10.2 optional patch active");
             // Custom motion uses a damped physical spring rather than a time interpolator.
         }
         invalidateSelf();
@@ -210,7 +265,8 @@ EDITS = [
                 || !canvas.isHardwareAccelerated() || getBounds().isEmpty() || liquidPowerSaving()) return false;
         try {
             if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer(liquidBlur, liquidRefraction, liquidHighlight, liquidOpacity, liquidQuality);
-            return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark(), liquidTouch && (liquidTracking || liquidMotionFast));
+            return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark(), liquidTouch && (liquidTracking || liquidMotionFast),
+                    liquidTouch && android.os.SystemClock.uptimeMillis()<liquidRapidUntil);
         } catch (RuntimeException | LinkageError error) {
             liquidGlassFailed = true;
             liquidGlassRenderer = null;
@@ -484,7 +540,8 @@ EDITS = [
                 boolean animate=view.isAttachedToWindow()&&view.isShown()
                         && !liquidPowerSaving()
                         && (android.os.Build.VERSION.SDK_INT<26||ValueAnimator.areAnimatorsEnabled());
-                liquidMotion.step(android.os.SystemClock.uptimeMillis(),desired,scratch.width(),density,animate);
+                long motionNow=android.os.SystemClock.uptimeMillis();
+                liquidMotion.step(motionNow,desired,scratch.width(),density,animate);
                 liquidPress=liquidMotion.pressValue();
                 float stretch=liquidMotion.stretch();
                 float width=liquidMotion.width()*(1f+0.16f*liquidPress+0.18f*stretch);
@@ -493,11 +550,8 @@ EDITS = [
                         Math.min(capsule.right-width/2f,liquidMotion.center()));
                 liquidSelectedBounds.set(center-width/2f,scratch.centerY()-height/2f,
                         center+width/2f,scratch.centerY()+height/2f);
-                // Expensive selection shader is restored on the very first settled frame.
-                // Moving lens keeps the main bar's refraction, exact geometry and rim.
-                liquidMotionFast=animate&&(liquidTracking||liquidMotion.isMoving());
-                if(animate&&liquidMotion.isMoving())view.postInvalidateOnAnimation();
-            } else liquidMotionFast=false;
+                liquidUpdateMotionMode(motionNow,animate);
+            } else {liquidMotionFast=false;liquidCancelRestore();}
             float progress=Math.max(liquidProgress(),liquidMotion.stretch()*0.65f);
             if (!liquidSelectedBounds.intersect(capsule.left + INDICATOR_INSET * 0.5f,
                     capsule.top + INDICATOR_INSET * 0.5f,

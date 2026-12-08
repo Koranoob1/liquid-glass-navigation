@@ -47,9 +47,13 @@ final class LiquidGlassMotion {
             width.step(targetWidth,sub,360f,28f);
             press.step(targetPress,sub,380f,29f);
         }
-        boolean centerDone=center.settle(targetCenter,0.15f,3f);
-        boolean widthDone=width.settle(targetWidth,0.15f,3f);
-        boolean pressDone=press.settle(targetPress,0.002f,0.025f);
+        // End invisible sub-pixel tails sooner, scaling the threshold by density.
+        // Retargeting retains velocity; it does not restart the spring.
+        float pixelEpsilon=Math.max(0.5f,0.25f*density);
+        float velocityEpsilon=Math.max(5f,3f*density);
+        boolean centerDone=center.settle(targetCenter,pixelEpsilon,velocityEpsilon);
+        boolean widthDone=width.settle(targetWidth,pixelEpsilon,velocityEpsilon);
+        boolean pressDone=press.settle(targetPress,0.005f,0.05f);
         stretch=Math.min(1f,Math.abs(center.velocity)/Math.max(1f,1600f*density));
         moving=!(centerDone&&widthDone&&pressDone);
     }
