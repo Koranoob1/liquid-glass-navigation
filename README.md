@@ -45,3 +45,6 @@ Selection lens uses a padded tab-sized RenderNode, allocated lazily on interacti
 
 ## V9 optical redesign
 Balanced and High prefer available raw sibling capture, with native backdrop fallback; independent always-on selected convex lens samples the original capture rather than the bar's already refracted output. High adds resting spectral dispersion, Eco skips the second shader. Touch moves the selected lens visually, with damped spring return; actual tab activation remains YouTube's native input behavior. V7.4 clipping stays active. New quality setting is runtime-only; battery cost and actual optics need device validation.
+
+### Manager prerelease selection
+Manager 2.11.0-dev.6 compares both branch manifests when prereleases are enabled and chooses the higher version. After publishing a stable build with a higher run number, publish a fresh dev build to restore prerelease preference. A pinned raw manifest URL using `refs/heads/dev` can be used to track only dev.
