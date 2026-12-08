@@ -2,12 +2,17 @@ name: Build Liquid Glass
 on:
   push:
     branches: [main, dev]
+    paths-ignore:
+      - patches-bundle.json
   workflow_dispatch:
   pull_request:
     branches: [main, dev]
 permissions:
   contents: read
   packages: read
+concurrency:
+  group: liquid-glass-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -56,6 +61,15 @@ jobs:
                   raise ValueError("Missing upstream metadata: "+field)
           p.write_text(s)
           PY
+      - name: Assign bundle version
+        id: version
+        env:
+          UPSTREAM: ${{ matrix.upstream }}
+        run: |
+          n=$((100 + GITHUB_RUN_NUMBER))
+          if [ "$UPSTREAM" = 'v2.5.0' ]; then version="2.5.$n"; else version="2.6.0-dev.$n"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          sed -i -E "s/^version[[:space:]]*=.*/version = $version/" upstream/gradle.properties
       - name: Build MPP
         working-directory: upstream
         env:
@@ -69,9 +83,18 @@ jobs:
       - name: Archive complete corresponding source
         run: |
           mkdir -p output
-          for mpp in upstream/patches/build/libs/*.mpp; do
-            cp "$mpp" "output/liquid-glass-v6-${mpp##*/}"
-          done
+          shopt -s nullglob
+          files=(upstream/patches/build/libs/*.mpp)
+          test "${#files[@]}" -eq 1
+          cp "${files[0]}" "output/patches-${{ steps.version.outputs.version }}.mpp"
+          printf '%s\n' '${{ steps.version.outputs.version }}' > output/version.txt
+          python3 - <<'PY'
+          import pathlib, zipfile
+          p, = pathlib.Path("output").glob("*.mpp")
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              assert "classes.dex" in z.namelist()
+          PY
           cp upstream/LICENSE upstream/NOTICE output/
           cp custom/liquid-glass/LICENSE-APACHE-2.0 custom/liquid-glass/THIRD_PARTY.md output/
           git -C upstream ls-files -z -- ':!morphe-signing.pub' | tar -C upstream --null -T - -cf output/source.tar
@@ -80,6 +103,80 @@ jobs:
           gzip output/source.tar
       - uses: actions/upload-artifact@v6
         with:
-          name: liquid-glass-v6-${{ matrix.upstream }}
+          name: liquid-glass-${{ matrix.upstream }}
           path: output/
           if-no-files-found: error
+
+  publish:
+    name: Publish Manager update
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CHANNEL: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Select channel
+        id: channel
+        run: |
+          if [ "$CHANNEL" = main ]; then
+            echo 'upstream=v2.5.0' >> "$GITHUB_OUTPUT"
+          else
+            echo 'upstream=v2.6.0-dev.4' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v7
+        with:
+          name: liquid-glass-${{ steps.channel.outputs.upstream }}
+          path: dist
+      - name: Publish immutable release and advance source manifest
+        run: |
+          set -euo pipefail
+          # Never publish a stale build after a newer source commit.
+          git fetch origin "$CHANNEL"
+          if [ "$(git rev-parse "origin/$CHANNEL")" != "$GITHUB_SHA" ]; then
+            echo 'Branch advanced; skip stale publication.'
+            exit 0
+          fi
+          version=$(cat dist/version.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]]
+          tag="v$version"
+          asset="patches-$version.mpp"
+          test -s "dist/$asset"
+          test -s dist/source.tar.gz
+          flags=()
+          if [ "$CHANNEL" = dev ]; then flags+=(--prerelease --latest=false); else flags+=(--latest); fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release tag already exists; refusing to replace immutable assets."
+            exit 1
+          fi
+          notes="Unofficial Liquid Glass Navigation build from $GITHUB_SHA; upstream ${{ steps.channel.outputs.upstream }}. Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is unsigned."
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Liquid Glass $version" --notes "$notes" "${flags[@]}" "dist/$asset" dist/source.tar.gz dist/LICENSE dist/NOTICE dist/LICENSE-APACHE-2.0 dist/THIRD_PARTY.md
+          # Verify the expected release asset exists before publishing its URL.
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$asset"
+          export VERSION="$version" ASSET="$asset" RELEASE_NOTES="$notes"
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          v=os.environ["VERSION"]
+          manifest={
+              "version":v,
+              "download_url":f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/v{v}/{os.environ["ASSET"]}',
+              "created_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "description":os.environ["RELEASE_NOTES"],
+              "signature_download_url":"",
+              "public_key":None,
+          }
+          Path("patches-bundle.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          git commit -m "chore(release): update Manager manifest to $version [skip ci]"
+          git push origin "HEAD:$CHANNEL"
