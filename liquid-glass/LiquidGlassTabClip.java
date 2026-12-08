@@ -5,13 +5,15 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.View;
 import android.view.ViewOutlineProvider;
+import android.util.Log;
 
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 
 /**
- * Constrain the native tab content (including unbounded pressed/ripple effects)
- * to the floating glass capsule. The capsule drawable and its exterior shadow
- * remain on the parent and are not clipped. Does not alter touch dispatch.
+ * Clips the complete PivotBar render node, not just the first child.
+ * This contains its native foreground, child drawing and bar-owned overlay.
+ * Intentionally also clips the drawable's exterior shadow: visual containment
+ * takes priority. Does not change the hit region or intercept touch events.
  */
 final class LiquidGlassTabClip {
     private final RectF capsule = new RectF();
@@ -21,6 +23,7 @@ final class LiquidGlassTabClip {
     private View target;
     private ViewOutlineProvider previousProvider;
     private boolean previousClip;
+    private boolean reported;
     private final ViewOutlineProvider outline = new ViewOutlineProvider() {
         @Override public void getOutline(View view, Outline out) {
             if (last.isEmpty()) {
@@ -28,15 +31,12 @@ final class LiquidGlassTabClip {
                 return;
             }
             out.setRoundRect(last, radius);
-            // Clipping does not require an additional elevation shadow.
             out.setAlpha(0f);
         }
     };
 
-    void sync(View bar, View tabs, GlassCapsuleDrawable.Host host, Rect bounds) {
-        if (bounds.isEmpty() || tabs.getWidth() <= 0 || tabs.getHeight() <= 0
-                || tabs.getScaleX() != 1f || tabs.getScaleY() != 1f || tabs.getRotation() != 0f
-                || tabs.getRotationX() != 0f || tabs.getRotationY() != 0f) {
+    void sync(View bar, GlassCapsuleDrawable.Host host, Rect bounds) {
+        if (bounds.isEmpty() || bar.getWidth() <= 0 || bar.getHeight() <= 0) {
             clear();
             return;
         }
@@ -45,40 +45,41 @@ final class LiquidGlassTabClip {
             clear();
             return;
         }
-        // Convert drawable-local coordinates to the direct child coordinates.
-        // Include translation and parent scroll; no per-frame allocations.
-        final float x = tabs.getX() - bar.getScrollX();
-        final float y = tabs.getY() - bar.getScrollY();
-        local.set((int)Math.ceil(capsule.left - x), (int)Math.ceil(capsule.top - y),
-                (int)Math.floor(capsule.right - x), (int)Math.floor(capsule.bottom - y));
-        if (local.isEmpty()) {
+        // Drawable and PivotBar use the same local coordinate system.
+        local.set((int)Math.ceil(capsule.left), (int)Math.ceil(capsule.top),
+                (int)Math.floor(capsule.right), (int)Math.floor(capsule.bottom));
+        if (!local.intersect(0, 0, bar.getWidth(), bar.getHeight())) {
             clear();
             return;
         }
         final float r = Math.max(0f, Math.min(host.getCornerRadius(capsule),
                 Math.min(local.width(), local.height()) * 0.5f));
-        if (target != tabs) {
+        if (target != bar) {
             clear();
-            target = tabs;
-            previousProvider = tabs.getOutlineProvider();
-            previousClip = tabs.getClipToOutline();
-        } else if (tabs.getOutlineProvider() != outline) {
-            // If YouTube replaced the provider, preserve its newest value for restoration.
-            previousProvider = tabs.getOutlineProvider();
-            previousClip = tabs.getClipToOutline();
+            target = bar;
+            previousProvider = bar.getOutlineProvider();
+            previousClip = bar.getClipToOutline();
+        } else if (bar.getOutlineProvider() != outline) {
+            previousProvider = bar.getOutlineProvider();
+            previousClip = bar.getClipToOutline();
         }
         boolean changed = !last.equals(local) || radius != r;
         last.set(local);
         radius = r;
-        if (tabs.getOutlineProvider() != outline) {
-            tabs.setOutlineProvider(outline);
+        if (bar.getOutlineProvider() != outline) {
+            bar.setOutlineProvider(outline);
             changed = true;
         }
-        if (!tabs.getClipToOutline()) {
-            tabs.setClipToOutline(true);
+        if (!bar.getClipToOutline()) {
+            bar.setClipToOutline(true);
             changed = true;
         }
-        if (changed) tabs.invalidateOutline();
+        if (changed) bar.invalidateOutline();
+        if (!reported) {
+            reported = true;
+            Log.i("LiquidGlassNavigation", "v7.4 PivotBar clip active; bounds=" + last
+                    + "; radius=" + radius + "; hardware=" + bar.isHardwareAccelerated());
+        }
     }
 
     void clear() {
@@ -90,5 +91,6 @@ final class LiquidGlassTabClip {
         previousProvider = null;
         last.setEmpty();
         radius = -1f;
+        reported = false;
     }
 }

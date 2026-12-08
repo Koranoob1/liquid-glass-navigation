@@ -225,7 +225,7 @@ final class LiquidGlassRenderer {
         }
         ready = true;
         if (!reported) {
-            android.util.Log.i("LiquidGlassNavigation", "v7.3 renderer active; overlapping sources=" + sources.size());
+            android.util.Log.i("LiquidGlassNavigation", "v7.4 renderer active; overlapping sources=" + sources.size());
             reported = true;
         }
         return true;

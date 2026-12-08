@@ -35,3 +35,6 @@
 
 ## v7.3 pressed effect containment
 - Long-press first, middle and last tabs, then release or cancel; confirm no native pressed feedback extends outside the capsule. Verify icons, badges, outer shadow, system gesture handle, tab long-press actions, landscape/navigation rail and disabled Liquid Glass. Check both native and power-saver rendering. Confirm no new resource changes and no per-frame outline invalidation when geometry is unchanged.
+
+## v7.4 full bar clipping
+- Verify installed bundle is V7.4. Long-press Home/Shorts/Subscriptions/You with touch lens enabled and disabled. Verify the rim is contained during press/release and with different bar sizes, and the expected `v7.4 PivotBar clip active` log. Check dark-player surround, landscape/rail restoration and navigation long-press actions. Outer drawable shadow is deliberately clipped. If a circle still escapes, identify whether it belongs to a window-level overlay using a device capture/layout trace rather than guessing another child.
