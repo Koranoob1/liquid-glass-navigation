@@ -68,6 +68,9 @@ final class LiquidGlassRenderer {
             float2 halfSize = (capsule.zw - capsule.xy) * 0.5;
             float2 centeredCoord = coord - (capsule.xy + capsule.zw)*0.5;
             float sd = sdRoundedRect(centeredCoord, halfSize, radius);
+            // The final Canvas already clips to this shape. Retain a 2px AA guard,
+            // but avoid sampling/lighting the invisible padded RenderNode region.
+            if (sd > 2.0) return half4(0.0);
             float depth = max(0.0,-sd);
             float rimWidth = max(1.0,refractionHeight*0.18);
             // Interior pixels do not need SDF normals or optical lighting.
@@ -80,8 +83,10 @@ final class LiquidGlassRenderer {
             if (refractionHeight > 0.01 && -sd < refractionHeight) {
                 float d = circleMap(clamp(1.0+min(sd,0.0)/refractionHeight,0.0,1.0)) * -refractionAmount;
                 refractedCoord += d*normal;
-                dispersion = normal*d*chromaticAberration *
-                    centeredCoord.x*centeredCoord.y/max(1.0,halfSize.x*halfSize.y);
+                if (chromaticAberration > 0.001) {
+                    dispersion = normal*d*chromaticAberration *
+                        centeredCoord.x*centeredCoord.y/max(1.0,halfSize.x*halfSize.y);
+                }
             }
             // One sample for the resting bar; two extra channel samples only during a press.
             half4 color = sampleContent(refractedCoord);
@@ -124,6 +129,10 @@ final class LiquidGlassRenderer {
     private final RenderNode capture = new RenderNode("LiquidGlassSource");
     private int captureW, captureH;
     private long lastScan = -10000L, rawRetryAfter;
+    private final RectF lastScanCapsule = new RectF();
+    private final Rect lastScanBounds = new Rect();
+    private int lastScanX, lastScanY;
+    private final List<View> sourceParents = new ArrayList<>();
     private boolean sourceWasRaw, rawReported;
     private final Rect coverage = new Rect();
     private RenderNode selectionNode;
@@ -174,12 +183,22 @@ final class LiquidGlassRenderer {
                 || !rawBounds.equals(capsule)||captureW!=w||captureH!=h;
         boolean raw=false;
         if(preferRaw && now>=rawRetryAfter) {
-            if(now-lastScan>=interval||captureW!=w||captureH!=h||!capture.hasDisplayList()) {
+            // Discover topology less often than we record content. Scrolling still
+            // updates at the original quality interval. Geometry or invalid cached
+            // sources force immediate rediscovery.
+            final long scanInterval=quality==2?85L:quality==1?120L:180L;
+            boolean scanGeometry=lastScanX!=targetLocation[0]||lastScanY!=targetLocation[1]
+                    ||!lastScanCapsule.equals(capsule)||!lastScanBounds.equals(bounds);
+            if(scanGeometry||now-lastScan>=scanInterval
+                    ||(!sources.isEmpty()&&(now-lastRawRecord>=interval)
+                    && !cachedSourcesValid(target))) {
                 lastScan=now;
+                lastScanX=targetLocation[0];lastScanY=targetLocation[1];
+                lastScanCapsule.set(capsule);lastScanBounds.set(bounds);
                 collectSources(target);
             }
             raw=!sources.isEmpty();
-        } else sources.clear();
+        } else {sources.clear();sourceParents.clear();lastScan=-10000L;}
         final boolean refreshRaw=raw && (!sourceWasRaw||!capture.hasDisplayList()
                 ||geometryChanged||now-lastRawRecord>=interval);
         if(refreshRaw) {
@@ -187,6 +206,9 @@ final class LiquidGlassRenderer {
             boolean success=false;
             try {
                 cc.translate(-bounds.left,-bounds.top);
+                // Restrict raw view traversal/draw to the same finite source bounds
+                // as the RenderNode. Keep all pixels available to lens/blur sampling.
+                cc.clipRect(bounds);
                 for(View source:sources) {
                     source.getLocationInWindow(sourceLocation);
                     int save=cc.save();
@@ -204,7 +226,7 @@ final class LiquidGlassRenderer {
             if(success) {
                 lastRawRecord=now; lastRawX=targetLocation[0];lastRawY=targetLocation[1];
                 rawBounds.set(capsule);
-            } else {raw=false;sources.clear();nativeDirty=true;}
+            } else {raw=false;sources.clear();sourceParents.clear();lastScan=-10000L;nativeDirty=true;}
         }
         if(!raw) {
             if(background==null) return false;
@@ -222,8 +244,8 @@ final class LiquidGlassRenderer {
             }
         } else {lastNativeBackground=null;nativeDirty=true;}
         sourceWasRaw=raw;
-        capture.setPosition(0,0,w,h);
         if(captureW!=w||captureH!=h||!node.hasDisplayList()) {
+            capture.setPosition(0,0,w,h);
             node.setPosition(0,0,w,h);
             RecordingCanvas cc=node.beginRecording(w,h);
             try {cc.drawRenderNode(capture);} finally {node.endRecording();}
@@ -263,12 +285,12 @@ final class LiquidGlassRenderer {
         ready=true;
         if(!reported||rawReported!=raw) {
             rawReported=raw;reported=true;
-            android.util.Log.i("LiquidGlassNavigation","v9 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
+            android.util.Log.i("LiquidGlassNavigation","v9.1 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
         }
         return true;
     }
 
-    /** A second independent lens. Allocate only on interaction and process a padded tab-sized region. */
+    /** Independent convex lens; reuse the padded tab-sized recording and clip geometry. */
     boolean drawSelection(Canvas canvas, Rect bounds, RectF rect, float radius, float progress) {
         if (quality==0 || !ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
         final int fullW = bounds.width(), fullH = bounds.height();
@@ -281,14 +303,17 @@ final class LiquidGlassRenderer {
         // Reserve enough source pixels for maximum refraction and chromatic displacement.
         // Keep padding constant over the press animation to avoid unnecessary size changes.
         final int pad = (int)Math.ceil(24f*density*bend*1.30f + 2f);
-        selectionCrop.set((int)Math.floor(rect.left-bounds.left)-pad,
-                (int)Math.floor(rect.top-bounds.top)-pad,
-                (int)Math.ceil(rect.right-bounds.left)+pad,
-                (int)Math.ceil(rect.bottom-bounds.top)+pad);
+        // Snap the recording bounds outward to an 8px grid. The lens itself
+        // remains at its exact position; padding never decreases.
+        selectionCrop.set(Math.floorDiv((int)Math.floor(rect.left-bounds.left)-pad,8)*8,
+                Math.floorDiv((int)Math.floor(rect.top-bounds.top)-pad,8)*8,
+                Math.floorDiv((int)Math.ceil(rect.right-bounds.left)+pad+7,8)*8,
+                Math.floorDiv((int)Math.ceil(rect.bottom-bounds.top)+pad+7,8)*8);
         if (!selectionCrop.intersect(0,0,fullW,fullH)) return false;
         final int w=selectionCrop.width(), h=selectionCrop.height();
         final boolean cropChanged=!previousCrop.equals(selectionCrop);
-        if (cropChanged || !previousSelection.equals(rect) || radius != previousSelectionRadius
+        final boolean shapeChanged=!previousSelection.equals(rect)||radius!=previousSelectionRadius;
+        if (cropChanged || shapeChanged
                 || previousProgress != progress || selectionDark != lastDark || selectionDensity != density) {
             selectionShader.setFloatUniform("size",(float)w,(float)h);
             selectionShader.setFloatUniform("capsule",
@@ -324,8 +349,10 @@ final class LiquidGlassRenderer {
         }
         int save=canvas.save();
         try {
-            selectionClip.reset();
-            selectionClip.addRoundRect(rect,radius,radius,Path.Direction.CW);
+            if(shapeChanged||selectionClip.isEmpty()){
+                selectionClip.reset();
+                selectionClip.addRoundRect(rect,radius,radius,Path.Direction.CW);
+            }
             canvas.clipPath(selectionClip);
             canvas.translate(bounds.left+selectionCrop.left,bounds.top+selectionCrop.top);
             canvas.drawRenderNode(selectionNode);
@@ -335,14 +362,31 @@ final class LiquidGlassRenderer {
         return true;
     }
 
+    private boolean cachedSourcesValid(View target) {
+        if(!target.getGlobalVisibleRect(targetVisible)) return false;
+        coverage.setEmpty();
+        for(int i=0;i<sources.size();i++){
+            View source=sources.get(i);
+            if(source.getParent()!=sourceParents.get(i)||!source.isAttachedToWindow()
+                    ||!source.isShown()||source.getAlpha()<=0f
+                    ||!source.getGlobalVisibleRect(visible)||!visible.intersect(targetVisible)) return false;
+            coverage.union(visible);
+        }
+        return (long)coverage.width()*coverage.height()>=Math.max(1L,
+                (long)targetVisible.width()*targetVisible.height())*0.55f;
+    }
+
     private void collectSources(View target) {
         sources.clear();
+        sourceParents.clear();
         if (!target.getGlobalVisibleRect(targetVisible)) return;
         // Traverse from the outermost relevant parent to the target. Only earlier siblings
         // intersecting the target's visible area are considered; never record an ancestor.
         coverage.setEmpty();
         collectEarlierSiblings(target, 0);
-        if((long)coverage.width()*coverage.height()<Math.max(1L,(long)targetVisible.width()*targetVisible.height())*0.55f) sources.clear();
+        if((long)coverage.width()*coverage.height()<Math.max(1L,(long)targetVisible.width()*targetVisible.height())*0.55f) {
+            sources.clear();sourceParents.clear();
+        }
     }
 
     private void collectEarlierSiblings(View branch, int depth) {
@@ -358,6 +402,7 @@ final class LiquidGlassRenderer {
                     || !child.getGlobalVisibleRect(visible)
                     || !Rect.intersects(visible, targetVisible)) continue;
             sources.add(child);
+            sourceParents.add(group);
             if(visible.intersect(targetVisible)) coverage.union(visible);
         }
     }

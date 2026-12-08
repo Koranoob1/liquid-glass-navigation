@@ -217,7 +217,7 @@ EDITS = [
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
         if (enabled) {
-            android.util.Log.i("LiquidGlassNavigation", "v9 optional patch active");
+            android.util.Log.i("LiquidGlassNavigation", "v9.1 optional patch active");
             if (liquidTouch) {
                 indicatorAnimator.setDuration(360);
                 indicatorAnimator.setInterpolator(input -> spring(input));

@@ -44,3 +44,6 @@
 
 ## V9 validation
 - Compare native Morphe and V9 on text/images behind navigation bar. Log source=raw/native and quality. Verify no missing/black/stale backdrop, no bright unreadable icons, max refraction, high/eco, static selected magnification, drag from selected tab and release/cancel, native tap and long press, V7.4 clipping, Shorts and rotation, battery saver/thermal fallback. Measure power before claiming savings. Visual drag does not promise swipe-to-select.
+
+## V9.1 performance regression checks
+- Compare V9 and V9.1 using identical quality, preset, background, brightness and refresh rate. Inspect lens edges, dispersion, magnification and spring drag; verify no visible seam or cropped highlights. Test feed scrolling, opening search, switching pages, miniplayer, native fallback, source replacement and visibility, rotation and thermal/power saver. Source discovery interval must not reduce recording cadence. Measure GPU time, frames and thermal/power before claiming gains. Verify both builds and stable-before-dev version ordering.
