@@ -53,6 +53,8 @@ final class LiquidGlassSettingsDialog {
     private TextView presetSummary, valuesSummary;
     private Preview preview;
     private int selected;
+    private int quality;
+    private final TextView[] qualityChoices=new TextView[3];
 
     static void show(Context context, boolean ko) {
         if (context instanceof Activity activity) {
@@ -69,6 +71,7 @@ final class LiquidGlassSettingsDialog {
         this.context = context;
         this.ko = ko;
         selected = Settings.LIQUID_GLASS_PRESET.get().ordinal();
+        quality=Settings.LIQUID_GLASS_QUALITY.get().ordinal();
         for (int i=0; i<4; i++) custom[i] = Math.max(0,Math.min(100,SETTINGS[i].get()));
     }
 
@@ -186,6 +189,20 @@ final class LiquidGlassSettingsDialog {
             add(controls,bar,40,2);
         }
 
+        heading(root,tr("렌더링 품질","RENDER QUALITY"));
+        LinearLayout qualityRow=horizontal();
+        String[] qualityNames=ko?new String[]{"절전","균형","고품질"}:new String[]{"Eco","Balanced","High"};
+        for(int i=0;i<3;i++){
+            final int index=i;
+            TextView button=text(qualityNames[i],13,ink,true);
+            button.setGravity(Gravity.CENTER);button.setFocusable(true);button.setClickable(true);
+            button.setOnClickListener(v->{quality=index;refresh();});
+            LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(46),1);
+            if(i>0)qp.leftMargin=dp(6);
+            qualityRow.addView(button,qp);qualityChoices[i]=button;
+        }
+        add(root,qualityRow,-2,8);
+        add(root,text(tr("고품질은 원본 배경과 색수차를 더 자주 처리합니다. 절전은 기본 배경을 우선합니다.","High samples raw content more often. Eco prefers the native backdrop."),12,secondary,false),-2,8);
         heading(root,tr("성능 및 움직임","PERFORMANCE & MOTION"));
         LinearLayout performance=panel(root,8);
         power=toggle(performance,tr("자동 절전","Automatic battery saver"),tr("절전 또는 심한 발열 시 굴절 효과 줄이기","Reduce lens effects during battery saver or severe thermal stress"),Settings.LIQUID_GLASS_POWER_SAVER.get());
@@ -208,7 +225,7 @@ final class LiquidGlassSettingsDialog {
                 .setTitle(tr("리퀴드 글래스","Liquid Glass"))
                 .addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
                 .setNeutralButton(tr("초기화","Reset"),()->{
-                    System.arraycopy(PRESETS[0],0,custom,0,4); selected=0;
+                    System.arraycopy(PRESETS[0],0,custom,0,4); selected=0; quality=1;
                     enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); refresh();
                 }).keepOpenOnNeutralClick()
                 .setCancelButton()
@@ -226,6 +243,13 @@ final class LiquidGlassSettingsDialog {
     }
     private void refresh(){
         boolean active=enabled.isChecked();
+        for(int i=0;i<3;i++){
+            boolean chosen=i==quality;
+            qualityChoices[i].setBackground(rounded(chosen?accent:surface,chosen?0:stroke,14));
+            qualityChoices[i].setTextColor(chosen?accentInk:ink);
+            qualityChoices[i].setSelected(chosen);qualityChoices[i].setEnabled(active);
+            qualityChoices[i].setAlpha(active?1f:0.5f);
+        }
         for(int i=0;i<4;i++){
             boolean chosen=i==selected;
             choices[i].setBackground(rounded(chosen?accent:surface,chosen?0:stroke,14));
@@ -248,12 +272,14 @@ final class LiquidGlassSettingsDialog {
         Settings.LiquidGlassPreset preset=Settings.LiquidGlassPreset.values()[selected];
         boolean changed=Settings.LIQUID_GLASS_ENABLED.get()!=enabled.isChecked()
                 || Settings.LIQUID_GLASS_PRESET.get()!=preset
+                || Settings.LIQUID_GLASS_QUALITY.get().ordinal()!=quality
                 || Settings.LIQUID_GLASS_POWER_SAVER.get()!=power.isChecked()
                 || Settings.LIQUID_GLASS_TOUCH.get()!=touch.isChecked();
         for(int i=0;i<4;i++) changed|=SETTINGS[i].get()!=custom[i];
         if(!changed)return;
         Settings.LIQUID_GLASS_ENABLED.save(enabled.isChecked());
         Settings.LIQUID_GLASS_PRESET.save(preset);
+        Settings.LIQUID_GLASS_QUALITY.save(Settings.LiquidGlassQuality.values()[quality]);
         for(int i=0;i<4;i++) SETTINGS[i].save(custom[i]);
         Settings.LIQUID_GLASS_POWER_SAVER.save(power.isChecked());
         Settings.LIQUID_GLASS_TOUCH.save(touch.isChecked());

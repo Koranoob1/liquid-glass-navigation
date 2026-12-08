@@ -62,6 +62,8 @@ EDITS = [
     (FRAGMENT, "            preferenceScreen = getPreferenceScreen();", """            preferenceScreen = getPreferenceScreen();
             addLiquidGlassPreference();"""),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
+    public enum LiquidGlassQuality { ECONOMY, BALANCED, HIGH }
+    public static final EnumSetting<LiquidGlassQuality> LIQUID_GLASS_QUALITY = new EnumSetting<>("morphe_liquid_glass_quality", LiquidGlassQuality.BALANCED, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_ENABLED = new BooleanSetting("morphe_liquid_glass_enabled", TRUE, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
     public static final EnumSetting<LiquidGlassPreset> LIQUID_GLASS_PRESET = new EnumSetting<>("morphe_liquid_glass_preset", LiquidGlassPreset.BALANCED, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parent(LIQUID_GLASS_ENABLED)));
     private static Setting.Availability liquidCustom() {
@@ -90,7 +92,7 @@ EDITS = [
     (YT, "        currentDrawable = new WeakReference<>(glass);", """        if (liquidGlassActive()) {
             int[] p = liquidGlassParameters();
             glass.configureLiquidGlass(p[0]/10f, p[1]/65f, p[2]/100f, p[3]/40f,
-                    Settings.LIQUID_GLASS_POWER_SAVER.get(), Settings.LIQUID_GLASS_TOUCH.get());
+                    Settings.LIQUID_GLASS_POWER_SAVER.get(), Settings.LIQUID_GLASS_TOUCH.get(), Settings.LIQUID_GLASS_QUALITY.get().ordinal());
             glass.setLiquidGlassEnabled(true);
         }
         currentDrawable = new WeakReference<>(glass);"""),
@@ -99,14 +101,19 @@ EDITS = [
     private boolean liquidGlassFailed;
     private float liquidBlur = 2.8f, liquidRefraction = 1f, liquidOpacity = 0.25f, liquidHighlight = 1f;
     private boolean liquidAutoPower = true, liquidTouch = true;
+    private int liquidQuality = 1;
+    private float liquidDragOffset, liquidDownX;
+    private boolean liquidTracking;
+    private final ValueAnimator liquidReturnAnimator = ValueAnimator.ofFloat(0f,1f);
 
-    public void configureLiquidGlass(float blur, float refraction, float opacity, float highlight, boolean power, boolean touch) {
+    public void configureLiquidGlass(float blur, float refraction, float opacity, float highlight, boolean power, boolean touch, int quality) {
         liquidBlur = Math.max(0f,Math.min(10f,blur));
         liquidRefraction = Math.max(0f,Math.min(1.54f,refraction));
         liquidOpacity = Math.max(0f,Math.min(1f,opacity));
         liquidHighlight = Math.max(0f,Math.min(2.5f,highlight));
         liquidAutoPower = power;
         liquidTouch = touch;
+        liquidQuality = Math.max(0,Math.min(2,quality));
     }
     private long liquidPowerCheck = -10000L;
     private boolean liquidPowerSave;
@@ -138,6 +145,41 @@ EDITS = [
     private final RectF liquidGradientBounds = new RectF();
     private final RectF liquidSelectedGradientBounds = new RectF();
 
+    private static float spring(float x) {
+        if (x >= 1f) return 1f;
+        return (float)(1.0-Math.exp(-6.0*x)*Math.cos(9.0*x));
+    }
+
+    public void liquidTouchPosition(int action,float x) {
+        if (!liquidGlassEnabled || !liquidTouch) return;
+        if (action == android.view.MotionEvent.ACTION_DOWN) {
+            liquidReturnAnimator.cancel();
+            liquidDragOffset=0f;
+            liquidTracking=lastIndicatorValid && x>=lastIndicatorLeft && x<=lastIndicatorRight;
+            liquidDownX=x;
+            setLiquidPressed(true);
+        } else if (action == android.view.MotionEvent.ACTION_MOVE && liquidTracking) {
+            liquidDragOffset=x-liquidDownX;
+            invalidateSelf();
+        } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL
+                || action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+            liquidTracking=false;
+            setLiquidPressed(false);
+            liquidReturnAnimator.cancel();
+            liquidReturnAnimator.removeAllUpdateListeners();
+            final float from=liquidDragOffset;
+            if(Math.abs(from)>0.5f) {
+                liquidReturnAnimator.setDuration(380);
+                liquidReturnAnimator.setInterpolator(input -> spring(input));
+                liquidReturnAnimator.addUpdateListener(anim -> {
+                    liquidDragOffset=from*(1f-(float)anim.getAnimatedValue());
+                    invalidateSelf();
+                });
+                liquidReturnAnimator.start();
+            } else {liquidDragOffset=0f;invalidateSelf();}
+        }
+    }
+
     public void setLiquidPressed(boolean pressed) {
         if (!liquidGlassEnabled || !liquidTouch) return;
         if (!liquidPressInitialized) {
@@ -150,7 +192,7 @@ EDITS = [
         liquidPressAnimator.cancel();
         liquidPressAnimator.setFloatValues(liquidPress, pressed ? 1f : 0f);
         liquidPressAnimator.setDuration(pressed ? 150 : 280);
-        liquidPressAnimator.setInterpolator(new DecelerateInterpolator(1.7f));
+        liquidPressAnimator.setInterpolator(input -> spring(input));
         liquidPressAnimator.start();
     }
 
@@ -174,7 +216,13 @@ EDITS = [
 
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
-        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v8 optional patch active");
+        if (enabled) {
+            android.util.Log.i("LiquidGlassNavigation", "v9 optional patch active");
+            if (liquidTouch) {
+                indicatorAnimator.setDuration(360);
+                indicatorAnimator.setInterpolator(input -> spring(input));
+            }
+        }
         invalidateSelf();
     }
 
@@ -182,7 +230,7 @@ EDITS = [
         if (!liquidGlassEnabled || liquidGlassFailed || android.os.Build.VERSION.SDK_INT < 33
                 || !canvas.isHardwareAccelerated() || getBounds().isEmpty() || liquidPowerSaving()) return false;
         try {
-            if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer(liquidBlur, liquidRefraction, liquidHighlight, liquidOpacity);
+            if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer(liquidBlur, liquidRefraction, liquidHighlight, liquidOpacity, liquidQuality);
             return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark());
         } catch (RuntimeException | LinkageError error) {
             liquidGlassFailed = true;
@@ -215,10 +263,10 @@ EDITS = [
     // LiquidBottomTabs uses one thin (0.5dp) directional highlight, not multiple rims.
     private void drawLiquidOptics(Canvas canvas, RectF rect, float radius, boolean selected) {
         if (!liquidGlassEnabled || liquidHighlight <= 0f || rect.width() <= 0 || rect.height() <= 0) return;
-        final float progress = selected ? (0.42f + 0.58f*liquidProgress()) : 1f;
+        final float progress = selected ? (0.76f + 0.24f*liquidProgress()) : 1f;
         if (progress <= 0.005f) return;
         final float density = view.getResources().getDisplayMetrics().density;
-        final float edge = Math.max(0.6f, 0.5f * density);
+        final float edge = Math.max(0.6f, (selected ? 0.85f : 0.5f) * density);
         RectF cachedBounds = selected ? liquidSelectedGradientBounds : liquidGradientBounds;
         LinearGradient gradient = selected ? liquidSelectedGradient : liquidOpticsGradient;
         if (gradient == null || !cachedBounds.equals(rect)) {
@@ -249,13 +297,13 @@ EDITS = [
         boolean rendered = android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null
                 && ((LiquidGlassRenderer) liquidGlassRenderer).isReady();
         liquidOpticsPaint.setColor(dark ? 0xFF101010 : 0xFFFAFAFA);
-        float tint = rendered ? (dark ? 0.08f : 0.10f) + (liquidOpacity-0.25f)*0.36f : (dark ? 0.58f : 0.62f) + Math.max(0f,liquidOpacity-0.25f)*0.3f;
+        float tint = rendered ? (dark ? 0.05f : 0.06f) + (liquidOpacity-0.25f)*0.36f : (dark ? 0.58f : 0.62f) + Math.max(0f,liquidOpacity-0.25f)*0.3f;
         float floor = rendered ? 0.04f : (dark ? 0.55f : 0.60f);
         liquidOpticsPaint.setAlpha(Math.round(255*Math.max(floor,scaledAlpha(tint))));
         canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
     }"""),
     (NAV, "    public static MotionEvent navigationBarTouched(MotionEvent event) {", """    public static MotionEvent navigationBarTouched(MotionEvent event) {
-        YouTubeGlassNavigationBar.liquidGlassTouch(event.getActionMasked());"""),
+        YouTubeGlassNavigationBar.liquidGlassTouch(event);"""),
     (YT, "    private YouTubeGlassNavigationBar() {", """    private static boolean liquidGlassActive() {
         return isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
     }
@@ -273,14 +321,14 @@ EDITS = [
         };
     }
 
-    static void liquidGlassTouch(int action) {
+    private static final int[] liquidTouchLocation = new int[2];
+    static void liquidGlassTouch(android.view.MotionEvent event) {
         if (!liquidGlassActive()) return;
         GlassCapsuleDrawable drawable = currentDrawable.get();
-        if (drawable == null) return;
-        if (action == android.view.MotionEvent.ACTION_DOWN) drawable.setLiquidPressed(true);
-        else if (action == android.view.MotionEvent.ACTION_UP
-                || action == android.view.MotionEvent.ACTION_CANCEL
-                || action == android.view.MotionEvent.ACTION_POINTER_DOWN) drawable.setLiquidPressed(false);
+        View bar=currentPivotBar.get();
+        if (drawable == null || bar == null || bar.getBackground()!=drawable) return;
+        bar.getLocationOnScreen(liquidTouchLocation);
+        drawable.liquidTouchPosition(event.getActionMasked(),event.getRawX()-liquidTouchLocation[0]);
     }
 
     private YouTubeGlassNavigationBar() {"""),
@@ -312,9 +360,12 @@ EDITS = [
             float progress = liquidProgress();
             // Keep native tab click/drag semantics; animate only the selected glass surface.
             liquidSelectedBounds.set(scratch);
+            float offset=Math.max(capsule.left+INDICATOR_INSET-scratch.left,
+                    Math.min(capsule.right-INDICATOR_INSET-scratch.right,liquidDragOffset));
+            liquidSelectedBounds.offset(offset,0f);
             // Leave breathing room around the selected lens even at full press.
             // Bound its expansion before the final rounded-path clipping.
-            liquidSelectedBounds.inset(-scratch.width()*0.04f*progress,-scratch.height()*0.04f*progress);
+            liquidSelectedBounds.inset(-scratch.width()*0.08f*progress,-scratch.height()*0.04f*progress);
             if (!liquidSelectedBounds.intersect(capsule.left + INDICATOR_INSET * 0.5f,
                     capsule.top + INDICATOR_INSET * 0.5f,
                     capsule.right - INDICATOR_INSET * 0.5f,
@@ -323,11 +374,11 @@ EDITS = [
             int clip = canvas.save();
             try {
                 canvas.clipPath(capsulePath);
-                boolean refracted = progress > 0.02f && drawLiquidSelection(canvas, liquidSelectedBounds, lensRadius, progress);
+                boolean refracted = drawLiquidSelection(canvas, liquidSelectedBounds, lensRadius, progress);
                 liquidOpticsPaint.setShader(null);
                 liquidOpticsPaint.setStyle(Paint.Style.FILL);
                 liquidOpticsPaint.setColor(liquidDark() ? Color.WHITE : Color.BLACK);
-                liquidOpticsPaint.setAlpha(Math.round((refracted ? 8 : 18)*(1f-progress)+6*progress));
+                liquidOpticsPaint.setAlpha(Math.round((refracted ? 12 : 35)*(1f-progress)+12*progress));
                 canvas.drawRoundRect(liquidSelectedBounds,lensRadius,lensRadius,liquidOpticsPaint);
                 drawLiquidOptics(canvas,liquidSelectedBounds,lensRadius,true);
             } finally {
