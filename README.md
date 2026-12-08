@@ -6,13 +6,13 @@ CI checks out pinned [Morphe Patches](https://github.com/MorpheApp/morphe-patche
 
 - main: upstream v2.5.0 stable candidate.
 - dev: upstream v2.6.0-dev.4 prerelease candidate.
-- Liquid Glass v5 Clear: AndroidLiquidGlass-derived SDF lenses, directional optical bevel, 2.2dp blur and 1.08 saturation on captured content, lower stacked tint, and persistent selected-tab refraction with touch enhancement. Native already-blurred backgrounds cannot regain lost detail. Android 13+ for refraction; older devices retain tint/highlight.
+- Liquid Glass v6 Balanced: contrast-aware optical shading, native background preference, bounded fallback capture (at most about 30 recordings/s in stable geometry), one sample for the resting bar, three-channel dispersion during tab motion, and battery-saver native fallback. Android 13+ for GPU refraction. Actual power savings require device measurements.
 - Select **Liquid Glass navigation** and enable the original Glass navigation bar in YouTube settings. Use the resulting full bundle instead of combining it with the official one.
 - No universal Manager/Patcher/YouTube compatibility or device test is claimed.
 
 ## Diagnostics
 
-Use `adb logcat -s LiquidGlassNavigation` to verify `v5 optional patch active`, `v5 renderer active`, and the number of overlapping views. Enable original Glass navigation bar and select the optional patch when patching a fresh APK.
+Use `adb logcat -s LiquidGlassNavigation` to verify `v6 optional patch active`, `v6 renderer active`, and the number of overlapping views. Enable original Glass navigation bar and select the optional patch when patching a fresh APK.
 
 Lens math is adapted from the supplied AndroidLiquidGlass 2.0.2 `Shaders.kt` and `Lens.kt`; styling and motion follow `LiquidBottomTabs.kt`, `Highlight.kt`, and `DampedDragAnimation.kt`. Haze 2.2.0 blur/effect reuse and noise/tint principles are adapted without importing the Compose libraries. See the third-party attribution and Apache license in `liquid-glass/`. This is not Apple's proprietary implementation.
 

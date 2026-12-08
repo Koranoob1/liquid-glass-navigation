@@ -70,7 +70,7 @@ jobs:
         run: |
           mkdir -p output
           for mpp in upstream/patches/build/libs/*.mpp; do
-            cp "$mpp" "output/liquid-glass-v5-${mpp##*/}"
+            cp "$mpp" "output/liquid-glass-v6-${mpp##*/}"
           done
           cp upstream/LICENSE upstream/NOTICE output/
           cp custom/liquid-glass/LICENSE-APACHE-2.0 custom/liquid-glass/THIRD_PARTY.md output/
@@ -80,6 +80,6 @@ jobs:
           gzip output/source.tar
       - uses: actions/upload-artifact@v6
         with:
-          name: liquid-glass-v5-${{ matrix.upstream }}
+          name: liquid-glass-v6-${{ matrix.upstream }}
           path: output/
           if-no-files-found: error
