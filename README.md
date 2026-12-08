@@ -12,9 +12,13 @@ CI resolves published [Morphe Patches](https://github.com/MorpheApp/morphe-patch
 - Select **Liquid Glass navigation** and enable the original Glass navigation bar in YouTube settings. Use the resulting full bundle instead of combining it with the official one.
 - No universal Manager/Patcher/YouTube compatibility or device test is claimed.
 
+## V7 settings
+
+Morphe settings > Navigation > Liquid Glass (Korean and English). Select the optional patch and turn on the standard glass navigation bar first. Choose Balanced (default), Clear, Tinted or Custom. Custom enables blur, refraction, tint and reflection sliders. Touch animation and automatic battery saver can be switched independently. Setting changes use Morphe's restart mechanism; no repatching after V7 is installed. Turning off Liquid Glass restores standard Morphe glass. Native YouTube blur cannot be removed; the blur slider controls raw capture blur or additional native blur. Contrast and fallback opacity floors remain for readability.
+
 ## Diagnostics
 
-Use `adb logcat -s LiquidGlassNavigation` to verify `v6 optional patch active`, `v6 renderer active`, and the number of overlapping views. Enable original Glass navigation bar and select the optional patch when patching a fresh APK.
+Use `adb logcat -s LiquidGlassNavigation` to verify `v7 optional patch active`, `v7 renderer active`, and the number of overlapping views. Enable original Glass navigation bar and select the optional patch when patching a fresh APK.
 
 Lens math is adapted from the supplied AndroidLiquidGlass 2.0.2 `Shaders.kt` and `Lens.kt`; styling and motion follow `LiquidBottomTabs.kt`, `Highlight.kt`, and `DampedDragAnimation.kt`. Haze 2.2.0 blur/effect reuse and noise/tint principles are adapted without importing the Compose libraries. See the third-party attribution and Apache license in `liquid-glass/`. This is not Apple's proprietary implementation.
 

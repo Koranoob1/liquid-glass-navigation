@@ -23,3 +23,6 @@
 
 ## v6 Balanced
 - Compare white/black thumbnails beneath the bar in dark/light mode; check icon readability. Test native and overlapping source paths, battery saver on/off and rapid scroll. Resting tab uses a subtle tint without the second GPU effect. Confirm source changes after scroll and rotation. Compare identical 10-minute scroll/playback sessions at equal brightness and refresh rate using Perfetto, Android battery stats and thermal readings; do not infer measured savings from code changes alone.
+
+## v7 settings
+- Verify EN/KO menu only appears with optional patch; standard glass must be enabled. Verify each preset, Custom slider limits, app restart persistence, disabled state restoring upstream glass, independent touch and battery saver switches. Native blur cannot be removed; test on both raw and native sources. Check shared music glass remains unchanged.
