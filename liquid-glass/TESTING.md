@@ -20,3 +20,6 @@
 
 ## v5 Clear
 - Compare on the same colorful thumbnail, using the same Morphe opacity setting. Check text readability, edge bending, and subtle persistent selected lens while stationary. Log the `v5 renderer active; overlapping sources=N` message; zero means the native blurred drawable is the available source. Test rapid scroll and presses, light theme, low contrast, and software fallback. Do not claim runtime shader validity from Java compilation alone.
+
+## v6 Balanced
+- Compare white/black thumbnails beneath the bar in dark/light mode; check icon readability. Test native and overlapping source paths, battery saver on/off and rapid scroll. Resting tab uses a subtle tint without the second GPU effect. Confirm source changes after scroll and rotation. Compare identical 10-minute scroll/playback sessions at equal brightness and refresh rate using Perfetto, Android battery stats and thermal readings; do not infer measured savings from code changes alone.

@@ -20,6 +20,23 @@ EDITS = [
     (GLASS, "    private final Host host;", """    private final Host host;
     private boolean liquidGlassEnabled;
     private boolean liquidGlassFailed;
+    private long liquidPowerCheck = -10000L;
+    private boolean liquidPowerSave;
+
+    private boolean liquidPowerSaving() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now-liquidPowerCheck >= 1000L) {
+            liquidPowerCheck = now;
+            android.os.PowerManager pm = (android.os.PowerManager) view.getContext()
+                    .getSystemService(android.content.Context.POWER_SERVICE);
+            liquidPowerSave = pm != null && pm.isPowerSaveMode();
+        }
+        return liquidPowerSave;
+    }
+
+    private boolean liquidDark() {
+        return Utils.isDarkModeEnabled() || style == STYLE_DARK_PLAYER;
+    }
     private final Paint liquidOpticsPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF liquidOpticsBounds = new RectF();
     private final RectF liquidSelectedBounds = new RectF();
@@ -58,16 +75,16 @@ EDITS = [
 
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
-        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v5 optional patch active");
+        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v6 optional patch active");
         invalidateSelf();
     }
 
     private boolean drawLiquidGlass(Canvas canvas, Drawable background, float radius) {
         if (!liquidGlassEnabled || liquidGlassFailed || android.os.Build.VERSION.SDK_INT < 33
-                || !canvas.isHardwareAccelerated() || getBounds().isEmpty()) return false;
+                || !canvas.isHardwareAccelerated() || getBounds().isEmpty() || liquidPowerSaving()) return false;
         try {
             if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer();
-            return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius);
+            return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark());
         } catch (RuntimeException | LinkageError error) {
             liquidGlassFailed = true;
             liquidGlassRenderer = null;
@@ -85,7 +102,7 @@ EDITS = [
 
     private boolean drawLiquidSelection(Canvas canvas, RectF rect, float radius, float progress) {
         if (!liquidGlassEnabled || liquidGlassFailed || android.os.Build.VERSION.SDK_INT < 33
-                || liquidGlassRenderer == null) return false;
+                || liquidGlassRenderer == null || liquidPowerSaving()) return false;
         try {
             return ((LiquidGlassRenderer) liquidGlassRenderer).drawSelection(canvas, getBounds(), rect, radius, progress);
         } catch (RuntimeException | LinkageError error) {
@@ -121,15 +138,17 @@ EDITS = [
     }
 
     private void drawLiquidTint(Canvas canvas, float radius) {
-        boolean dark = Utils.isDarkModeEnabled() || style == STYLE_DARK_PLAYER;
+        boolean dark = liquidDark();
         liquidOpticsPaint.setShader(null);
         liquidOpticsPaint.setStyle(Paint.Style.FILL);
-        // Avoid stacking two heavy tints. Keep a slightly stronger fallback for contrast.
-        boolean live = android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null
-                && ((LiquidGlassRenderer) liquidGlassRenderer).hasLiveSource();
-        liquidOpticsPaint.setColor(dark ? 0xFF121212 : 0xFFFAFAFA);
-        liquidOpticsPaint.setAlpha(Math.round(255 * scaledAlpha(live
-                ? (dark ? 0.10f : 0.16f) : (dark ? 0.13f : 0.20f))));
+        // The GPU path already tone maps bright/dark images. Keep an opacity floor
+        // for native, software and battery-saver fallbacks, even at zero opacity setting.
+        boolean rendered = android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null
+                && ((LiquidGlassRenderer) liquidGlassRenderer).isReady();
+        liquidOpticsPaint.setColor(dark ? 0xFF101010 : 0xFFFAFAFA);
+        float tint = rendered ? (dark ? 0.08f : 0.10f) : (dark ? 0.58f : 0.62f);
+        float floor = rendered ? 0.04f : (dark ? 0.55f : 0.60f);
+        liquidOpticsPaint.setAlpha(Math.round(255*Math.max(floor,scaledAlpha(tint))));
         canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
     }"""),
     (NAV, "    public static MotionEvent navigationBarTouched(MotionEvent event) {", """    public static MotionEvent navigationBarTouched(MotionEvent event) {
@@ -179,11 +198,11 @@ EDITS = [
             int clip = canvas.save();
             try {
                 canvas.clipPath(capsulePath);
-                boolean refracted = drawLiquidSelection(canvas, liquidSelectedBounds, lensRadius, progress);
+                boolean refracted = progress > 0.02f && drawLiquidSelection(canvas, liquidSelectedBounds, lensRadius, progress);
                 liquidOpticsPaint.setShader(null);
                 liquidOpticsPaint.setStyle(Paint.Style.FILL);
-                liquidOpticsPaint.setColor(Utils.isDarkModeEnabled() ? Color.WHITE : Color.BLACK);
-                liquidOpticsPaint.setAlpha(Math.round((refracted ? 12 : 24)*(1f-progress)+6*progress));
+                liquidOpticsPaint.setColor(liquidDark() ? Color.WHITE : Color.BLACK);
+                liquidOpticsPaint.setAlpha(Math.round((refracted ? 8 : 18)*(1f-progress)+6*progress));
                 canvas.drawRoundRect(liquidSelectedBounds,lensRadius,lensRadius,liquidOpticsPaint);
                 drawLiquidOptics(canvas,liquidSelectedBounds,lensRadius,true);
             } finally {

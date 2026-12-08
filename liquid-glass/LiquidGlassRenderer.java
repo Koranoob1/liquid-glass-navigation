@@ -8,8 +8,6 @@
 package app.morphe.extension.shared.ui.glass;
 
 import android.graphics.Canvas;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -19,6 +17,7 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.SurfaceView;
@@ -39,8 +38,8 @@ final class LiquidGlassRenderer {
         uniform float refractionHeight;
         uniform float refractionAmount;
         uniform float chromaticAberration;
-        uniform float grain;
         uniform float edgeLight;
+        uniform float darkTheme;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -67,44 +66,38 @@ final class LiquidGlassRenderer {
             float2 halfSize = (capsule.zw - capsule.xy) * 0.5;
             float2 centeredCoord = coord - (capsule.xy + capsule.zw)*0.5;
             float sd = sdRoundedRect(centeredCoord, halfSize, radius);
-            half4 color = sampleContent(coord);
-            if (refractionHeight > 0.01 && -sd < refractionHeight) {
-                sd = min(sd, 0.0);
-                float d = circleMap(clamp(1.0 + sd/refractionHeight,0.0,1.0)) * -refractionAmount;
-                float gradRadius = min(radius*1.5, min(halfSize.x,halfSize.y));
-                float2 grad = safeNormalize(gradSdRoundedRect(centeredCoord,halfSize,gradRadius));
-                float2 refractedCoord = coord + d*grad;
-                color = sampleContent(refractedCoord);
-                if (chromaticAberration > 0.001) {
-                    float dispersionIntensity = chromaticAberration *
-                        centeredCoord.x*centeredCoord.y/max(1.0,halfSize.x*halfSize.y);
-                    float2 dispersion = d*grad*dispersionIntensity;
-                    half4 red = sampleContent(refractedCoord+dispersion);
-                    half4 orange = sampleContent(refractedCoord+dispersion*(2.0/3.0));
-                    half4 yellow = sampleContent(refractedCoord+dispersion*(1.0/3.0));
-                    half4 green = color;
-                    half4 cyan = sampleContent(refractedCoord-dispersion*(1.0/3.0));
-                    half4 blue = sampleContent(refractedCoord-dispersion*(2.0/3.0));
-                    half4 purple = sampleContent(refractedCoord-dispersion);
-                    color = half4((red.r+orange.r+yellow.r)/3.5+purple.r/7.0,
-                        orange.g/7.0+(yellow.g+green.g+cyan.g)/3.5,
-                        (cyan.b+blue.b+purple.b)/3.0,
-                        (red.a+orange.a+yellow.a+green.a+cyan.a+blue.a+purple.a)/7.0);
-                }
-            }
-            // A broad, directional optical bevel, distinct from a painted outline.
-            // Evaluate the SDF at the original coordinate so lighting stays attached to the lens.
-            float surfaceSd = sdRoundedRect(centeredCoord,halfSize,radius);
             float2 normal = gradSdRoundedRect(centeredCoord,halfSize,radius);
-            float depth = max(0.0,-surfaceSd);
-            float rim = exp(-depth/max(1.0,refractionHeight*0.16));
-            float directional = max(0.0,dot(normal,safeNormalize(float2(-0.75,-1.0))));
-            float opposite = max(0.0,dot(normal,safeNormalize(float2(0.75,1.0))));
-            float spec = edgeLight*rim*(0.68*directional + 0.32*opposite);
-            color.rgb = mix(color.rgb,half3(color.a),half(clamp(spec,0.0,0.55)));
-            // Haze-inspired very fine, stable grain; no texture allocation or frame-dependent noise.
-            float n = fract(sin(dot(floor(coord),float2(12.9898,78.233)))*43758.5453)-0.5;
-            color.rgb = clamp(color.rgb + half(n*grain)*color.a, half3(0.0), half3(color.a));
+            float2 refractedCoord = coord;
+            float2 dispersion = float2(0.0);
+            if (refractionHeight > 0.01 && -sd < refractionHeight) {
+                float d = circleMap(clamp(1.0+min(sd,0.0)/refractionHeight,0.0,1.0)) * -refractionAmount;
+                refractedCoord += d*normal;
+                dispersion = normal*d*chromaticAberration *
+                    centeredCoord.x*centeredCoord.y/max(1.0,halfSize.x*halfSize.y);
+            }
+            // One sample for the resting bar; two extra channel samples only during a press.
+            half4 color = sampleContent(refractedCoord);
+            if (chromaticAberration > 0.001 && -sd < refractionHeight) {
+                color.r = min(sampleContent(refractedCoord+dispersion).r,color.a);
+                color.b = min(sampleContent(refractedCoord-dispersion).b,color.a);
+            }
+            float depth = max(0.0,-sd);
+            float rim = 1.0-smoothstep(0.0,max(1.0,refractionHeight*0.18),depth);
+            float directional = max(0.0,dot(normal,float2(-0.6,-0.8)));
+            float opposite = max(0.0,dot(normal,float2(0.6,0.8)));
+            float spec = edgeLight*rim*(0.68*directional+0.32*opposite);
+            color.rgb = mix(color.rgb,half3(color.a),half(spec));
+            // Preserve dark or light icons against opposite-brightness images.
+            // Operate on premultiplied RGB and bound all channels, including after specular lighting.
+            half a = color.a;
+            if (darkTheme > 0.5) {
+                half peak = max(color.r,max(color.g,color.b));
+                color.rgb *= min(half(1.0), half(0.46)*a/max(peak,half(0.001)));
+            } else {
+                half low = min(color.r,min(color.g,color.b));
+                half lift = max(half(0.0),half(0.63)*a-low);
+                color.rgb = min(color.rgb+lift,half3(a));
+            }
             return color;
         }
         """;
@@ -117,11 +110,14 @@ final class LiquidGlassRenderer {
     private float previousSelectionRadius = -1;
     private int selectionW, selectionH;
     private boolean ready, reported;
-    boolean hasLiveSource() { return ready && rawSources; }
+    boolean isReady() { return ready; }
     private boolean rawSources;
     private float density = 1f, cachedDensity = -1f, previousProgress = -1f;
     private RenderEffect cachedBlur;
-    private RenderEffect cachedVibrancy;
+    private boolean lastDark, selectionDark;
+    private long lastRawRecord = Long.MIN_VALUE;
+    private int lastRawX, lastRawY;
+    private final RectF rawBounds = new RectF();
     void reset() { ready = false; }
     private final RectF lastCapsule = new RectF();
     private int lastWidth, lastHeight;
@@ -133,19 +129,26 @@ final class LiquidGlassRenderer {
     private final Rect targetVisible = new Rect();
     private final List<View> sources = new ArrayList<>();
 
-    boolean draw(Canvas canvas, Drawable background, View target, Rect bounds, RectF capsule, float radius) {
+    boolean draw(Canvas canvas, Drawable background, View target, Rect bounds, RectF capsule, float radius, boolean dark) {
         ready = false;
         if (GlassBackdrop.isRecording()) return false;
-        // Do not draw the target, its ancestors, or sibling video surfaces. Prefer real content
-        // behind the capsule when it exists; otherwise keep the native drawable.
-        collectSources(target);
+        // Reuse the native backdrop when available: never record it and the view tree together.
+        // Raw sibling capture is a bounded fallback, not a second background pass.
+        final long now = SystemClock.uptimeMillis();
+        target.getLocationInWindow(targetLocation);
+        boolean geometryChanged = lastRawX != targetLocation[0] || lastRawY != targetLocation[1]
+                || !rawBounds.equals(capsule) || lastWidth != bounds.width() || lastHeight != bounds.height();
+        boolean refreshRaw = background == null && (!rawSources || !node.hasDisplayList()
+                || geometryChanged || now-lastRawRecord >= 34);
+        if (background != null) sources.clear();
+        else if (refreshRaw) collectSources(target);
         if (sources.isEmpty() && background == null) return false;
-        final boolean hasSources = !sources.isEmpty();
+        final boolean hasSources = background == null;
         density = target.getResources().getDisplayMetrics().density;
         final int w = bounds.width(), h = bounds.height();
         final float l = capsule.left - bounds.left, t = capsule.top - bounds.top;
         final float r = capsule.right - bounds.left, b = capsule.bottom - bounds.top;
-        if (w != lastWidth || h != lastHeight || radius != lastRadius || rawSources != hasSources || cachedDensity != density
+        if (w != lastWidth || h != lastHeight || radius != lastRadius || rawSources != hasSources || cachedDensity != density || lastDark != dark
                 || lastCapsule.left != l || lastCapsule.top != t
                 || lastCapsule.right != r || lastCapsule.bottom != b) {
             shader.setFloatUniform("size", (float) w, (float) h);
@@ -156,20 +159,17 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("refractionHeight", Math.min(18f*density, (b-t)*0.42f));
             shader.setFloatUniform("refractionAmount", Math.min(22f*density, (b-t)*0.48f));
             shader.setFloatUniform("chromaticAberration", 0f);
-            shader.setFloatUniform("grain", 0.004f);
-            shader.setFloatUniform("edgeLight", 0.33f);
+            shader.setFloatUniform("edgeLight", 0.20f);
+            shader.setFloatUniform("darkTheme", dark ? 1f : 0f);
+            lastDark = dark;
             RenderEffect lens = RenderEffect.createRuntimeShaderEffect(shader, "content");
             if (hasSources) {
                 // Haze-inspired effect-slot reuse; only rebuild blur for density changes.
                 if (cachedBlur == null || cachedDensity != density) {
-                    float blur = Math.max(1f, 2.2f*density);
+                    float blur = Math.max(1f, 2.8f*density);
                     cachedBlur = RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP);
-                    ColorMatrix cm = new ColorMatrix();
-                    cm.setSaturation(1.08f);
-                    cachedVibrancy = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(cm));
                 }
-                lens = RenderEffect.createChainEffect(lens,
-                        RenderEffect.createChainEffect(cachedBlur,cachedVibrancy));
+                lens = RenderEffect.createChainEffect(lens,cachedBlur);
             }
             cachedDensity = density;
             node.setRenderEffect(lens);
@@ -177,6 +177,7 @@ final class LiquidGlassRenderer {
             lastWidth = w; lastHeight = h; lastRadius = radius;
             lastCapsule.set(l,t,r,b);
         }
+        if (!hasSources || refreshRaw) {
         RecordingCanvas recording = node.beginRecording(w,h);
         try {
             recording.translate(-bounds.left, -bounds.top);
@@ -199,6 +200,12 @@ final class LiquidGlassRenderer {
         } finally {
             node.endRecording();
         }
+        if (hasSources) {
+            lastRawRecord = now;
+            lastRawX = targetLocation[0]; lastRawY = targetLocation[1];
+            rawBounds.set(capsule);
+        }
+        }
         int save = canvas.save();
         try {
             canvas.translate(bounds.left,bounds.top);
@@ -208,7 +215,7 @@ final class LiquidGlassRenderer {
         }
         ready = true;
         if (!reported) {
-            android.util.Log.i("LiquidGlassNavigation", "v5 renderer active; overlapping sources=" + sources.size());
+            android.util.Log.i("LiquidGlassNavigation", "v6 renderer active; overlapping sources=" + sources.size());
             reported = true;
         }
         return true;
@@ -216,20 +223,23 @@ final class LiquidGlassRenderer {
 
     /** A second independent lens, clipped to the animated selected tab. */
     boolean drawSelection(Canvas canvas, Rect bounds, RectF rect, float radius, float progress) {
-        if (!ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
+        if (progress < 0.02f || !ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
         int w = bounds.width(), h = bounds.height();
         if (w <= 0 || h <= 0 || rect.isEmpty()) return false;
+        // Quantize effect uniforms to avoid rebuilding for insignificant animation changes.
+        progress = Math.max(0.05f,Math.round(progress*20f)/20f);
         if (!previousSelection.equals(rect) || radius != previousSelectionRadius
-                || w != selectionW || h != selectionH || previousProgress != progress) {
+                || w != selectionW || h != selectionH || previousProgress != progress || selectionDark != lastDark) {
             selectionShader.setFloatUniform("size", (float) w, (float) h);
             selectionShader.setFloatUniform("capsule", rect.left - bounds.left, rect.top - bounds.top,
                     rect.right - bounds.left, rect.bottom - bounds.top);
             selectionShader.setFloatUniform("radius", Math.max(1f, radius));
             selectionShader.setFloatUniform("refractionHeight", Math.min((7f+3f*progress)*density,rect.height()*0.48f));
             selectionShader.setFloatUniform("refractionAmount", (6f+8f*progress)*density);
-            selectionShader.setFloatUniform("chromaticAberration", 0.15f+0.45f*progress);
-            selectionShader.setFloatUniform("edgeLight", 0.22f+0.18f*progress);
-            selectionShader.setFloatUniform("grain", 0f);
+            selectionShader.setFloatUniform("chromaticAberration", 0.25f*progress);
+            selectionShader.setFloatUniform("edgeLight", 0.12f+0.10f*progress);
+            selectionShader.setFloatUniform("darkTheme", lastDark ? 1f : 0f);
+            selectionDark = lastDark;
             previousProgress = progress;
             selectionNode.setPosition(0, 0, w, h);
             selectionNode.setRenderEffect(RenderEffect.createRuntimeShaderEffect(selectionShader, "content"));
