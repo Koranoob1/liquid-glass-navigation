@@ -1,8 +1,8 @@
 {
-  "version": "3.0.36-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.36-dev.1/patches-3.0.36-dev.1.mpp",
-  "created_at": "2026-12-08T11:48:25+00:00",
-  "description": "Unofficial Liquid Glass Navigation build from 644b77124361b46313eaaa0c0b3c98b4f1b226ef; upstream v2.6.0-dev.5 (42c1eea7025000807092bc2b05ce4a3c64e998b4). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).",
+  "version": "3.0.38-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.38-dev.1/patches-3.0.38-dev.1.mpp",
+  "created_at": "2026-12-08T11:56:41+00:00",
+  "description": "Unofficial Liquid Glass Navigation build from ab643a2f77c996fb95e2bd6d0f38317a749e7975; upstream v2.6.0-dev.5 (42c1eea7025000807092bc2b05ce4a3c64e998b4). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.6.0-dev.5",
