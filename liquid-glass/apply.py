@@ -151,6 +151,11 @@ EDITS = [
     private final RectF liquidOpticsBounds = new RectF();
     private final RectF liquidSelectedBounds = new RectF();
     private float liquidPress;
+    private boolean liquidMotionFast;
+    private final android.graphics.Matrix liquidGradientMatrix = new android.graphics.Matrix();
+    private final float[] liquidGradientValues = new float[9];
+    private static final int[] LIQUID_RIM_COLORS = {0xB0FFFFFF,0x35FFFFFF,0x08FFFFFF,0x25FFFFFF,0x90FFFFFF};
+    private static final float[] LIQUID_RIM_STOPS = {0f,0.22f,0.5f,0.78f,1f};
     private LinearGradient liquidOpticsGradient, liquidSelectedGradient;
     private final RectF liquidGradientBounds = new RectF();
     private final RectF liquidSelectedGradientBounds = new RectF();
@@ -176,6 +181,7 @@ EDITS = [
         liquidTracking=false;
         liquidPress=0f;
         liquidMotion.reset();
+        liquidMotionFast=false;
     }
 
     private float liquidProgress() {
@@ -193,7 +199,7 @@ EDITS = [
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
         if (enabled) {
-            android.util.Log.i("LiquidGlassNavigation", "v10 optional patch active");
+            android.util.Log.i("LiquidGlassNavigation", "v10.1 optional patch active");
             // Custom motion uses a damped physical spring rather than a time interpolator.
         }
         invalidateSelf();
@@ -204,7 +210,7 @@ EDITS = [
                 || !canvas.isHardwareAccelerated() || getBounds().isEmpty() || liquidPowerSaving()) return false;
         try {
             if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer(liquidBlur, liquidRefraction, liquidHighlight, liquidOpacity, liquidQuality);
-            return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark());
+            return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark(), liquidTouch && (liquidTracking || liquidMotionFast));
         } catch (RuntimeException | LinkageError error) {
             liquidGlassFailed = true;
             liquidGlassRenderer = null;
@@ -242,13 +248,22 @@ EDITS = [
         final float edge = Math.max(0.6f, (selected ? 0.85f : 0.5f) * density);
         RectF cachedBounds = selected ? liquidSelectedGradientBounds : liquidGradientBounds;
         LinearGradient gradient = selected ? liquidSelectedGradient : liquidOpticsGradient;
-        if (gradient == null || !cachedBounds.equals(rect)) {
+        if (gradient == null) {
+            gradient = new LinearGradient(0f,0f,1f,0f,LIQUID_RIM_COLORS,LIQUID_RIM_STOPS,Shader.TileMode.CLAMP);
+            if(selected) liquidSelectedGradient=gradient;
+            else liquidOpticsGradient=gradient;
+            cachedBounds.setEmpty();
+        }
+        if (!cachedBounds.equals(rect)) {
             cachedBounds.set(rect);
-            gradient = new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-                    new int[]{0xB0FFFFFF,0x35FFFFFF,0x08FFFFFF,0x25FFFFFF,0x90FFFFFF},
-                    new float[]{0f,0.22f,0.5f,0.78f,1f}, Shader.TileMode.CLAMP);
-            if (selected) liquidSelectedGradient = gradient;
-            else liquidOpticsGradient = gradient;
+            // Uniform scale + rotation maps the unit gradient to the same diagonal.
+            // Update the matrix rather than allocating a new gradient/arrays each frame.
+            float w=rect.width(),h=rect.height();
+            liquidGradientValues[0]=w;liquidGradientValues[1]=-h;liquidGradientValues[2]=rect.left;
+            liquidGradientValues[3]=h;liquidGradientValues[4]=w;liquidGradientValues[5]=rect.top;
+            liquidGradientValues[6]=0f;liquidGradientValues[7]=0f;liquidGradientValues[8]=1f;
+            liquidGradientMatrix.setValues(liquidGradientValues);
+            gradient.setLocalMatrix(liquidGradientMatrix);
         }
         liquidOpticsPaint.setStyle(Paint.Style.STROKE);
         liquidOpticsPaint.setColor(Color.WHITE);
@@ -478,8 +493,11 @@ EDITS = [
                         Math.min(capsule.right-width/2f,liquidMotion.center()));
                 liquidSelectedBounds.set(center-width/2f,scratch.centerY()-height/2f,
                         center+width/2f,scratch.centerY()+height/2f);
+                // Expensive selection shader is restored on the very first settled frame.
+                // Moving lens keeps the main bar's refraction, exact geometry and rim.
+                liquidMotionFast=animate&&(liquidTracking||liquidMotion.isMoving());
                 if(animate&&liquidMotion.isMoving())view.postInvalidateOnAnimation();
-            }
+            } else liquidMotionFast=false;
             float progress=Math.max(liquidProgress(),liquidMotion.stretch()*0.65f);
             if (!liquidSelectedBounds.intersect(capsule.left + INDICATOR_INSET * 0.5f,
                     capsule.top + INDICATOR_INSET * 0.5f,
@@ -489,11 +507,11 @@ EDITS = [
             int clip = canvas.save();
             try {
                 canvas.clipPath(capsulePath);
-                boolean refracted = drawLiquidSelection(canvas, liquidSelectedBounds, lensRadius, progress);
+                boolean refracted = !liquidMotionFast && drawLiquidSelection(canvas, liquidSelectedBounds, lensRadius, progress);
                 liquidOpticsPaint.setShader(null);
                 liquidOpticsPaint.setStyle(Paint.Style.FILL);
                 liquidOpticsPaint.setColor(liquidDark() ? Color.WHITE : Color.BLACK);
-                liquidOpticsPaint.setAlpha(Math.round((refracted ? 12 : 35)*(1f-progress)+12*progress));
+                liquidOpticsPaint.setAlpha(Math.round(liquidMotionFast ? (liquidDark()? 27f:19f)+8f*progress : (refracted ? 12 : 35)*(1f-progress)+12*progress));
                 canvas.drawRoundRect(liquidSelectedBounds,lensRadius,lensRadius,liquidOpticsPaint);
                 drawLiquidOptics(canvas,liquidSelectedBounds,lensRadius,true);
             } finally {
