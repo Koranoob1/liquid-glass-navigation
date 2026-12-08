@@ -26,6 +26,8 @@ jobs:
         with:
           path: custom
           persist-credentials: false
+      - name: Test signing protocol before compiling
+        run: python3 custom/liquid-glass/sign_mpp.py selftest
       - uses: actions/checkout@v6
         with:
           repository: MorpheApp/morphe-patches
@@ -121,7 +123,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
       - name: Select channel
         id: channel
         run: |
