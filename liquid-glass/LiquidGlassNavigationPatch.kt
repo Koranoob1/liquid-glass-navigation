@@ -7,7 +7,7 @@ import app.morphe.util.setExtensionIsPatchIncluded
 /** Opt-in enhancement of the upstream Navigation bar patch. */
 val liquidGlassNavigationPatch = patch(
     name = "Liquid Glass navigation",
-    description = "Adds v4 AndroidLiquidGlass-derived lenses, thin directional highlights and animated selected-tab refraction to the glass navigation bar (refraction on Android 13+). Enable Glass navigation bar in YouTube settings. Falls back to the original glass.",
+    description = "Adds v5 Clear AndroidLiquidGlass-derived lenses, directional optical bevel and persistent selected-tab refraction to the glass navigation bar (refraction on Android 13+). Enable Glass navigation bar in YouTube settings. Falls back to the original glass.",
     default = false
 ) {
     dependsOn(navigationBarPatch)

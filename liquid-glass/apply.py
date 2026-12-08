@@ -58,7 +58,7 @@ EDITS = [
 
     public void setLiquidGlassEnabled(boolean enabled) {
         liquidGlassEnabled = enabled;
-        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v4 optional patch active");
+        if (enabled) android.util.Log.i("LiquidGlassNavigation", "v5 optional patch active");
         invalidateSelf();
     }
 
@@ -99,14 +99,14 @@ EDITS = [
     // LiquidBottomTabs uses one thin (0.5dp) directional highlight, not multiple rims.
     private void drawLiquidOptics(Canvas canvas, RectF rect, float radius, boolean selected) {
         if (!liquidGlassEnabled || rect.width() <= 0 || rect.height() <= 0) return;
-        final float progress = selected ? liquidProgress() : 1f;
+        final float progress = selected ? (0.42f + 0.58f*liquidProgress()) : 1f;
         if (progress <= 0.005f) return;
         final float density = view.getResources().getDisplayMetrics().density;
         final float edge = Math.max(0.6f, 0.5f * density);
         if (liquidOpticsGradient == null || !liquidGradientBounds.equals(rect)) {
             liquidGradientBounds.set(rect);
             liquidOpticsGradient = new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-                    new int[]{0xA0FFFFFF,0x22FFFFFF,0x08FFFFFF,0x10FFFFFF,0x80FFFFFF},
+                    new int[]{0xB0FFFFFF,0x35FFFFFF,0x08FFFFFF,0x25FFFFFF,0x90FFFFFF},
                     new float[]{0f,0.22f,0.5f,0.78f,1f}, Shader.TileMode.CLAMP);
         }
         liquidOpticsPaint.setStyle(Paint.Style.STROKE);
@@ -124,9 +124,12 @@ EDITS = [
         boolean dark = Utils.isDarkModeEnabled() || style == STYLE_DARK_PLAYER;
         liquidOpticsPaint.setShader(null);
         liquidOpticsPaint.setStyle(Paint.Style.FILL);
-        // Reduced from the source sample's 40% tint because native YouTube glass already has tint.
+        // Avoid stacking two heavy tints. Keep a slightly stronger fallback for contrast.
+        boolean live = android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null
+                && ((LiquidGlassRenderer) liquidGlassRenderer).hasLiveSource();
         liquidOpticsPaint.setColor(dark ? 0xFF121212 : 0xFFFAFAFA);
-        liquidOpticsPaint.setAlpha(Math.round(255 * scaledAlpha(dark ? 0.26f : 0.32f)));
+        liquidOpticsPaint.setAlpha(Math.round(255 * scaledAlpha(live
+                ? (dark ? 0.10f : 0.16f) : (dark ? 0.13f : 0.20f))));
         canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
     }"""),
     (NAV, "    public static MotionEvent navigationBarTouched(MotionEvent event) {", """    public static MotionEvent navigationBarTouched(MotionEvent event) {
@@ -142,6 +145,8 @@ EDITS = [
     }
 
     private YouTubeGlassNavigationBar() {"""),
+    (YT, "Utils.isDarkModeEnabled() ? DARK_BLUR_TINT_ALPHA : LIGHT_BLUR_TINT_ALPHA, OPACITY_SCALE));", """isPatchIncluded() ? (Utils.isDarkModeEnabled() ? 0.18f : 0.24f)
+                        : (Utils.isDarkModeEnabled() ? DARK_BLUR_TINT_ALPHA : LIGHT_BLUR_TINT_ALPHA), OPACITY_SCALE));"""),
     (YT, "return capsule.height() * CORNER_RADIUS_FRACTION;", """return capsule.height() * (isPatchIncluded() ? 0.5f : CORNER_RADIUS_FRACTION);"""),
     (GLASS, "                    appBackground.draw(canvas);", """                    if (!drawLiquidGlass(canvas, appBackground, radius)) {
                         appBackground.draw(canvas);
@@ -174,11 +179,11 @@ EDITS = [
             int clip = canvas.save();
             try {
                 canvas.clipPath(capsulePath);
-                drawLiquidSelection(canvas, liquidSelectedBounds, lensRadius, progress);
+                boolean refracted = drawLiquidSelection(canvas, liquidSelectedBounds, lensRadius, progress);
                 liquidOpticsPaint.setShader(null);
                 liquidOpticsPaint.setStyle(Paint.Style.FILL);
                 liquidOpticsPaint.setColor(Utils.isDarkModeEnabled() ? Color.WHITE : Color.BLACK);
-                liquidOpticsPaint.setAlpha(Math.round(26*(1f-progress)+8*progress));
+                liquidOpticsPaint.setAlpha(Math.round((refracted ? 12 : 24)*(1f-progress)+6*progress));
                 canvas.drawRoundRect(liquidSelectedBounds,lensRadius,lensRadius,liquidOpticsPaint);
                 drawLiquidOptics(canvas,liquidSelectedBounds,lensRadius,true);
             } finally {

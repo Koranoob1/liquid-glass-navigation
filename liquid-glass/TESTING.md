@@ -17,3 +17,6 @@
 
 ## v4
 - Verify V4 logcat markers. Compare resting and pressed tabs: resting uses a subtle tint; pressing and switching should temporarily enlarge and refract the selected lens. Single thin outer highlight, no legacy double rim. Test light and dark modes and video surfaces.
+
+## v5 Clear
+- Compare on the same colorful thumbnail, using the same Morphe opacity setting. Check text readability, edge bending, and subtle persistent selected lens while stationary. Log the `v5 renderer active; overlapping sources=N` message; zero means the native blurred drawable is the available source. Test rapid scroll and presses, light theme, low contrast, and software fallback. Do not claim runtime shader validity from Java compilation alone.
