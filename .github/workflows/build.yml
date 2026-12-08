@@ -17,17 +17,17 @@ jobs:
       matrix:
         upstream: [v2.5.0, v2.6.0-dev.4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           path: custom
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: MorpheApp/morphe-patches
           ref: ${{ matrix.upstream }}
           path: upstream
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -64,18 +64,18 @@ jobs:
           MORPHE_PACKAGES_USER: ${{ vars.MORPHE_PACKAGES_USER }}
         run: |
           chmod +x gradlew
-          ./gradlew :patches:buildAndroid -PpatchesName="Liquid Glass Navigation (unofficial)" --no-daemon
+          ./gradlew :patches:buildAndroid -PpatchesName="Liquid Glass Navigation (unofficial)" --no-daemon --warning-mode all
           test -n "$(find patches/build/libs -maxdepth 1 -name '*.mpp' -print -quit)"
       - name: Archive complete corresponding source
         run: |
           mkdir -p output
           cp upstream/patches/build/libs/*.mpp output/
           cp upstream/LICENSE upstream/NOTICE output/
-          git -C upstream ls-files -z | tar -C upstream --null -T - --ignore-failed-read -cf output/source.tar
+          git -C upstream ls-files -z -- ':!morphe-signing.pub' | tar -C upstream --null -T - -cf output/source.tar
           tar -C upstream -rf output/source.tar extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassNavigationPatch.kt
           tar -C custom -rf output/source.tar liquid-glass .github/workflows/build.yml
           gzip output/source.tar
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: liquid-glass-${{ matrix.upstream }}
           path: output/
