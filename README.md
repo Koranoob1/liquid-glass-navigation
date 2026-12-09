@@ -75,3 +75,6 @@ Both Liquid Glass navigation and Liquid Glass menus are selected by default for 
 
 ## V12.0 Liquid Glass buttons
 A separately deselectable, default-selected YouTube patch adds lightweight translucent rounded glass surfaces and directional highlights to recognized toolbar icons and the Shorts action column using existing Morphe hooks. Keeps native clicks, labels, ripple, sizing and opaque/custom backgrounds. No top-bar container styling, video capture, optical refraction or extra render passes for buttons; real backdrop refraction remains in the navigation and menu renderers. Text/Litho-only buttons and unsupported background types remain native pending verified hooks. The Shorts glass-only path skips per-frame updates between the existing bounded scans.
+
+## V12.1 circular buttons
+Shorts button circles are centered on the native icon, not the full label/count cell; labels and touch areas remain native. Recognizes the official TAB_ACTIVITY notification enums. Recognized toolbar backgrounds can be layered below the circle when not explicitly tinted; a one-shot post retries installation after native setup. Explicitly tinted toolbar backgrounds remain native for safety. No video capture, new frame loop, or optical refraction is introduced.

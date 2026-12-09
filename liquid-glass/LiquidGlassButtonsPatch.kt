@@ -11,7 +11,7 @@ private const val BUTTONS_EXTENSION = "Lapp/morphe/extension/youtube/patches/Liq
 
 val liquidGlassButtonsPatch = patch(
     name = "Liquid Glass buttons",
-    description = "Adds lightweight translucent glass surfaces and directional rims to supported toolbar and Shorts action buttons. Preserves original actions. No video capture or refraction in this initial button style.",
+    description = "Adds circular translucent glass surfaces and directional rims to supported toolbar and Shorts action buttons. Preserves original actions. No video capture or refraction in this initial button style.",
     default = true
 ) {
     dependsOn(navigationBarPatch, toolBarHookPatch, shortsActionButtonsLayoutPatch)
