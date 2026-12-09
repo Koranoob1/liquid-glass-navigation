@@ -74,3 +74,6 @@
 
 ## V12.0 button surfaces
 - Fresh Manager defaults include independent Liquid Glass buttons; deselect it and verify no button surfaces. Test toolbar search, settings, notifications, cast and other recognized actions across Home/You/channel; verify click, long press, native ripple, icons, badges, original padding and layout. Test Shorts like/comment/share/remix, optional additional buttons, labels hidden/shown, scroll/recycling, clear screen, sound art unchanged, light/dark, battery saver, rotation. No video sampling or real refraction for buttons; verify transparent/opaque background fallback and no additional frame requests. Test original V10.2 navigation and V11.2 menu independently. Build success is not device validation.
+
+## V12.1 circular buttons
+- Verify circular (equal width/height) Shorts icon surfaces with counts outside, hidden labels, recycled cells and add-on icons. Test home/You toolbar notification TAB_ACTIVITY, cast, search and settings; native ripple, badges, click, background tint fallback and layout remain intact. Verify no double wrapper or persistent frame callback; compare miniplayer and lower navigation separately if artifacts persist.
