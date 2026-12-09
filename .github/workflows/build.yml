@@ -146,6 +146,7 @@ jobs:
           tar -C upstream -rf output/source.tar extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/LiquidGlassSettingsDialog.java extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassTabClip.java
           tar -C upstream -rf output/source.tar extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassMotion.java
           tar -C upstream -rf output/source.tar extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/LiquidGlassMenuStyle.java patches/src/main/kotlin/app/morphe/patches/youtube/layout/glassmenus/LiquidGlassMenusPatch.kt
+          tar -C upstream -rf output/source.tar extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassButtons.java patches/src/main/kotlin/app/morphe/patches/youtube/layout/glassbuttons/LiquidGlassButtonsPatch.kt
           tar -C custom -rf output/source.tar liquid-glass .github/workflows/build.yml
           gzip output/source.tar
       - uses: actions/upload-artifact@v6

@@ -12,6 +12,12 @@ FRAGMENT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settin
 MENU = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/GlassMenusPatch.java"
 BACKDROP = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/AppBackdropDrawable.java"
 EDITS = [
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (!HIDE_LABELS && !isAnyButtonShown()) {", "            if (!LiquidGlassButtons.isPatchIncluded() && !HIDE_LABELS && !isAnyButtonShown()) {"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "                final boolean scan = laidOut || now - lastScan >= SCAN_INTERVAL_MILLISECONDS;", "                final boolean scan = laidOut || now - lastScan >= SCAN_INTERVAL_MILLISECONDS;\n                // Glass-only mode reuses the existing bounded scan, not the per-frame motion work.\n                if (!scan && LiquidGlassButtons.isPatchIncluded() && !HIDE_LABELS && !isAnyButtonShown()) return true;"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "        private static LinearLayout createLayout(Context context) {", "        private static LinearLayout createLayout(Context context) {\n            if (LiquidGlassButtons.isPatchIncluded() && !isAnyButtonShown()) return null;"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            cell.addView(createIcon(context, button.iconName()), new LinearLayout.LayoutParams(ICON_SIZE, ICON_SIZE));", "            cell.addView(createIcon(context, button.iconName()), new LinearLayout.LayoutParams(ICON_SIZE, ICON_SIZE));\n            LiquidGlassButtons.styleShorts(cell);"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "        private void setButtons(ViewGroup overlay, List<View> buttons) {", "        private void setButtons(ViewGroup overlay, List<View> buttons) {\n            if (LiquidGlassButtons.isPatchIncluded()) {\n                // The final cell is usually album art; leave it native.\n                for (int i = 0; i + 1 < buttons.size(); i++) {\n                    View button = buttons.get(i);\n                    if (findIcon(button) instanceof ImageView) LiquidGlassButtons.styleShorts(button);\n                }\n            }"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java", "                toolbarCastButtonViews.add(view);", "                toolbarCastButtonViews.add(view);\n                LiquidGlassButtons.styleToolbar(view);"),
     ("extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/about/AboutRoutes.java", "/MorpheApp/morphe-patches/refs/heads/dev/patches-bundle.json", "/Koranoob1/liquid-glass-navigation/refs/heads/dev/patches-bundle.json"),
     ("extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/about/AboutRoutes.java", "/MorpheApp/morphe-patches/refs/heads/main/patches-bundle.json", "/Koranoob1/liquid-glass-navigation/refs/heads/main/patches-bundle.json"),
     ("extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/about/AboutRoutes.java", "        if (version != null) return version;", "        if (hasFetchedPatchersVersion()) return version;"),
@@ -599,6 +605,8 @@ EDITS = [
         }"""),
 ]
 ADDITIONS = {
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassButtons.java": "LiquidGlassButtons.java",
+    "patches/src/main/kotlin/app/morphe/patches/youtube/layout/glassbuttons/LiquidGlassButtonsPatch.kt": "LiquidGlassButtonsPatch.kt",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/LiquidGlassMenuStyle.java": "LiquidGlassMenuStyle.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/glassmenus/LiquidGlassMenusPatch.kt": "LiquidGlassMenusPatch.kt",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassMotion.java": "LiquidGlassMotion.java",
