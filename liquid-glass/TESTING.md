@@ -80,3 +80,6 @@
 
 ## V12.2 / navigation V10.3 miniplayer recovery
 - Open a normal video from Home and swipe down to the floating miniplayer, repeat, dismiss and reopen, switch tabs with miniplayer active, rotate, test light/dark and high-contrast feed. Verify glass background does not vanish, no stale capture/black artifacts and normal refraction resumes. Check raw/native logs, fallback and thermal/battery saver. Check rapid switching, clipping and Shorts; no additional frame callbacks or video surface capture. Confirm the missing-alpha tint does not excessively obscure normal content. Actual device fix remains unverified until reproduction tests pass.
+
+## V12.3 Shorts hearts
+- Verify fresh patch with Liquid Glass buttons includes the official Shorts icon style dependency; test APK encoding, 24dp/32dp Shorts thumbs-up variants now heart outline/fill, tap/undo and counts, dislike unchanged, native heart variants unchanged, regular video like unchanged. Deselect Liquid Glass buttons and verify official icon behavior. Test Automatic and custom styles, fallback on missing assets, V12.1 circles and V10.3 miniplayer recovery. Device validation required.
