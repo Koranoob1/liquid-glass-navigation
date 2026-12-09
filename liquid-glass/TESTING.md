@@ -59,3 +59,6 @@
 
 ## V11 menus
 - Independent optional patch, native Glass menus toggle, nav optional off/on; video overflow, playlist dialog, popup list, comment/sheet and nested menus; dark/light, opacity/blur/dim controls, corner/position changes, orientation, Samsung system blur, Android 12 rim fallback, Android 13+ optical fallback, power/thermal changes, menu dismissal and reattachment. Verify text stays sharp, menu actions and native animations unchanged, no frame loop after dismiss, no recursion and no video capture. Compare actual frame timing and readability.
+
+## V11.1 optical check
+- Compare V11/V11.1 at identical opacity/blur/dim in dark and light themes. Check rounded popups, square panels, bottom sheets, nested menus, corner alignment with outline and blur, sharp text, subtle magnification, edge refraction, no double white rim, no extra animation or recording loops. Check low-opacity readability and power/thermal/native fallback, and no change to V10.2 navigation. Confirm performance on device.

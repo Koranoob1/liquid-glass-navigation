@@ -7,7 +7,7 @@ import app.morphe.util.setExtensionIsPatchIncluded
 /** Optional enhancement of the official Glass menus patch. */
 val liquidGlassMenusPatch = patch(
     name = "Liquid Glass menus",
-    description = "Adds a directional glass rim and sampled edge refraction to eligible Morphe glass menus. Requires the standard Glass menus setting. Android 13+ for refraction. Preserves original menu behavior and blur fallback.",
+    description = "Adds V11.1 clearer convex glass, rounded corners and a directional rim to eligible Morphe glass menus. Requires the standard Glass menus setting. Android 13+ for refraction. Preserves original menu behavior and blur fallback.",
     default = false
 ) {
     dependsOn(glassMenusPatch)
