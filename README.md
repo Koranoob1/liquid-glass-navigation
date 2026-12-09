@@ -72,3 +72,6 @@ The in-app About dialog checks the Liquid Glass repository's corresponding stabl
 
 ## Default patch selection
 Both Liquid Glass navigation and Liquid Glass menus are selected by default for fresh patch selections. They can still be deselected independently. Existing saved Manager selections may take precedence; the original in-app Glass settings must still be enabled.
+
+## V12.0 Liquid Glass buttons
+A separately deselectable, default-selected YouTube patch adds lightweight translucent rounded glass surfaces and directional highlights to recognized toolbar icons and the Shorts action column using existing Morphe hooks. Keeps native clicks, labels, ripple, sizing and opaque/custom backgrounds. No top-bar container styling, video capture, optical refraction or extra render passes for buttons; real backdrop refraction remains in the navigation and menu renderers. Text/Litho-only buttons and unsupported background types remain native pending verified hooks. The Shorts glass-only path skips per-frame updates between the existing bounded scans.
