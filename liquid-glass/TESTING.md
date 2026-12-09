@@ -68,3 +68,6 @@
 
 ## V11.2.1 About update check
 - Open Morphe About on stable and prerelease patched apps. Check only the matching custom manifest, not the official version. Equal/older remote versions must not show an update, higher numeric versions must show it, same-core stable outranks dev and dev.10 outranks dev.2. Invalid/unavailable remote versions must show no status. Check five-minute cache expiry, offline behavior, Manager update action, and unchanged official links. Repatch to apply the correction; no resource XML changes.
+
+## Default patch selection
+- In Manager, reset to default patch selection for a supported stock YouTube APK and confirm both Liquid Glass patches are selected. Deselect each independently and verify dependencies and saved selections. Original in-app Glass settings and renderer behavior are unchanged.
