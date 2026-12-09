@@ -78,3 +78,6 @@ A separately deselectable, default-selected YouTube patch adds lightweight trans
 
 ## V12.1 circular buttons
 Shorts button circles are centered on the native icon, not the full label/count cell; labels and touch areas remain native. Recognizes the official TAB_ACTIVITY notification enums. Recognized toolbar backgrounds can be layered below the circle when not explicitly tinted; a one-shot post retries installation after native setup. Explicitly tinted toolbar backgrounds remain native for safety. No video capture, new frame loop, or optical refraction is introduced.
+
+## V12.2 / navigation V10.3 miniplayer recovery
+When a player transition changes the app background, the navigation renderer invalidates both native and raw source state and refreshes on the next existing draw. Source rediscovery also refreshes the recording. The one-sample shader adds a theme-matched 66% support layer only to missing source alpha, preventing nearly transparent holes when excluded video surfaces or empty transient display lists are sampled. Fully opaque source pixels keep existing optics; no video capture, new frame loop, or changes to V10.2 spring/rapid-switch timing. Device validation required.
