@@ -81,3 +81,6 @@ Shorts button circles are centered on the native icon, not the full label/count 
 
 ## V12.2 / navigation V10.3 miniplayer recovery
 When a player transition changes the app background, the navigation renderer invalidates both native and raw source state and refreshes on the next existing draw. Source rediscovery also refreshes the recording. The one-sample shader adds a theme-matched 66% support layer only to missing source alpha, preventing nearly transparent holes when excluded video surfaces or empty transient display lists are sampled. Fully opaque source pixels keep existing optics; no video capture, new frame loop, or changes to V10.2 spring/rapid-switch timing. Device validation required.
+
+## V12.3 Shorts heart icons
+Liquid Glass buttons uses the upstream Shorts icon style patch as a dependency and resolves the existing heart outline/fill assets for Shorts like outline/fill wrappers (24dp and 32dp). Original icon style selection and fallback remain for other icons and when Liquid Glass buttons is deselected. No custom APK XML resources are added by the overlay; the existing official icon patch performs its normal resource wrapping. Native actions, counts, dislike and regular video icons are unchanged.
