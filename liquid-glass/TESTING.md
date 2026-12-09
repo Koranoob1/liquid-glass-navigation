@@ -65,3 +65,6 @@
 
 ## V11.2 Clear Liquid Optics
 - Compare V11.1/V11.2 on the same high-contrast thumbnail with identical menu opacity/blur/dim. Check edge distortion and directional bevel, central readability, bright/dark themes, rounded/square panels and bottom sheets; check for stretched or clipped edge artifacts. `adb logcat -s LiquidGlassNavigation` should report `V11.2 menu optics effect created` for an eligible separate-window menu; this indicates effect creation, not proof of visible rendering. Check fallback warning and native blur on unsupported/same-window menus, power saver, severe thermal and dismissal. Verify no new capture passes or continuous animation, 50ms recording interval, independent patch selection and unchanged V10.2 navigation. Measure performance on device before making numerical claims.
+
+## V11.2.1 About update check
+- Open Morphe About on stable and prerelease patched apps. Check only the matching custom manifest, not the official version. Equal/older remote versions must not show an update, higher numeric versions must show it, same-core stable outranks dev and dev.10 outranks dev.2. Invalid/unavailable remote versions must show no status. Check five-minute cache expiry, offline behavior, Manager update action, and unchanged official links. Repatch to apply the correction; no resource XML changes.

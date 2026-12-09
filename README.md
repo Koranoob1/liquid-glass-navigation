@@ -66,3 +66,6 @@ Rounded corners on already-rounded panels have a minimum 18dp radius, while squa
 
 ## V11.2 Clear Liquid Optics
 The optional menu lens now uses 40% of the configured blur, a size-clamped 32dp edge band and up to 26dp inward displacement with a circular refraction curve. Analytic directional bevel lighting is integrated into the existing one-sample shader and the cached outer rim is softened. The 2.5% center magnification, 50ms recording cache, original menu animations, settings, native fallback and V10.2 navigation remain unchanged. Logcat reports effect creation once per backdrop instance. Runtime shader behavior, readability and performance require device testing.
+
+## V11.2.1 About update check
+The in-app About dialog checks the Liquid Glass repository's corresponding stable/prerelease manifest and compares numeric bundle versions, rather than treating every difference from official Morphe as an update. Equal/older releases do not prompt a downgrade; invalid or unavailable versions show no update status. Official links and credits remain unchanged. The five-minute version cache is respected. Menu optics and navigation are unchanged from V11.2.
