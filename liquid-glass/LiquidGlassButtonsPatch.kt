@@ -1,7 +1,6 @@
-package app.morphe.patches.youtube.layout.glassbuttons
+package app.morphe.patches.youtube.layout.buttons.navigation
 
 import app.morphe.patcher.patch.patch
-import app.morphe.patches.youtube.layout.buttons.navigation.navigationBarPatch
 import app.morphe.patches.youtube.layout.shortsactionbuttons.shortsActionButtonsLayoutPatch
 import app.morphe.patches.youtube.misc.toolbar.hookToolBar
 import app.morphe.patches.youtube.misc.toolbar.toolBarHookPatch
