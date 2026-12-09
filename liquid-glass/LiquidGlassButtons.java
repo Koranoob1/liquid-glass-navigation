@@ -19,7 +19,7 @@ import android.widget.ImageView;
 import app.morphe.extension.shared.Utils;
 
 /**
- * V12.1 circular button surfaces. Native click targets and icon/label content are unchanged.
+ * V12.4 larger circular button surfaces. Native click targets and icon/label content are unchanged.
  * No screen capture, video sampling, RenderEffect or animation callback is used here.
  */
 public final class LiquidGlassButtons {
@@ -52,7 +52,20 @@ public final class LiquidGlassButtons {
         view.post(() -> install(view, icon, false));
     }
 
-    public static void styleShorts(View view, View icon) { install(view, icon, true); }
+    public static void styleShorts(View view, View icon) {
+        if (!isPatchIncluded() || view == null || !(icon instanceof ImageView)) return;
+        install(view, icon, true);
+        // Enlarge only the separate icon view, not the count/label or native click target.
+        // Do not override an active native transform or enlarge the sound/album cell.
+        if (view == icon || icon.isClickable() || icon.isLongClickable()
+                || icon.getScaleX() != 1f || icon.getScaleY() != 1f) return;
+        float density = view.getResources().getDisplayMetrics().density;
+        int iw = icon.getWidth(), ih = icon.getHeight();
+        if (iw < 20f*density || ih < 20f*density || iw > 40f*density || ih > 40f*density) return;
+        if (view.getWidth() < iw * 1.20f || view.getHeight() < ih * 1.20f) return;
+        icon.setScaleX(1.20f);
+        icon.setScaleY(1.20f);
+    }
 
     private static boolean safeBackground(Drawable original) {
         if (original == null) return true;
@@ -161,8 +174,8 @@ public final class LiquidGlassButtons {
                 shape.setEmpty();
                 return;
             }
-            float diameter = Math.min(Math.min(w,h)-3f*density,44f*density);
-            if (shorts) diameter = Math.min(diameter,Math.min(icon.getWidth(),icon.getHeight())+8f*density);
+            float diameter = Math.min(Math.min(w,h)-3f*density,(shorts ? 48f : 44f)*density);
+            if (shorts) diameter = Math.min(diameter,Math.min(icon.getWidth(),icon.getHeight())+16f*density);
             if (diameter <= 0f) { shape.setEmpty(); return; }
             float r = diameter/2f;
             cx = Math.max(b.left+r,Math.min(b.right-r,b.left+cx));
@@ -172,7 +185,8 @@ public final class LiquidGlassButtons {
             shape.set(left,top,right,bottom);
             radius = r;
             fill.setShader(new LinearGradient(shape.left,shape.top,shape.right,shape.bottom,
-                    dark ? new int[]{0x40FFFFFF,0x33151515,0x64101010,0x38FFFFFF}
+                    dark ? (shorts ? new int[]{0x55FFFFFF,0x40151515,0x73101010,0x48FFFFFF}
+                                   : new int[]{0x40FFFFFF,0x33151515,0x64101010,0x38FFFFFF})
                          : new int[]{0xBCFFFFFF,0x65FFFFFF,0x30000000,0x90FFFFFF},
                     new float[]{0f,0.30f,0.76f,1f}, Shader.TileMode.CLAMP));
             rim.setStrokeWidth(Math.max(0.8f,0.85f*density));
