@@ -84,3 +84,6 @@ When a player transition changes the app background, the navigation renderer inv
 
 ## V12.3 Shorts heart icons
 Liquid Glass buttons uses the upstream Shorts icon style patch as a dependency and resolves the existing heart outline/fill assets for Shorts like outline/fill wrappers (24dp and 32dp). Original icon style selection and fallback remain for other icons and when Liquid Glass buttons is deselected. No custom APK XML resources are added by the overlay; the existing official icon patch performs its normal resource wrapping. Native actions, counts, dislike and regular video icons are unchanged.
+
+## V12.4 Shorts heart fallback and sizing
+Automatic icon style has no unsuffixed Morphe heart asset. The existing verified Fluent outline/fill variants now provide the fallback for both Shorts like wrappers, while an available chosen heart style is respected. The Shorts circle adds up to 16dp rather than 8dp to icon-view size, capped at 48dp and bounded by the existing cell. Eligible nonclickable child ImageViews are scaled to 120% once when native transforms are idle and cell space allows; labels, touch areas and toolbar dimensions are unchanged. Unsupported render paths remain native; no extra resource XML or frame loop is introduced by this change.

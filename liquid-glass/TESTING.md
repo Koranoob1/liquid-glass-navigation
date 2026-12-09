@@ -83,3 +83,6 @@
 
 ## V12.3 Shorts hearts
 - Verify fresh patch with Liquid Glass buttons includes the official Shorts icon style dependency; test APK encoding, 24dp/32dp Shorts thumbs-up variants now heart outline/fill, tap/undo and counts, dislike unchanged, native heart variants unchanged, regular video like unchanged. Deselect Liquid Glass buttons and verify official icon behavior. Test Automatic and custom styles, fallback on missing assets, V12.1 circles and V10.3 miniplayer recovery. Device validation required.
+
+## V12.4 heart fallback and larger icons
+- Test Automatic Shorts icon style with thumbs-up variants (24dp and 32dp); verify actual heart outline and filled states and undo. Verify Fluent fallback assets are present; test chosen styles and existing native hearts. Compare circle diameter and icon visual size with V12.3 on the same video, check clipping, labels and touch behavior, native animated transforms, recycled cells and no scaling of sound art. Check miniplayer recovery and unchanged regular video buttons. The bitmap-wrapper path may not cover all app versions; device verification is required.
