@@ -62,3 +62,6 @@
 
 ## V11.1 optical check
 - Compare V11/V11.1 at identical opacity/blur/dim in dark and light themes. Check rounded popups, square panels, bottom sheets, nested menus, corner alignment with outline and blur, sharp text, subtle magnification, edge refraction, no double white rim, no extra animation or recording loops. Check low-opacity readability and power/thermal/native fallback, and no change to V10.2 navigation. Confirm performance on device.
+
+## V11.2 Clear Liquid Optics
+- Compare V11.1/V11.2 on the same high-contrast thumbnail with identical menu opacity/blur/dim. Check edge distortion and directional bevel, central readability, bright/dark themes, rounded/square panels and bottom sheets; check for stretched or clipped edge artifacts. `adb logcat -s LiquidGlassNavigation` should report `V11.2 menu optics effect created` for an eligible separate-window menu; this indicates effect creation, not proof of visible rendering. Check fallback warning and native blur on unsupported/same-window menus, power saver, severe thermal and dismissal. Verify no new capture passes or continuous animation, 50ms recording interval, independent patch selection and unchanged V10.2 navigation. Measure performance on device before making numerical claims.
