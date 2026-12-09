@@ -52,7 +52,7 @@ EDITS = [
     (GLASS, "public void invalidateDrawable(@NonNull Drawable who) {", """public void invalidateDrawable(@NonNull Drawable who) {
             markLiquidNativeDirty();"""),
     (GLASS, "public void setAppBackground(@Nullable Drawable background) {", """public void setAppBackground(@Nullable Drawable background) {
-        markLiquidNativeDirty();"""),
+        markLiquidBackgroundChanged();"""),
     (GLASS, "for (int i = SHADOW_LAYERS; i >= 1; i--) {", """for (int i = liquidGlassEnabled && view.getClipToOutline() ? 0 : SHADOW_LAYERS; i >= 1; i--) {"""),
     (YT, "        CapsuleHost capsuleHost = new CapsuleHost(pivotBar);", """        CapsuleHost capsuleHost = new CapsuleHost(pivotBar);
         final LiquidGlassTabClip liquidTabClip = new LiquidGlassTabClip();
@@ -277,6 +277,12 @@ EDITS = [
     private void markLiquidNativeDirty() {
         if (liquidGlassEnabled && android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
             ((LiquidGlassRenderer) liquidGlassRenderer).invalidateNative();
+        }
+    }
+
+    private void markLiquidBackgroundChanged() {
+        if (liquidGlassEnabled && android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
+            ((LiquidGlassRenderer) liquidGlassRenderer).onAppBackgroundChanged();
         }
     }
 

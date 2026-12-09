@@ -77,3 +77,6 @@
 
 ## V12.1 circular buttons
 - Verify circular (equal width/height) Shorts icon surfaces with counts outside, hidden labels, recycled cells and add-on icons. Test home/You toolbar notification TAB_ACTIVITY, cast, search and settings; native ripple, badges, click, background tint fallback and layout remain intact. Verify no double wrapper or persistent frame callback; compare miniplayer and lower navigation separately if artifacts persist.
+
+## V12.2 / navigation V10.3 miniplayer recovery
+- Open a normal video from Home and swipe down to the floating miniplayer, repeat, dismiss and reopen, switch tabs with miniplayer active, rotate, test light/dark and high-contrast feed. Verify glass background does not vanish, no stale capture/black artifacts and normal refraction resumes. Check raw/native logs, fallback and thermal/battery saver. Check rapid switching, clipping and Shorts; no additional frame callbacks or video surface capture. Confirm the missing-alpha tint does not excessively obscure normal content. Actual device fix remains unverified until reproduction tests pass.

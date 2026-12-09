@@ -103,6 +103,14 @@ final class LiquidGlassRenderer {
             }
             // Preserve dark or light icons against opposite-brightness images.
             // Operate on premultiplied RGB and bound all channels, including after specular lighting.
+            // A player surface or transient empty native display list can leave holes.
+            // Composite only the missing alpha with a theme-matched safety tint; valid
+            // opaque content retains the original optical path and sample count.
+            half missing = half(1.0) - color.a;
+            half support = missing * half(0.66);
+            half base = darkTheme > 0.5 ? half(0.065) : half(0.96);
+            color.rgb += half3(base * support);
+            color.a += support;
             half a = color.a;
             if (darkTheme > 0.5) {
                 half peak = max(color.r,max(color.g,color.b));
@@ -149,6 +157,18 @@ final class LiquidGlassRenderer {
     private final Rect lastNativeBounds = new Rect();
     private final RectF lastNativeCapsule = new RectF();
     void invalidateNative() { nativeDirty = true; }
+    void onAppBackgroundChanged() {
+        nativeDirty = true;
+        ready = false;
+        lastScan = -10000L;
+        lastRawRecord = -10000L;
+        sources.clear();
+        sourceParents.clear();
+        // The same-sized player transition may replace the underlying view tree.
+        // Force a fresh source recording without rebuilding the shader or motion state.
+        sourceWasRaw = false;
+        lastNativeBackground = null;
+    }
     private boolean ready, reported;
     boolean isReady() { return ready; }
     private boolean rawSources;
@@ -185,6 +205,7 @@ final class LiquidGlassRenderer {
         final boolean geometryChanged=lastRawX!=targetLocation[0]||lastRawY!=targetLocation[1]
                 || !rawBounds.equals(capsule)||captureW!=w||captureH!=h;
         boolean raw=false;
+        boolean rescanned=false;
         if(preferRaw && now>=rawRetryAfter) {
             // Discover topology less often than we record content. Scrolling still
             // updates at the original quality interval. Geometry or invalid cached
@@ -199,11 +220,12 @@ final class LiquidGlassRenderer {
                 lastScanX=targetLocation[0];lastScanY=targetLocation[1];
                 lastScanCapsule.set(capsule);lastScanBounds.set(bounds);
                 collectSources(target);
+                rescanned=true;
             }
             raw=!sources.isEmpty();
         } else {sources.clear();sourceParents.clear();lastScan=-10000L;}
         final boolean refreshRaw=raw && (!sourceWasRaw||!capture.hasDisplayList()
-                ||geometryChanged||now-lastRawRecord>=interval);
+                ||geometryChanged||rescanned||now-lastRawRecord>=interval);
         if(refreshRaw) {
             RecordingCanvas cc=capture.beginRecording(w,h);
             boolean success=false;
@@ -288,7 +310,7 @@ final class LiquidGlassRenderer {
         ready=true;
         if(!reported||rawReported!=raw) {
             rawReported=raw;reported=true;
-            android.util.Log.i("LiquidGlassNavigation","v10.2 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
+            android.util.Log.i("LiquidGlassNavigation","v10.3 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
         }
         return true;
     }
