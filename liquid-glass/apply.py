@@ -143,13 +143,6 @@ EDITS = [
             glass.configureLiquidGlass(p[0]/10f, p[1]/65f, p[2]/100f, p[3]/40f,
                     Settings.LIQUID_GLASS_POWER_SAVER.get(), Settings.LIQUID_GLASS_TOUCH.get(), Settings.LIQUID_GLASS_QUALITY.get().ordinal());
             glass.setLiquidGlassEnabled(true);
-            if (!liquidDiagObserver) {
-                // V10.4 NAV_DIAG: record player transitions (e.g. miniplayer) for bounded diagnostics.
-                liquidDiagObserver = true;
-                GlassCapsuleDrawable.liquidDiagPlayer(app.morphe.extension.youtube.shared.PlayerType.getCurrent().name());
-                app.morphe.extension.youtube.shared.PlayerType.getOnChange().addObserver(
-                        type -> GlassCapsuleDrawable.liquidDiagPlayer(type.name()));
-            }
         }
         currentDrawable = new WeakReference<>(glass);"""),
     (GLASS, "    private final Host host;", """    private final Host host;
@@ -297,12 +290,6 @@ EDITS = [
         }
     }
 
-    // V10.4 NAV_DIAG: which path drew the capsule this frame. Logged only when the path or
-    // style changes, capped per process. 0 renderer not called, 1 rendered, 2 renderer declined,
-    // 3 renderer failed, 4 unsupported canvas/API/bounds, 5 power saver.
-    private int liquidDiagGate, liquidDiagPath = -1, liquidDiagStyle = -2;
-    private static int liquidDiagLines;
-
     /** V10.5: one redraw after a frame drawn while the bar was off-screen. Called from pre-draw. */
     public void liquidRedrawIfStale() {
         if (liquidGlassEnabled && !liquidGlassFailed && android.os.Build.VERSION.SDK_INT >= 33
@@ -310,28 +297,6 @@ EDITS = [
                 && ((LiquidGlassRenderer) liquidGlassRenderer).needsVisibleRedraw(view)) {
             invalidateSelf();
         }
-    }
-
-    /** Player state for NAV_DIAG, from the YouTube PlayerType observer. */
-    public static void liquidDiagPlayer(String state) {
-        if (android.os.Build.VERSION.SDK_INT >= 33) LiquidGlassRenderer.diagPlayer(state);
-    }
-
-    private void liquidDiagFrame(boolean rendered) {
-        final int path = liquidDiagGate;
-        if ((path == liquidDiagPath && style == liquidDiagStyle) || liquidDiagLines >= 40) return;
-        liquidDiagPath = path;
-        liquidDiagStyle = style;
-        liquidDiagLines++;
-        android.util.Log.i("LiquidGlassNavigation", "NAV_DIAG v10.5 frame n=" + liquidDiagLines
-                + " path=" + (path == 0 ? "not-called" : path == 1 ? "renderer" : path == 2 ? "renderer-declined"
-                        : path == 3 ? "failed" : path == 4 ? "unsupported" : "power-saver")
-                + " style=" + (style == STYLE_DARK_PLAYER ? "dark-player" : style == STYLE_DARK ? "dark"
-                        : style == STYLE_LIGHT ? "light" : String.valueOf(style))
-                + " overDarkPlayer=" + host.isOverDarkPlayer() + " overVideo=" + host.isOverVideo()
-                + " appBackground=" + (appBackground == null ? "null" : appBackground.getClass().getName())
-                + " tint=" + (rendered ? "optical" : "fallback-opaque")
-                + " player=" + (android.os.Build.VERSION.SDK_INT >= 33 ? LiquidGlassRenderer.diagPlayerName() : "?"));
     }
 
     public void setLiquidGlassEnabled(boolean enabled) {
@@ -345,19 +310,12 @@ EDITS = [
 
     private boolean drawLiquidGlass(Canvas canvas, Drawable background, float radius) {
         if (!liquidGlassEnabled || liquidGlassFailed || android.os.Build.VERSION.SDK_INT < 33
-                || !canvas.isHardwareAccelerated() || getBounds().isEmpty() || liquidPowerSaving()) {
-            liquidDiagGate = liquidGlassFailed ? 3 : (android.os.Build.VERSION.SDK_INT < 33
-                    || !canvas.isHardwareAccelerated() || getBounds().isEmpty()) ? 4 : 5;
-            return false;
-        }
+                || !canvas.isHardwareAccelerated() || getBounds().isEmpty() || liquidPowerSaving()) return false;
         try {
             if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer(liquidBlur, liquidRefraction, liquidHighlight, liquidOpacity, liquidQuality);
-            boolean drawn = ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark(), liquidTouch && (liquidTracking || liquidMotionFast),
+            return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark(), liquidTouch && (liquidTracking || liquidMotionFast),
                     liquidTouch && android.os.SystemClock.uptimeMillis()<liquidRapidUntil);
-            liquidDiagGate = drawn ? 1 : 2;
-            return drawn;
         } catch (RuntimeException | LinkageError error) {
-            liquidDiagGate = 3;
             liquidGlassFailed = true;
             liquidGlassRenderer = null;
             android.util.Log.w("LiquidGlassNavigation", "Backdrop lens fallback", error);
@@ -366,7 +324,6 @@ EDITS = [
     }
 
     private void resetLiquidFrame() {
-        liquidDiagGate = 0;
         if (liquidGlassEnabled && android.os.Build.VERSION.SDK_INT >= 33
                 && liquidGlassRenderer != null) {
             ((LiquidGlassRenderer) liquidGlassRenderer).reset();
@@ -431,7 +388,6 @@ EDITS = [
         // for native, software and battery-saver fallbacks, even at zero opacity setting.
         boolean rendered = android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null
                 && ((LiquidGlassRenderer) liquidGlassRenderer).isReady();
-        liquidDiagFrame(rendered);
         liquidOpticsPaint.setColor(dark ? 0xFF101010 : 0xFFFAFAFA);
         float tint = rendered ? (dark ? 0.05f : 0.06f) + (liquidOpacity-0.25f)*0.36f : (dark ? 0.58f : 0.62f) + Math.max(0f,liquidOpacity-0.25f)*0.3f;
         float floor = rendered ? 0.04f : (dark ? 0.55f : 0.60f);
@@ -453,8 +409,6 @@ EDITS = [
     (YT, "    private YouTubeGlassNavigationBar() {", """    private static boolean liquidGlassActive() {
         return isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
     }
-
-    private static boolean liquidDiagObserver;
 
     private static int[] liquidGlassParameters() {
         return switch (Settings.LIQUID_GLASS_PRESET.get()) {
