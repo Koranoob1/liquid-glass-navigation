@@ -2,6 +2,46 @@
 
 이 파일은 저장소에서 작업하는 모든 Claude Code 세션의 지속적인 개발 규칙이다. 사용자와 한국어로 자연스럽게 대화하되 기술적으로 정확하게 답한다. 요청 범위를 벗어난 변경은 하지 않는다. 저장소는 https://github.com/Koranoob1/liquid-glass-navigation 이며 공식 기반은 https://github.com/MorpheApp/morphe-patches 이다. 비공식 전체 대체 MPP 번들이며 추가 패치 전용 번들이 아니다.
 
+## 0. 새 세션 빠른 시작 (이전 대화 맥락 없이 이어가기)
+
+이전 채팅의 맥락은 이 파일, `session-logs/STATE.md`, 날짜별 최신 세션 로그(`session-logs/YYYY-MM-DD*.md`의 마지막 항목), `liquid-glass/TESTING.md`에만 남아 있다. 새 세션은 아래 순서로 시작한다.
+
+1. 이 파일 전체 → `session-logs/STATE.md` → 최신 세션 로그 마지막 2–3개 항목을 읽는다.
+2. 실제 상태를 확인한다. 기록과 다르면 실제 값이 우선이다.
+   ```sh
+   git fetch origin main dev
+   git log --oneline -3 origin/main; git log --oneline -3 origin/dev
+   git diff --stat origin/main origin/dev          # 정상: patches-bundle.json만 다름
+   git show origin/main:patches-bundle.json; git show origin/dev:patches-bundle.json
+   gh api "repos/Koranoob1/liquid-glass-navigation/actions/runs?per_page=4" --jq '.workflow_runs[]|[.run_number,.head_branch,.head_sha[0:7],.status,.conclusion]|@tsv'
+   ```
+   공식 최신 버전: `https://raw.githubusercontent.com/MorpheApp/morphe-patches/refs/heads/{main,dev}/patches-bundle.json`.
+3. 사용자에게 현재 상태를 짧게 보고하고, 요청이 없으면 STATE의 "진행 중인 작업/향후 과제" 중 무엇을 할지 묻는다.
+
+### 사용자 및 소통
+- 23세, 바이브코딩 선호. 한국어 친근한 반말. 결론 먼저, 근거·수치는 간결히. 확인 안 된 성공을 말하지 않는다.
+- 실기기(Android, density 3.0, 1080×2340, Shizuku + aShell You)에서 Morphe Manager로 직접 패치·설치·테스트하고 logcat/스크린샷을 첨부한다. 첨부 파일은 `/root/.claude/uploads/...` 경로로 온다.
+- 스크린샷은 비판적으로 본다: 캡슐 안 내용이 바로 바깥과 위치·내용이 이어지는지, 균일한 회색/어두운 덩어리가 없는지, 아이콘 가독성.
+
+### 승인 규칙 (요약)
+- 기능 코드의 main/dev 반영: 매번 사용자 승인 필요. 작업 브랜치(세션이 지정한 `claude/...`)에 먼저 커밋·push하고 승인을 묻는다. 승인 질문은 무엇을 어디에 반영하는지 한 문장으로.
+- 문서(세션 로그, STATE.md, CLAUDE.md): 상시 승인. main 먼저, 같은 커밋을 dev에 cherry-pick, `[skip ci]`.
+- 자동 권한 검사가 main/dev push를 막으면 우회하지 말고 작업 브랜치에 준비한 뒤 사용자에게 묻는다.
+
+### 검증된 작업 절차
+- **코드 배포**: `git checkout -B main-apply origin/main` → 변경 커밋(또는 작업 브랜치 커밋 cherry-pick) → `git push origin HEAD:refs/heads/main` → Actions에 새 run 번호가 붙었는지 확인 → `git checkout -B dev-apply origin/dev` → `git cherry-pick <main 커밋>` → 변경 파일 sha256이 main과 같은지 확인 → `git push origin HEAD:refs/heads/dev` → 두 run 완료 대기(약 3–5분) → 양쪽 manifest의 version/upstream_tag/description의 소스 SHA/public_key, Release(draft=false, 자산 7개) 확인 → 세션 로그·STATE 갱신.
+- main/dev에 다른 세션·사용자 커밋이 있어 fast-forward가 안 되면 최신 HEAD 위에 cherry-pick한다. force push 금지.
+- **로컬 검증**(이 클라우드 환경에서는 dl.google.com 차단으로 Android SDK/Gradle 컴파일 불가):
+  - 공식 소스를 scratchpad에 태그별로 얕게 clone: `git clone --depth 1 --branch v2.5.0 https://github.com/MorpheApp/morphe-patches up-v2.5.0` (현재 Prerelease 태그도 동일).
+  - 복사본에 `python3 -I liquid-glass/apply.py <복사본>`을 두 번 실행(멱등성).
+  - 패치된 Java 파일에 `javac -proc:none --release 21` 실행 후 `cannot find symbol/does not exist/cannot access`를 제외한 error가 없으면 구문 OK. 실제 컴파일은 Actions에서만 확인된다 — 이를 구분해 보고한다.
+- 진단 로그가 필요하면: 횟수 제한(프로세스당 상한), 상태 변화 시에만 기록, CPU 픽셀 읽기·추가 프레임 요청 금지. 원인 확인 후 사용자 결정에 따라 완전 제거(진단 추가 전 파일에서 수정분만 재적용하는 방식이 안전).
+
+### 참고 자료 위치
+- AndroidLiquidGlass 2.0.2: 사용자가 ZIP으로 제공(저장소에 없음, Apache-2.0). 핵심: `backdrop/.../effects/Lens.kt`, `highlight/*`, `internal/Shaders.kt`, `RuntimeShaderCache.kt`. 필요하면 사용자에게 ZIP 재첨부를 요청한다.
+- Haze: https://github.com/chrisbanes/haze (Apache-2.0). 기준 버전 2.2.0 — 코드 재사용 시 해당 태그로 확인. 참고: `HazeBackdropRenderer.android.kt`, `ProgressiveBlurRenderEffect.android.kt`.
+- 출처 고지는 `liquid-glass/THIRD_PARTY.md`와 파일 헤더에 유지.
+
 ## 1. 세션 시작 및 지속 기록 (필수)
 
 - 세션 시작 즉시 `session-logs/STATE.md`와 날짜순 최신 세션 로그를 읽는다. 필요한 경우 이전 오류와 관련 커밋, `liquid-glass/TESTING.md`를 찾아 읽는다. 최신 GitHub main/dev HEAD, manifest, Actions 상태를 확인하여 오래된 기록과 구분한다.
