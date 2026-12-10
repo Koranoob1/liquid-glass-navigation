@@ -1,6 +1,6 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-10 21:15 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-10 21:40 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
@@ -11,6 +11,8 @@
 
 ## 진행 중인 작업
 
+- **다음 세션 첫 작업**: Shorts 이미지 게시물 화면 유리 원 미표시 조사. 진단 코드 V12.10.1(SHORTS_DIAG2)은 작업 브랜치 `claude/friendly-dijkstra-pbmm6t`(코드 커밋 `af60c7a`, 최신 `52e9360`)에만 있고 main/dev 미배포. 사용자에게 main/dev 반영 승인 후 빌드 → 일반 영상 Shorts 1개 + 이미지 게시물 1개 시청 후 `logcat -d -v threadtime -s LiquidGlassNavigation` 요청. 새 세션 브랜치가 다르면 `git cherry-pick af60c7a`(apply.py setButtons 훅 1줄 + LiquidGlassButtons 진단 메서드)로 가져온다. 후보 원인: 아이콘 비-ImageView / 버튼 탐색 실패 / 반경<10dp.
+- 세션 기록 훅(`.claude/settings.json`, `session_guard.py`): 이전 세션 후반부터 UserPromptSubmit 동작 확인. 새 세션에서 SessionStart/Stop 동작 확인 필요.
 - 미니플레이어 하단바 어두움 문제: V12.9.7로 해결(실기기 로그 reportedY=2340/restY=2160 + 스크린샷). 밝은 배경/스크롤/회전/다른 기기는 미검증, 보고 시 재조사.
 - V12.10 실기기: Shorts 게시물·일반 영상 화면에서 정적 유리 캡슐 정상(위 45→중간 8→아래 25). 일반 영상 Shorts 유리 원 4개 정상(V12.9.8 회귀 없음). 이미지 게시물 화면에서만 오른쪽 버튼 유리 원 미표시(원인 미확인, 별도 과제). 남은 확인: ambient on/off, logcat DIAG 부재.
 - Shorts 하단바: upstream STYLE_DARK_PLAYER(플레이어가 바 위에서 끝나 바는 검정)라 실제 굴절 불가. V10.7은 캡처/셰이더 없는 세로 그라데이션만 사용(배터리 영향 최소 목표, 미측정).
