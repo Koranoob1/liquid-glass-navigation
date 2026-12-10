@@ -303,6 +303,15 @@ EDITS = [
     private int liquidDiagGate, liquidDiagPath = -1, liquidDiagStyle = -2;
     private static int liquidDiagLines;
 
+    /** V10.5: one redraw after a frame drawn while the bar was off-screen. Called from pre-draw. */
+    public void liquidRedrawIfStale() {
+        if (liquidGlassEnabled && !liquidGlassFailed && android.os.Build.VERSION.SDK_INT >= 33
+                && liquidGlassRenderer != null
+                && ((LiquidGlassRenderer) liquidGlassRenderer).needsVisibleRedraw(view)) {
+            invalidateSelf();
+        }
+    }
+
     /** Player state for NAV_DIAG, from the YouTube PlayerType observer. */
     public static void liquidDiagPlayer(String state) {
         if (android.os.Build.VERSION.SDK_INT >= 33) LiquidGlassRenderer.diagPlayer(state);
@@ -314,7 +323,7 @@ EDITS = [
         liquidDiagPath = path;
         liquidDiagStyle = style;
         liquidDiagLines++;
-        android.util.Log.i("LiquidGlassNavigation", "NAV_DIAG v10.4 frame n=" + liquidDiagLines
+        android.util.Log.i("LiquidGlassNavigation", "NAV_DIAG v10.5 frame n=" + liquidDiagLines
                 + " path=" + (path == 0 ? "not-called" : path == 1 ? "renderer" : path == 2 ? "renderer-declined"
                         : path == 3 ? "failed" : path == 4 ? "unsupported" : "power-saver")
                 + " style=" + (style == STYLE_DARK_PLAYER ? "dark-player" : style == STYLE_DARK ? "dark"
@@ -437,6 +446,10 @@ EDITS = [
             tabLongPressed=false;
             return liquidEvent;
         }"""),
+    (YT, "                    glass.updateStyle();\n\n                    // Without system navigation buttons", """                    glass.updateStyle();
+                    glass.liquidRedrawIfStale();
+
+                    // Without system navigation buttons"""),
     (YT, "    private YouTubeGlassNavigationBar() {", """    private static boolean liquidGlassActive() {
         return isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
     }

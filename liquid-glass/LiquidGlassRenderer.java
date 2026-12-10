@@ -172,6 +172,28 @@ final class LiquidGlassRenderer {
     }
     private boolean ready, reported;
     boolean isReady() { return ready; }
+
+    // V10.5: a frame drawn while the bar is fully off-screen (e.g. while the miniplayer
+    // slides in) cannot see any raw source, and the native app background can have empty
+    // bounds at that moment. The app then slides the bar in by translation only, so that
+    // frame would be shown until something else invalidates the bar. Remember it and let
+    // the existing pre-draw hook request a redraw once the bar is visible again.
+    // At most two redraw requests per stale episode, so a persistently degraded state can
+    // never turn the pre-draw hook into a frame loop. A clean frame resets the episode.
+    private boolean staleOffscreen, frameStale;
+    private int staleRetries, diagStaleRedraws;
+    boolean needsVisibleRedraw(View target) {
+        if (!staleOffscreen || staleRetries >= 2) return false;
+        if (!target.isShown() || !target.getGlobalVisibleRect(targetVisible)) return false;
+        staleOffscreen = false;
+        staleRetries++;
+        diagStaleRedraws++;
+        if (diagStaleRedraws <= 6 && diagBudget(1)) {
+            android.util.Log.i(TAG, "NAV_DIAG v10.5 redraw after off-screen frame count=" + diagStaleRedraws
+                    + " player=" + diagPlayer + " visible=" + targetVisible.toShortString());
+        }
+        return true;
+    }
     private boolean rawSources;
     private float density = 1f, cachedDensity = -1f, previousProgress = -1f;
     private RenderEffect cachedBlur;
@@ -213,6 +235,7 @@ final class LiquidGlassRenderer {
     private int diagBackgroundEvents, diagNativeInvalidations, diagScans;
     private int diagCandidates, diagSkipSurface, diagSkipHidden, diagSkipZ, diagSkipOverlap;
     private boolean diagCoverageRejected;
+    private int diagEmptyNative;
     private float diagCoverage = -1f;
 
     private static boolean diagBudget(int lines) {
@@ -247,7 +270,7 @@ final class LiquidGlassRenderer {
         if (!diagBudget(1 + detailLines)) return;
         if (details) diagSourcesChanged = false;
         target.getLocationInWindow(sourceLocation);
-        android.util.Log.i(TAG, "NAV_DIAG v10.4 n=" + diagLines + " reason=" + reason
+        android.util.Log.i(TAG, "NAV_DIAG v10.5 n=" + diagLines + " reason=" + reason
                 + " player=" + diagPlayer + " sincePlayerMs=" + (diagPlayerAt == 0 ? -1 : now - diagPlayerAt)
                 + " result=" + (result == 0 ? "raw" : result == 1 ? "native" : "declined")
                 + " quality=" + quality + " sources=" + sources.size()
@@ -264,7 +287,8 @@ final class LiquidGlassRenderer {
                 + " bounds=" + bounds.toShortString() + " capsule=" + capsule.toShortString()
                 + " target=" + target.getClass().getName() + " at=" + sourceLocation[0] + "," + sourceLocation[1]
                 + " alpha=" + target.getAlpha() + " transY=" + target.getTranslationY() + " shown=" + target.isShown()
-                + " captureDL=" + capture.hasDisplayList());
+                + " captureDL=" + capture.hasDisplayList()
+                + " staleOffscreen=" + staleOffscreen + " emptyNativeFrames=" + diagEmptyNative);
         for (int i = 0; i < detailLines; i++) {
             View v = sources.get(i);
             v.getGlobalVisibleRect(visible);
@@ -280,6 +304,7 @@ final class LiquidGlassRenderer {
     boolean draw(Canvas canvas, Drawable background, View target, Rect bounds, RectF capsule, float radius, boolean dark, boolean moving, boolean rapid) {
         ready = false;
         if (GlassBackdrop.isRecording()) return false;
+        frameStale = false;
         final int w=bounds.width(), h=bounds.height();
         if(w<=0||h<=0) return false;
         final long now=SystemClock.uptimeMillis();
@@ -343,11 +368,19 @@ final class LiquidGlassRenderer {
         }
         if(!raw) {
             if(background==null) { diag(2,target,null,bounds,capsule,now); return false; }
+            // An empty-bounds native background draws nothing; recording it would replace the
+            // last valid backdrop with transparency (shader safety tint => dark, opaque bar).
+            final boolean emptyNative=background.getBounds().isEmpty();
+            if(emptyNative) { staleOffscreen=true; frameStale=true; diagEmptyNative++; }
             boolean refreshNative=sourceWasRaw||nativeDirty||lastNativeBackground!=background
                     ||!capture.hasDisplayList()||captureW!=w||captureH!=h
                     ||!lastNativeBounds.equals(bounds)||!lastNativeCapsule.equals(capsule)
                     ||now-lastNativeRecord>=16L;
-            if(refreshNative) {
+            if(refreshNative && emptyNative && capture.hasDisplayList()
+                    && captureW==w && captureH==h) {
+                // Keep the previous backdrop; retry native recording on the next frame.
+                nativeDirty=true;
+            } else if(refreshNative) {
                 RecordingCanvas cc=capture.beginRecording(w,h);
                 try {
                     nativeDirty=false;cc.translate(-bounds.left,-bounds.top);background.draw(cc);
@@ -396,6 +429,7 @@ final class LiquidGlassRenderer {
         try {canvas.translate(bounds.left,bounds.top);canvas.drawRenderNode(node);}
         finally {canvas.restoreToCount(save);}
         ready=true;
+        if(!frameStale) { staleOffscreen=false; staleRetries=0; }
         diag(raw?0:1,target,raw?null:background,bounds,capsule,now);
         if(!reported||rawReported!=raw) {
             rawReported=raw;reported=true;
@@ -498,7 +532,12 @@ final class LiquidGlassRenderer {
         diagCandidates = diagSkipSurface = diagSkipHidden = diagSkipZ = diagSkipOverlap = 0;
         diagCoverageRejected = false;
         diagCoverage = -1f;
-        if (!target.getGlobalVisibleRect(targetVisible)) { diagSourcesChanged |= previous != 0; return; }
+        if (!target.getGlobalVisibleRect(targetVisible)) {
+            staleOffscreen = true;
+            frameStale = true;
+            diagSourcesChanged |= previous != 0;
+            return;
+        }
         // Traverse from the outermost relevant parent to the target. Only earlier siblings
         // intersecting the target's visible area are considered; never record an ancestor.
         coverage.setEmpty();
