@@ -82,6 +82,7 @@
 ```
 
 - `session-logs/STATE.md`에는 최신 배포 버전과 소스 SHA, 진행 중인 작업, 검증 상태, 다음 단계, 회귀 방지 사항만 간결하게 유지한다. 상세 이력은 날짜별 로그에 남긴다.
+- 문서 역할 분리: CLAUDE.md에는 핵심 개발 지침과 장기적으로 유지할 기술 규칙만 갱신한다(작업 이력·진단 경과·수치 기록 금지). 세부 개발 이력은 session-logs, 최신 프로젝트 상태는 STATE.md에 기록한다.
 - 파일 접근이나 쓰기 권한이 없다면 저장했다고 주장하지 말고, 사용자가 저장할 수 있는 Markdown 내용을 제공한다. GitHub에 쓰는 권한이 있더라도 사용자 요청/승인 범위에서만 커밋·푸시한다.
 - 저장소는 공개 상태다. 비밀키, 토큰, 계정/인증 정보, 개인 식별 정보, 원본 logcat, 개인정보가 포함된 스크린샷, 비공개 세션 URL은 기록하거나 업로드하지 않는다. 로그에는 필요한 기술적 수치만 발췌한다.
 - 사용자는 세션 로그, STATE.md, CLAUDE.md를 작업에 맞춰 계속 갱신하도록 상시 승인했다. 이 문서 갱신은 main에 먼저, 같은 커밋을 dev에 cherry-pick해 `[skip ci]`로 반영한다. 기능 코드의 main/dev 반영은 매번 사용자 승인 후에만 한다.
@@ -137,13 +138,7 @@
 - V12.9.3은 Litho의 실제 위쪽 여유를 확인하여 원과 아이콘을 함께 위로 이동한다. 목표 38dp, 이동 최대 7.5dp, 기존 padding/클리핑/translation 소유 확인, 네이티브 텍스트와 클릭 영역 유지, detach/대상 변경 시 복원. 특정 기기의 절대 좌표를 하드코딩하지 않는다. 이전 버튼의 텍스트와 겹치지 않도록 반경 제한도 유지한다.
 - V12.9.3의 사용자 스크린샷에서 중앙 정렬, 크기, 텍스트 간격이 상당 부분 개선되었다. 모든 기기/애니메이션/재활용에서 검증된 것은 아니다. 특별한 요청 없이 다시 설계하지 않는다.
 - SHORTS_DIAG(V12.9.2 도입)는 V12.9.8에서 사용자 요청으로 완전 제거했다. 위 수치는 그 로그의 기록이다. 다시 진단이 필요하면 사용자 승인 후 프로세스당 횟수 제한이 있는 진단을 새로 추가하고, 원인 확인 후 제거한다.
-- Shorts 이미지 게시물(슬라이드형 게시물) 화면에서는 오른쪽 좋아요/댓글/공유에 유리 원이 표시되지 않는다(V12.10 실기기). 일반 영상 Shorts는 정상.
-  - **원인(로그 확정)**: 게시물 버튼은 `reel_player_overlay_container` 밖, `ShortsPostFrameLayout#posts_content_root` → Litho `element_container` 안에 있다(path에 IN_OVERLAY 없음). upstream ShortsActionButtonsPatch는 overlay 안만 탐색하므로 게시물 버튼을 받지 못한다. 게시물 페이지에도 보이는 overlay가 있으나 버튼 0개.
-  - 게시물 버튼 구조는 영상과 같다(ComponentHost 192×180 + ImageView 72×72). 다만 더 높이 있다(좋아요 y=732, 루트 높이의 약 21%) → upstream의 "위 25% 아래" 조건에도 걸린다.
-  - 기각된 가설: 아이콘 비-ImageView, 반경<10dp 숨김(hidden 0줄), 이전 Short 버튼 유지(shown=5), 영상 화면의 레이어 가림(overlay index 7 FrameLayout은 배경·자식 없음).
-  - 수정 시 주의: 게시물용 유리 레이어의 z 위치(이미지보다 위, 아이콘보다 아래)를 진단으로 확인한 뒤 구현한다. Litho ComponentHost에 View를 추가하지 않는다. ViewOverlay는 아이콘을 덮으므로 피한다. upstream 추가 버튼(Column)을 게시물로 확장하지 않는다.
-  - n=0 + 창 전체 후보가 PivotBar 탭뿐인 줄은 실행/스와이프 직후 일시 상태이므로 원인으로 오해하지 않는다.
-  - SHORTS_DIAG2는 V12.10.1–V12.10.5 임시 진단이다(`diagShortsButtons`, `diagZOrder`, `diagPosts`. apply.py `attachColumns()` 훅 1줄 포함). 수정 후 완전 제거한다.
+- Shorts 이미지 게시물의 액션 버튼은 `reel_player_overlay_container` 밖(`posts_content_root` 아래 Litho 트리)에 있고 영상보다 높이 배치된다. upstream 버튼 탐색은 이를 찾지 못한다. 게시물 유리 원은 z 위치(이미지 위·아이콘 아래)를 확인한 뒤 구현한다. Litho ComponentHost에 View를 추가하지 않고, 아이콘을 덮는 ViewOverlay를 쓰지 않으며, upstream 추가 버튼(Column)을 게시물로 확장하지 않는다. 조사 이력과 진단 상태는 세션 로그/STATE를 본다.
 
 ## 6. 미니플레이어와 현재 작업
 
@@ -162,7 +157,7 @@
 
 Shorts 화면 하단바(V12.10 / Nav V10.7): upstream은 `STYLE_DARK_PLAYER`(ShortsPlayerState.isOpen)에서 바를 검정(+ambient glow)으로 채우고 렌더러를 호출하지 않는다(플레이어가 바 위에서 끝나 굴절할 배경이 없음, 영상 캡처 금지). 사용자 선택(배터리 우선)으로 캡처/셰이더 없는 정적 세로 그라데이션 `drawLiquidPlayerGlass()`만 사용: 흰색 0x2E→0x12→0x08→0x0A→0x1C, 캡슐 bounds 변경 시에만 matrix 갱신, opacity 설정 반영(기본 100%, 최소 45%). 실기기 픽셀 실측 위 45→중간 8→아래 25로 설계값 일치. 너무 은은하면 상단 값(0x2E)만 조정 후보. 실제 굴절로 바꾸지 않는다.
 
-진단 로그: 일회성 v10.2/v10.3/v7.4/v10.6 상태 로그 + SHORTS_DIAG2(V12.10.x 임시, 게시물 원 조사용, 5장, 최신 버전·배포 여부는 STATE 확인). 사용자는 Shizuku 및 aShell You로 로그를 제공할 수 있다.
+진단 로그: 일회성 v10.2/v10.3/v7.4/v10.6 상태 로그 + 임시 진단 SHORTS_DIAG2(게시물 원 조사용, 상태는 STATE 확인). 사용자는 Shizuku 및 aShell You로 로그를 제공할 수 있다.
 ```sh
 logcat -d -v threadtime -s LiquidGlassNavigation
 ```
