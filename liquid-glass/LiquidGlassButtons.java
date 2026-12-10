@@ -33,258 +33,6 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
-    // SHORTS_DIAG2 (V12.10.5, temporary): why Shorts image posts get no circles.
-    // Only the overlay that is on screen is reported. At most 16 lines per process, only when
-    // the result changes, at most one check per second. No pixel reads, no extra frames.
-    // Remove once the cause is known.
-    private static int diagLines;
-    private static long diagLastCheck = -10000L;
-    private static String diagLast;
-    private static int diagBudget;
-    private static final Rect diagRect = new Rect();
-
-    private static void diagLog(String line) {
-        if (diagLines >= 16) return;
-        diagLines++;
-        android.util.Log.d("LiquidGlassNavigation", "SHORTS_DIAG2 " + line);
-    }
-
-    public static void diagShortsButtons(ViewGroup overlay, List<View> buttons) {
-        if (!isPatchIncluded() || diagLines >= 16 || overlay == null) return;
-        try {
-            if (!overlay.isShown() || !overlay.getGlobalVisibleRect(diagRect)
-                    || diagRect.height() < overlay.getHeight() / 2) return; // Neighbouring Short.
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - diagLastCheck < 1000L) return;
-            diagLastCheck = now;
-            float d = overlay.getResources().getDisplayMetrics().density;
-            StringBuilder sb = new StringBuilder();
-            sb.append("v2 overlay=").append(overlay.getWidth()).append('x').append(overlay.getHeight())
-                    .append(" top=").append(diagRect.top).append(" ch=").append(overlay.getChildCount())
-                    .append(" d=").append(d).append(" n=").append(buttons.size());
-            for (View b : buttons) {
-                View img = diagImage(b, 0);
-                sb.append(" | ").append(b.getClass().getSimpleName()).append(' ')
-                        .append(b.getWidth()).append('x').append(b.getHeight())
-                        .append(" img=").append(img == null ? "none"
-                                : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
-            }
-            if (!buttons.isEmpty()) {
-                // Stale buttons kept from a previous Short are detached or not shown.
-                int shown = 0;
-                for (View b : buttons) if (b.isAttachedToWindow() && b.isShown()) shown++;
-                sb.append(" shown=").append(shown).append(" id=")
-                        .append(Integer.toHexString(System.identityHashCode(buttons.get(0))));
-                diagZOrder(overlay, buttons.get(0), sb);
-            }
-            String line = sb.toString();
-            if (line.equals(diagLast)) return;
-            diagLast = line;
-            diagLog(line);
-            if (buttons.isEmpty()) {
-                // Where are the action buttons of this screen? Search the whole window,
-                // right half of the screen, with the size range of an action button.
-                View root = overlay.getRootView();
-                diagBudget = 6;
-                diagWindow(root, root, overlay, d, 0);
-            }
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    private static View diagImage(View v, int depth) {
-        if (v instanceof ImageView) return v;
-        if (depth < 8 && v instanceof ViewGroup g) {
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View r = diagImage(g.getChildAt(i), depth + 1);
-                if (r != null) return r;
-            }
-        }
-        return null;
-    }
-
-    // V12.10.4: Shorts image posts keep their action buttons under posts_content_root,
-    // outside reel_player_overlay_container. Report the path from a button up to that root,
-    // with the large siblings at each level, to choose where a glass layer can be drawn.
-    // At most 12 lines per process, one check per second, only for a new post root.
-    private static int postLines, postId = -1;
-    private static long postLastCheck = -10000L;
-    private static WeakReference<View> postLast = new WeakReference<>(null);
-    private static int postLastCount = -1;
-    private static View postFound;
-
-    private static void postLog(String line) {
-        if (postLines >= 12) return;
-        postLines++;
-        android.util.Log.d("LiquidGlassNavigation", "SHORTS_DIAG2 post " + line);
-    }
-
-    public static void diagPosts(View root) {
-        if (!isPatchIncluded() || postLines >= 12 || root == null) return;
-        try {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - postLastCheck < 1000L) return;
-            postLastCheck = now;
-            if (postId == -1) {
-                postId = root.getResources().getIdentifier("posts_content_root", "id", root.getContext().getPackageName());
-            }
-            if (postId == 0) return;
-            postFound = null;
-            diagFindPost(root, 0);
-            View post = postFound;
-            postFound = null;
-            if (post == null) return;
-            float d = post.getResources().getDisplayMetrics().density;
-            post.getLocationInWindow(diagA);
-            int px = diagA[0], py = diagA[1];
-            List<View> found = new ArrayList<>();
-            diagPostButtons(post, post, px, py, d, found, 0);
-            // Report a post again once its buttons are mounted (V12.10.4 saw n=0 mid-swipe).
-            if (post == postLast.get() && found.size() == postLastCount) return;
-            postLast = new WeakReference<>(post);
-            postLastCount = found.size();
-            StringBuilder sb = new StringBuilder();
-            sb.append("root=").append(post.getClass().getSimpleName()).append(' ').append(post.getWidth()).append('x')
-                    .append(post.getHeight()).append(" at=").append(px).append(',').append(py).append(" n=").append(found.size());
-            for (View b : found) {
-                b.getLocationInWindow(diagA);
-                View img = diagImage(b, 0);
-                sb.append(" | ").append(b.getClass().getSimpleName()).append(' ').append(diagA[0]).append(',').append(diagA[1])
-                        .append(' ').append(b.getWidth()).append('x').append(b.getHeight())
-                        .append(" img=").append(img == null ? "none" : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
-            }
-            postLog(sb.toString());
-            if (found.isEmpty()) return;
-            long area = (long) post.getWidth() * post.getHeight();
-            View child = found.get(0);
-            for (int level = 0; level < 8 && child != post && child.getParent() instanceof ViewGroup parent; level++) {
-                int index = parent.indexOfChild(child);
-                StringBuilder l = new StringBuilder();
-                l.append("L").append(level).append(' ').append(diagName(parent)).append(' ')
-                        .append(parent.getWidth()).append('x').append(parent.getHeight())
-                        .append(" clip=").append(parent.getClipChildren() ? 1 : 0)
-                        .append(" idx=").append(index).append('/').append(parent.getChildCount()).append(" sibs:");
-                int listed = 0;
-                for (int i = 0; i < parent.getChildCount() && listed < 6; i++) {
-                    View c = parent.getChildAt(i);
-                    if (c == child || (long) c.getWidth() * c.getHeight() * 10 < area) continue;
-                    listed++;
-                    l.append(' ').append(i).append('=').append(diagName(c)).append(' ')
-                            .append(c.getWidth()).append('x').append(c.getHeight())
-                            .append(c.getVisibility() == View.VISIBLE ? "" : " vis=" + c.getVisibility())
-                            .append(c.getBackground() != null ? " bg" : "")
-                            .append(c instanceof ViewGroup g ? " ch=" + g.getChildCount() : "")
-                            .append(c instanceof ImageView ? " img" : "");
-                }
-                postLog(l.toString());
-                child = parent;
-            }
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    private static String diagName(View v) {
-        String name = v.getClass().getSimpleName();
-        if (v.getId() != View.NO_ID) {
-            try { name += "#" + v.getResources().getResourceEntryName(v.getId()); }
-            catch (RuntimeException e) { name += "#" + Integer.toHexString(v.getId()); }
-        }
-        return name;
-    }
-
-    private static void diagFindPost(View v, int depth) {
-        if (postFound != null || depth > 30 || v.getVisibility() != View.VISIBLE) return;
-        if (v.getId() == postId && v.isShown() && v.getGlobalVisibleRect(diagRect)
-                && diagRect.height() >= v.getHeight() / 2) {
-            postFound = v;
-            return;
-        }
-        if (v instanceof ViewGroup g) {
-            for (int i = 0; i < g.getChildCount() && postFound == null; i++) diagFindPost(g.getChildAt(i), depth + 1);
-        }
-    }
-
-    // Upstream action button rules relative to the post root, except the 25% top limit:
-    // the post like button was seen at 21% of the root height.
-    private static void diagPostButtons(View post, View v, int px, int py, float d, List<View> found, int depth) {
-        if (found.size() >= 6 || depth > 30 || v.getVisibility() != View.VISIBLE) return;
-        if (v != post && (v.isClickable() || v.getContentDescription() != null)
-                && v.getWidth() <= 110 * d && v.getHeight() >= 28 * d && v.getHeight() <= 140 * d) {
-            v.getLocationInWindow(diagA);
-            int right = diagA[0] - px + v.getWidth();
-            if (right >= post.getWidth() - 48 * d && diagA[1] - py >= 0) {
-                found.add(v);
-                return;
-            }
-        }
-        if (v instanceof ViewGroup g) {
-            for (int i = 0; i < g.getChildCount(); i++) diagPostButtons(post, g.getChildAt(i), px, py, d, found, depth + 1);
-        }
-    }
-
-    // V12.10.3: is anything large drawn between the glass layer and the buttons?
-    private static void diagZOrder(ViewGroup overlay, View button, StringBuilder sb) {
-        int layer = -1, host = -1;
-        View v = button;
-        while (v != null && v.getParent() != overlay)
-            v = v.getParent() instanceof View p ? p : null;
-        for (int i = 0; i < overlay.getChildCount(); i++) {
-            View c = overlay.getChildAt(i);
-            if (c instanceof ShortsLayer) layer = i;
-            if (c == v) host = i;
-        }
-        sb.append(" z=").append(layer).append('/').append(host).append(" cov:");
-        long area = (long) overlay.getWidth() * overlay.getHeight();
-        for (int i = layer + 1; layer >= 0 && i < host; i++) {
-            View c = overlay.getChildAt(i);
-            if (c.getVisibility() != View.VISIBLE || (long) c.getWidth() * c.getHeight() * 4 < area) continue;
-            sb.append(' ').append(i).append('=').append(c.getClass().getSimpleName()).append(' ')
-                    .append(c.getWidth()).append('x').append(c.getHeight())
-                    .append(" a=").append(c.getAlpha()).append(c.getBackground() != null ? " bg" : "")
-                    .append(c instanceof ViewGroup g ? " ch=" + g.getChildCount() : "");
-        }
-    }
-
-    private static final int[] diagA = new int[2];
-    private static void diagWindow(View root, View v, ViewGroup overlay, float d, int depth) {
-        if (diagBudget <= 0 || diagLines >= 16 || depth > 40 || !v.isShown()) return;
-        if (v.getWidth() > 0 && v.getHeight() > 0
-                && (v.isClickable() || v.getContentDescription() != null)
-                && v.getWidth() <= 110 * d && v.getHeight() >= 28 * d && v.getHeight() <= 140 * d) {
-            v.getLocationInWindow(diagA);
-            int rw = root.getWidth(), rh = root.getHeight();
-            if (diagA[0] >= rw / 2 && diagA[1] >= rh / 4 && diagA[1] + v.getHeight() <= rh) {
-                diagBudget--;
-                StringBuilder sb = new StringBuilder("v2 cand ");
-                sb.append(v.getClass().getSimpleName()).append(' ').append(diagA[0]).append(',').append(diagA[1])
-                        .append(' ').append(v.getWidth()).append('x').append(v.getHeight())
-                        .append(v.isClickable() ? " clk" : "").append(v.getContentDescription() != null ? " desc" : "");
-                View img = diagImage(v, 0);
-                sb.append(" img=").append(img == null ? "none" : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
-                // Ancestors with an id, nearest first; "IN_OVERLAY" if inside this overlay.
-                sb.append(" path:");
-                int named = 0;
-                for (android.view.ViewParent p = v.getParent(); p instanceof View pv && named < 6; p = pv.getParent()) {
-                    if (pv == overlay) { sb.append(" IN_OVERLAY"); break; }
-                    int id = pv.getId();
-                    if (id != View.NO_ID) {
-                        String name;
-                        try { name = pv.getResources().getResourceEntryName(id); }
-                        catch (RuntimeException e) { name = Integer.toHexString(id); }
-                        sb.append(' ').append(name);
-                        named++;
-                    }
-                }
-                diagLog(sb.toString());
-                return; // One line per button, not for its children.
-            }
-        }
-        if (v instanceof ViewGroup g) {
-            for (int i = 0; i < g.getChildCount() && diagBudget > 0; i++) diagWindow(root, g.getChildAt(i), overlay, d, depth + 1);
-        }
-    }
-    private static int diagHideLines;
-
     public static void onToolbarButton(String enumName, View parent, ImageView icon) {
         if (!isPatchIncluded() || parent == null || icon == null) return;
         // Exclude avatars, navigation/back arrows, logos and unknown action types.
@@ -352,7 +100,6 @@ public final class LiquidGlassButtons {
             WeakReference<View> shifted = new WeakReference<>(null);
             float labelOffset, iconOffset;
             float x, y, radius, opacity;
-            boolean diagHidden;
             Target(View cell, View icon) {
                 this.cell = new WeakReference<>(cell);
                 this.icon = new WeakReference<>(icon);
@@ -571,16 +318,7 @@ public final class LiquidGlassButtons {
                         radius=Math.min(radius,Math.max(0f,y-otherBase-reserve));
                     }
                 }
-                if(radius<10f*density) {
-                    if(!t.diagHidden && diagHideLines<6) {
-                        t.diagHidden=true; diagHideLines++;
-                        android.util.Log.d("LiquidGlassNavigation","SHORTS_DIAG2 hidden radius="+(radius/density)
-                                +"dp limitGap="+((limit-y)/density)+"dp label="+(labelUsable?"view":"none")
-                                +" icon="+icon.getWidth()+"x"+icon.getHeight()+" cell="+cell.getClass().getSimpleName()
-                                +" "+cell.getWidth()+"x"+cell.getHeight());
-                    }
-                    a=0f;
-                }
+                if(radius<10f*density) a=0f;
                 if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
                     t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
                 }
@@ -609,6 +347,295 @@ public final class LiquidGlassButtons {
             targets.clear();
             super.onDetachedFromWindow();
         }
+    }
+
+    // V12.11 Shorts image posts. Their action buttons are under posts_content_root, outside
+    // reel_player_overlay_container, so the upstream column never sees them. The circles are
+    // drawn in the ViewOverlay of the nearest earlier sibling that covers the buttons (the post
+    // image host): above the image, below the native icons. No View is added to Litho hosts,
+    // no capture and no extra frames; targets are found on the upstream 250ms scan and the
+    // geometry follows the existing Shorts pre-draw.
+    private static int postRootId = -1;
+    private static final java.util.Map<View, PostGlass> posts = new java.util.WeakHashMap<>();
+
+    /** Called from the upstream overlay search for every ViewGroup it visits. */
+    public static void notePostRoot(ViewGroup group) {
+        if (postRootId == -1) {
+            postRootId = group.getResources().getIdentifier("posts_content_root", "id",
+                    group.getContext().getPackageName());
+        }
+        if (postRootId != 0 && group.getId() == postRootId && !posts.containsKey(group)) {
+            posts.put(group, new PostGlass(group));
+        }
+    }
+
+    /** Called from the upstream Shorts pre-draw listener. */
+    public static void onShortsFrame(boolean scan) {
+        if (posts.isEmpty()) return;
+        try {
+            for (PostGlass glass : posts.values()) glass.update(scan);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static final class PostGlass extends Drawable {
+        private static final int MAX = 8;
+        private final WeakReference<ViewGroup> rootRef;
+        private final float density;
+        private WeakReference<View> hostRef = new WeakReference<>(null);
+        @SuppressWarnings("unchecked")
+        private final WeakReference<View>[] cells = new WeakReference[MAX], icons = new WeakReference[MAX];
+        private final float[] x = new float[MAX], y = new float[MAX], radius = new float[MAX],
+                opacity = new float[MAX], offset = new float[MAX], base = new float[MAX];
+        private int count;
+        private final int[] hostLocation = new int[2], location = new int[2], cellLocation = new int[2];
+        private final List<View> found = new ArrayList<>();
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix gradientMatrix = new Matrix();
+        private final LinearGradient fillGradient = new LinearGradient(0,0,1,1,
+                new int[]{0x66FFFFFF,0x45151515,0x73101010,0x48FFFFFF},
+                new float[]{0f,0.30f,0.76f,1f},Shader.TileMode.CLAMP);
+        private final LinearGradient rimGradient = new LinearGradient(0,0,1,1,
+                new int[]{0xB0FFFFFF,0x48FFFFFF,0x18FFFFFF,0x78FFFFFF},
+                new float[]{0f,0.25f,0.70f,1f},Shader.TileMode.CLAMP);
+
+        PostGlass(ViewGroup root) {
+            rootRef = new WeakReference<>(root);
+            density = root.getResources().getDisplayMetrics().density;
+            rim.setStyle(Paint.Style.STROKE);
+            rim.setStrokeWidth(Math.max(0.8f, 0.85f * density));
+            fill.setShader(fillGradient);
+            rim.setShader(rimGradient);
+        }
+
+        void update(boolean scan) {
+            ViewGroup root = rootRef.get();
+            if (root == null || !root.isAttachedToWindow()) {
+                release();
+                return;
+            }
+            if (scan) rebuild(root);
+            View host = hostRef.get();
+            if (host == null || count == 0) return;
+            if (getBounds().width() != host.getWidth() || getBounds().height() != host.getHeight()) {
+                setBounds(0, 0, host.getWidth(), host.getHeight());
+            }
+            boolean changed = false;
+            boolean shown = root.isShown() && host.isShown();
+            host.getLocationInWindow(hostLocation);
+            float want = 19f * density, stroke = rim.getStrokeWidth() / 2f, gap = 3f * density;
+            for (int i = 0; i < count; i++) {
+                View cell = cells[i].get(), icon = icons[i].get();
+                float a = !shown || cell == null || icon == null ? 0f : visibleAlpha(icon, root);
+                if (a <= 0.01f || icon.getWidth() <= 0 || icon.getHeight() <= 0) {
+                    releaseIcon(i);
+                    if (opacity[i] != 0f) { opacity[i] = 0f; changed = true; }
+                    base[i] = Float.NaN;
+                    continue;
+                }
+                // Only an icon translation we set is ours; never fight a native animation.
+                boolean owns = icon.getTranslationY() == offset[i];
+                if (!owns) offset[i] = 0f;
+                icon.getLocationInWindow(location);
+                float cx = location[0] - hostLocation[0] + icon.getWidth() / 2f;
+                float baseY = location[1] - offset[i] - hostLocation[1] + icon.getHeight() / 2f;
+                base[i] = baseY;
+                float limit = baseY + icon.getHeight() / 2f + 3.5f * density - gap - stroke;
+                // Same Litho lift as the video circles: icon and circle move up together,
+                // only within the unclipped room above the icon in its own cell.
+                float lift = 0f;
+                if (owns && cell.getClass().getName().equals("com.facebook.litho.ComponentHost")
+                        && icon.getHeight() >= 20f * density && icon.getHeight() <= 32f * density
+                        && cell.getHeight() >= 58f * density) {
+                    cell.getLocationInWindow(cellLocation);
+                    float baseTop = location[1] - offset[i] - cellLocation[1];
+                    float room = iconRoomAbove(icon, cell, baseTop);
+                    float need = Math.max(0f, baseY + want - limit);
+                    lift = Math.min((float) Math.ceil(need), (float) Math.floor(room));
+                }
+                float cy = baseY;
+                if (owns) {
+                    float newOffset = -lift;
+                    if (icon.getTranslationY() != newOffset) icon.setTranslationY(newOffset);
+                    offset[i] = newOffset;
+                    cy = baseY + newOffset;
+                } else {
+                    cy = location[1] - hostLocation[1] + icon.getHeight() / 2f;
+                }
+                float r = Math.min(want, limit - cy);
+                // Keep clear of the label of the button above.
+                for (int j = 0; j < count; j++) {
+                    if (j != i && !Float.isNaN(base[j]) && base[j] < baseY && baseY - base[j] <= 64f * density) {
+                        r = Math.min(r, Math.max(0f, cy - base[j] - 32f * density));
+                    }
+                }
+                if (r < 10f * density) a = 0f;
+                if (x[i] != cx || y[i] != cy || radius[i] != r || opacity[i] != a) {
+                    x[i] = cx; y[i] = cy; radius[i] = r; opacity[i] = a; changed = true;
+                }
+            }
+            if (changed) invalidateSelf();
+        }
+
+        private void rebuild(ViewGroup root) {
+            found.clear();
+            if (root.isShown() && root.getWidth() > 0) {
+                root.getLocationInWindow(location);
+                findButtons(root, root, location[0], location[1], 0);
+            }
+            if (found.size() < 3) found.clear();
+            View host = found.isEmpty() ? null : findHost(root);
+            if (host == null) found.clear();
+            boolean same = found.size() == count && host == hostRef.get();
+            for (int i = 0; same && i < count; i++) same = cells[i].get() == found.get(i);
+            if (same) return;
+            release();
+            if (host == null) return;
+            for (View cell : found) {
+                View icon = firstImage(cell, 0);
+                cells[count] = new WeakReference<>(cell);
+                icons[count] = new WeakReference<>(icon);
+                offset[count] = 0f;
+                opacity[count] = 0f;
+                base[count] = Float.NaN;
+                count++;
+            }
+            hostRef = new WeakReference<>(host);
+            setBounds(0, 0, host.getWidth(), host.getHeight());
+            host.getOverlay().add(this);
+        }
+
+        // The upstream action button rules, relative to the post root.
+        private void findButtons(View root, View v, int rootX, int rootY, int depth) {
+            if (found.size() >= MAX || depth > 30 || v.getVisibility() != View.VISIBLE) return;
+            if (v != root && (v.isClickable() || v.getContentDescription() != null)
+                    && v.getWidth() <= 110f * density && v.getHeight() >= 28f * density
+                    && v.getHeight() <= 140f * density) {
+                v.getLocationInWindow(location);
+                if (location[0] - rootX + v.getWidth() >= root.getWidth() - 48f * density
+                        && location[1] - rootY >= root.getHeight() / 4) {
+                    View icon = firstImage(v, 0);
+                    // Action icons are 24dp; skip larger artwork.
+                    if (icon != null && icon.getHeight() >= 16f * density && icon.getHeight() <= 26f * density) {
+                        found.add(v);
+                    }
+                    return;
+                }
+            }
+            if (v instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount() && found.size() < MAX; i++) {
+                    findButtons(root, group.getChildAt(i), rootX, rootY, depth + 1);
+                }
+            }
+        }
+
+        // Nearest earlier sibling, on the path from the buttons up to the post root, that
+        // covers every button: it is drawn below the buttons, so its overlay is too.
+        private View findHost(ViewGroup root) {
+            int left = Integer.MAX_VALUE, top = Integer.MAX_VALUE, right = Integer.MIN_VALUE, bottom = Integer.MIN_VALUE;
+            for (View cell : found) {
+                cell.getLocationInWindow(location);
+                left = Math.min(left, location[0]);
+                top = Math.min(top, location[1]);
+                right = Math.max(right, location[0] + cell.getWidth());
+                bottom = Math.max(bottom, location[1] + cell.getHeight());
+            }
+            View child = found.get(0);
+            for (int level = 0; level < 12 && child != root && child.getParent() instanceof ViewGroup parent; level++) {
+                for (int i = parent.indexOfChild(child) - 1; i >= 0; i--) {
+                    View sibling = parent.getChildAt(i);
+                    if (sibling.getVisibility() != View.VISIBLE || sibling.getWidth() <= 0 || sibling.getHeight() <= 0) continue;
+                    sibling.getLocationInWindow(location);
+                    if (location[0] <= left && location[1] <= top
+                            && location[0] + sibling.getWidth() >= right && location[1] + sibling.getHeight() >= bottom) {
+                        return sibling;
+                    }
+                }
+                child = parent;
+            }
+            return null;
+        }
+
+        private static View firstImage(View v, int depth) {
+            if (v instanceof ImageView) return v;
+            if (depth < 8 && v instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View r = firstImage(group.getChildAt(i), depth + 1);
+                    if (r != null) return r;
+                }
+            }
+            return null;
+        }
+
+        private static float visibleAlpha(View v, View ancestor) {
+            float a = 1f;
+            while (v != ancestor) {
+                if (v == null || v.getVisibility() != View.VISIBLE || !v.isAttachedToWindow()) return 0f;
+                a *= v.getAlpha();
+                if (!(v.getParent() instanceof View parent)) return 0f;
+                v = parent;
+            }
+            return a;
+        }
+
+        private float iconRoomAbove(View icon, View cell, float baseTop) {
+            if (icon == cell || icon.isClickable() || icon.isLongClickable()) return 0f;
+            View v = icon;
+            for (int depth = 0; v != cell && depth < 8; depth++) {
+                if (!(v.getParent() instanceof ViewGroup parent)) return 0f;
+                if (parent != cell && (parent.getClipChildren() || parent.getClipToPadding())) return 0f;
+                v = parent;
+            }
+            if (v != cell) return 0f;
+            return Math.max(0f, Math.min(7.5f * density, baseTop - cell.getPaddingTop() - density));
+        }
+
+        private void releaseIcon(int i) {
+            View icon = icons[i] == null ? null : icons[i].get();
+            if (icon != null && offset[i] != 0f && icon.getTranslationY() == offset[i]) icon.setTranslationY(0f);
+            offset[i] = 0f;
+        }
+
+        private void release() {
+            for (int i = 0; i < count; i++) {
+                releaseIcon(i);
+                cells[i] = null;
+                icons[i] = null;
+            }
+            count = 0;
+            View host = hostRef.get();
+            if (host != null) host.getOverlay().remove(this);
+            hostRef = new WeakReference<>(null);
+        }
+
+        @Override public void draw(Canvas canvas) {
+            // A recycled host must not keep drawing circles of a post that is gone.
+            ViewGroup root = rootRef.get();
+            View v = hostRef.get();
+            if (root == null || v == null || !root.isAttachedToWindow()) return;
+            for (int depth = 0; v != root; depth++) {
+                if (depth > 24 || !(v.getParent() instanceof View parent)) return;
+                v = parent;
+            }
+            for (int i = 0; i < count; i++) {
+                float r = radius[i];
+                if (opacity[i] <= 0f || r <= 0f) continue;
+                gradientMatrix.setScale(2f * r, 2f * r);
+                gradientMatrix.postTranslate(x[i] - r, y[i] - r);
+                fillGradient.setLocalMatrix(gradientMatrix);
+                rimGradient.setLocalMatrix(gradientMatrix);
+                int alpha = Math.round(255f * Math.min(1f, opacity[i]));
+                fill.setAlpha(alpha);
+                rim.setAlpha(alpha);
+                canvas.drawCircle(x[i], y[i], r, fill);
+                canvas.drawCircle(x[i], y[i], r, rim);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter colorFilter) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     private static boolean safeBackground(Drawable original) {
