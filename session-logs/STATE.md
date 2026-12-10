@@ -1,17 +1,17 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-10 20:30 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다.
+마지막 갱신: 2026-12-10 20:34 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다.
 
 ## 최신 확인된 배포
 
-- 내부 개발: V12.9.6 / Navigation V10.5.1 (NAV_DIAG 제거, V10.5 화면 밖 프레임 수정 유지).
-- Stable 3.0.91, 공식 v2.5.0, 소스 커밋 `d4052f38e8ba8a78269be0f37b5c6b8beacd0e97`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
-- Prerelease 3.0.92-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `4cc804ab0779742d5d752d805de1157fed613899`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
-- 확인 근거: Actions #91/#92 성공, 양쪽 manifest와 Release 확인, 공개키 동일. APK 패치, 실기기, 성능 실측은 미수행.
+- 내부 개발: V12.9.7 / Navigation V10.6 (미니플레이어 중 PivotBar 보고 위치 어긋남 보정, V10.5 stale redraw 유지, NAV_DIAG 없음).
+- Stable 3.0.93, 공식 v2.5.0, 소스 커밋 `3203c0b0e6db7dcae0a09076e7977588bce2e067`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
+- Prerelease 3.0.94-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `cd143df868f058de7c045a208dce589345a1612b`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
+- 확인 근거: Actions #93/#94 성공, 양쪽 manifest와 Release 확인, 공개키 동일. APK 패치, 실기기, 성능 실측은 미수행.
 
 ## 진행 중인 작업
 
-- 미니플레이어 후 하단바가 어둡고 불투명해지는 문제: V12.9.6에서도 재현(사용자 스크린샷). 원인은 MINIMIZED 상태에서 PivotBar 보고 위치가 실제 표시 위치보다 약 1바 높이 아래라 화면 밖을 샘플링하는 것. V12.9.7(작업 브랜치 `4663f6f`) 수정 준비, 승인 후 배포 예정.
+- 미니플레이어 후 하단바가 어둡고 불투명해지는 문제: 원인(보고 위치가 실제 표시 위치보다 약 1바 높이 아래 → 화면 밖 샘플링)에 대한 V12.9.7 배포 완료. 실기기 확인 대기.
 - SHORTS_DIAG(최대 6회) 정리 여부는 별도 결정.
 - 별개 관찰: Shorts 화면은 upstream 설계상 dark-player 스타일로 렌더러 미호출(불투명 바). 요청 시 과제.
 - Shorts V12.9.3은 유지. 모든 레이아웃 및 재활용, 성능은 미검증.
