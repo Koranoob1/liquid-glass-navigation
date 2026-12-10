@@ -17,11 +17,15 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import android.widget.ImageView;
+import android.widget.FrameLayout;
+import android.graphics.Matrix;
+import java.util.ArrayList;
+import java.util.List;
 
 import app.morphe.extension.shared.Utils;
 
 /**
- * V12.6 adaptive Shorts icon and label spacing. Native click targets and icon/label content are unchanged.
+ * V12.7 separate Shorts glass drawing layer. Native click targets and icon/label content are unchanged.
  * No screen capture, video sampling, RenderEffect or animation callback is used here.
  */
 public final class LiquidGlassButtons {
@@ -59,6 +63,169 @@ public final class LiquidGlassButtons {
         install(view, icon, true);
         if (view.getBackground() instanceof ButtonBackground background) {
             background.surface.refreshShortsLayout();
+        }
+    }
+
+
+    /**
+     * Native Shorts controls sit in a FrameLayout overlay above the video. Draw
+     * behind them in that overlay, rather than clipping the lens to the icon cell.
+     * The layer is noninteractive and never requests animation frames.
+     */
+    public static final class ShortsLayer extends View {
+        private final float density;
+        private final List<Target> targets = new ArrayList<>();
+        private final int[] layerLocation = new int[2], location = new int[2];
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix gradientMatrix = new Matrix();
+        private final LinearGradient fillGradient = new LinearGradient(0,0,1,1,
+                new int[]{0x66FFFFFF,0x45151515,0x73101010,0x48FFFFFF},
+                new float[]{0f,0.30f,0.76f,1f},Shader.TileMode.CLAMP);
+        private final LinearGradient rimGradient = new LinearGradient(0,0,1,1,
+                new int[]{0xB0FFFFFF,0x48FFFFFF,0x18FFFFFF,0x78FFFFFF},
+                new float[]{0f,0.25f,0.70f,1f},Shader.TileMode.CLAMP);
+
+        private static final class Target {
+            final WeakReference<View> cell, icon;
+            WeakReference<View> label = new WeakReference<>(null);
+            float x, y, radius, opacity;
+            Target(View cell, View icon) {
+                this.cell = new WeakReference<>(cell);
+                this.icon = new WeakReference<>(icon);
+            }
+        }
+
+        public ShortsLayer(ViewGroup overlay) {
+            super(overlay.getContext());
+            density = getResources().getDisplayMetrics().density;
+            setClickable(false);
+            setFocusable(false);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setWillNotDraw(false);
+            rim.setStyle(Paint.Style.STROKE);
+            rim.setStrokeWidth(Math.max(0.8f,0.85f*density));
+            fill.setShader(fillGradient);
+            rim.setShader(rimGradient);
+            overlay.addView(this, 0, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+
+        public void setTargets(List<View> cells, List<View> icons) {
+            // Preserve the same target objects on ordinary 250ms scans.
+            boolean same = cells.size() == targets.size();
+            for (int i=0; same && i<cells.size(); i++)
+                same = targets.get(i).cell.get()==cells.get(i) && targets.get(i).icon.get()==icons.get(i);
+            if (!same) {
+                targets.clear();
+                for (int i=0; i<cells.size() && i<8; i++)
+                    targets.add(new Target(cells.get(i),icons.get(i)));
+                invalidate();
+            }
+            for (Target t:targets) {
+                View cell=t.cell.get(), icon=t.icon.get();
+                if(cell==null||icon==null) continue;
+                icon.getLocationInWindow(location);
+                int center=location[1]+icon.getHeight()/2;
+                labelBudget=48;
+                nearestLabel=null;
+                nearestTop=Integer.MAX_VALUE;
+                findLabel(cell,icon,center);
+                if(t.label.get()!=nearestLabel) t.label=new WeakReference<>(nearestLabel);
+                nearestLabel=null;
+            }
+        }
+
+        private int labelBudget, nearestTop;
+        private View nearestLabel;
+        private void findLabel(View v, View icon, int center) {
+            if(labelBudget--<=0||v==icon||v.getVisibility()!=View.VISIBLE) return;
+            if(v instanceof ViewGroup group) {
+                for(int i=0;i<group.getChildCount()&&labelBudget>0;i++) findLabel(group.getChildAt(i),icon,center);
+            } else if(!(v instanceof ImageView)&&v.getWidth()>0&&v.getHeight()>0) {
+                v.getLocationInWindow(location);
+                if(location[1]>=center&&location[1]<nearestTop) {
+                    nearestTop=location[1]; nearestLabel=v;
+                }
+            }
+        }
+
+        private static float visibleAlpha(View v, View ancestor) {
+            float a=1f;
+            while(v!=ancestor) {
+                if(v==null||v.getVisibility()!=View.VISIBLE||!v.isAttachedToWindow()) return 0f;
+                a*=v.getAlpha();
+                if(!(v.getParent() instanceof View parent)) return 0f;
+                v=parent;
+            }
+            return a;
+        }
+
+        public void updateGeometry() {
+            if(!(getParent() instanceof ViewGroup overlay)||getWidth()<=0||getHeight()<=0) return;
+            getLocationInWindow(layerLocation);
+            boolean changed=false;
+            for(Target t:targets) {
+                View cell=t.cell.get(), icon=t.icon.get();
+                float a=cell==null||icon==null?0f:visibleAlpha(icon,overlay);
+                if(a<=0.01f||icon.getWidth()<=0||icon.getHeight()<=0) {
+                    if(t.opacity!=0f) {t.opacity=0f;changed=true;}
+                    continue;
+                }
+                icon.getLocationInWindow(location);
+                float x=location[0]-layerLocation[0]+icon.getWidth()/2f;
+                float nativeY=location[1]-layerLocation[1]+icon.getHeight()/2f;
+                float labelTop=nativeY+icon.getHeight()/2f+4f*density;
+                View label=t.label.get();
+                if(label!=null&&visibleAlpha(label,cell)>0.01f) {
+                    label.getLocationInWindow(location);
+                    if(location[1]-layerLocation[1]>nativeY)
+                        labelTop=location[1]-layerLocation[1];
+                }
+                float stroke=rim.getStrokeWidth()/2f;
+                // Use free space above the cell, not below the icon. A slight
+                // upward bias gives clearance even for labels drawn by Litho.
+                float desired=22f*density;
+                float bottom=labelTop-3f*density-stroke;
+                float y=Math.max(desired+stroke,Math.min(nativeY,nativeY- Math.max(0f,Math.min(4f*density,nativeY+desired-bottom))));
+                float radius=Math.min(desired,Math.min(Math.min(x,getWidth()-x),Math.min(y,Math.min(getHeight()-y,bottom-y)))-stroke);
+                // Avoid neighbouring action labels/circles if their pitch is unusually small.
+                for(Target other:targets) {
+                    if(other==t) continue;
+                    View otherIcon=other.icon.get();
+                    if(otherIcon==null||visibleAlpha(otherIcon,overlay)<=0.01f) continue;
+                    otherIcon.getLocationInWindow(location);
+                    float otherY=location[1]-layerLocation[1]+otherIcon.getHeight()/2f;
+                    if(otherY<nativeY && nativeY-otherY<60f*density)
+                        radius=Math.min(radius,Math.max(0f,y-otherY-14f*density));
+                }
+                if(radius<10f*density) a=0f;
+                if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
+                    t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
+                }
+            }
+            if(changed) invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            for(Target t:targets) {
+                if(t.opacity<=0f||t.radius<=0f) continue;
+                float diameter=2f*t.radius;
+                gradientMatrix.setScale(diameter,diameter);
+                gradientMatrix.postTranslate(t.x-t.radius,t.y-t.radius);
+                fillGradient.setLocalMatrix(gradientMatrix);
+                rimGradient.setLocalMatrix(gradientMatrix);
+                int alpha=Math.round(255f*Math.min(1f,t.opacity));
+                fill.setAlpha(alpha); rim.setAlpha(alpha);
+                canvas.drawCircle(t.x,t.y,t.radius,fill);
+                canvas.drawCircle(t.x,t.y,t.radius,rim);
+            }
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            targets.clear();
+            super.onDetachedFromWindow();
         }
     }
 
