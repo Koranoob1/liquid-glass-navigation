@@ -33,7 +33,7 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
-    // SHORTS_DIAG2 (V12.10.3, temporary): why Shorts image posts get no circles.
+    // SHORTS_DIAG2 (V12.10.4, temporary): why Shorts image posts get no circles.
     // Only the overlay that is on screen is reported. At most 16 lines per process, only when
     // the result changes, at most one check per second. No pixel reads, no extra frames.
     // Remove once the cause is known.
@@ -101,6 +101,120 @@ public final class LiquidGlassButtons {
             }
         }
         return null;
+    }
+
+    // V12.10.4: Shorts image posts keep their action buttons under posts_content_root,
+    // outside reel_player_overlay_container. Report the path from a button up to that root,
+    // with the large siblings at each level, to choose where a glass layer can be drawn.
+    // At most 12 lines per process, one check per second, only for a new post root.
+    private static int postLines, postId = -1;
+    private static long postLastCheck = -10000L;
+    private static WeakReference<View> postLast = new WeakReference<>(null);
+    private static View postFound;
+
+    private static void postLog(String line) {
+        if (postLines >= 12) return;
+        postLines++;
+        android.util.Log.d("LiquidGlassNavigation", "SHORTS_DIAG2 post " + line);
+    }
+
+    public static void diagPosts(View root) {
+        if (!isPatchIncluded() || postLines >= 12 || root == null) return;
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - postLastCheck < 1000L) return;
+            postLastCheck = now;
+            if (postId == -1) {
+                postId = root.getResources().getIdentifier("posts_content_root", "id", root.getContext().getPackageName());
+            }
+            if (postId == 0) return;
+            postFound = null;
+            diagFindPost(root, 0);
+            View post = postFound;
+            postFound = null;
+            if (post == null || post == postLast.get()) return;
+            postLast = new WeakReference<>(post);
+            float d = post.getResources().getDisplayMetrics().density;
+            post.getLocationInWindow(diagA);
+            int px = diagA[0], py = diagA[1];
+            List<View> found = new ArrayList<>();
+            diagPostButtons(post, post, px, py, d, found, 0);
+            StringBuilder sb = new StringBuilder();
+            sb.append("root=").append(post.getClass().getSimpleName()).append(' ').append(post.getWidth()).append('x')
+                    .append(post.getHeight()).append(" at=").append(px).append(',').append(py).append(" n=").append(found.size());
+            for (View b : found) {
+                b.getLocationInWindow(diagA);
+                View img = diagImage(b, 0);
+                sb.append(" | ").append(b.getClass().getSimpleName()).append(' ').append(diagA[0]).append(',').append(diagA[1])
+                        .append(' ').append(b.getWidth()).append('x').append(b.getHeight())
+                        .append(" img=").append(img == null ? "none" : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
+            }
+            postLog(sb.toString());
+            if (found.isEmpty()) return;
+            long area = (long) post.getWidth() * post.getHeight();
+            View child = found.get(0);
+            for (int level = 0; level < 8 && child != post && child.getParent() instanceof ViewGroup parent; level++) {
+                int index = parent.indexOfChild(child);
+                StringBuilder l = new StringBuilder();
+                l.append("L").append(level).append(' ').append(diagName(parent)).append(' ')
+                        .append(parent.getWidth()).append('x').append(parent.getHeight())
+                        .append(" clip=").append(parent.getClipChildren() ? 1 : 0)
+                        .append(" idx=").append(index).append('/').append(parent.getChildCount()).append(" sibs:");
+                int listed = 0;
+                for (int i = 0; i < parent.getChildCount() && listed < 6; i++) {
+                    View c = parent.getChildAt(i);
+                    if (c == child || (long) c.getWidth() * c.getHeight() * 10 < area) continue;
+                    listed++;
+                    l.append(' ').append(i).append('=').append(diagName(c)).append(' ')
+                            .append(c.getWidth()).append('x').append(c.getHeight())
+                            .append(c.getVisibility() == View.VISIBLE ? "" : " vis=" + c.getVisibility())
+                            .append(c.getBackground() != null ? " bg" : "")
+                            .append(c instanceof ViewGroup g ? " ch=" + g.getChildCount() : "")
+                            .append(c instanceof ImageView ? " img" : "");
+                }
+                postLog(l.toString());
+                child = parent;
+            }
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static String diagName(View v) {
+        String name = v.getClass().getSimpleName();
+        if (v.getId() != View.NO_ID) {
+            try { name += "#" + v.getResources().getResourceEntryName(v.getId()); }
+            catch (RuntimeException e) { name += "#" + Integer.toHexString(v.getId()); }
+        }
+        return name;
+    }
+
+    private static void diagFindPost(View v, int depth) {
+        if (postFound != null || depth > 30 || v.getVisibility() != View.VISIBLE) return;
+        if (v.getId() == postId && v.isShown() && v.getGlobalVisibleRect(diagRect)
+                && diagRect.height() >= v.getHeight() / 2) {
+            postFound = v;
+            return;
+        }
+        if (v instanceof ViewGroup g) {
+            for (int i = 0; i < g.getChildCount() && postFound == null; i++) diagFindPost(g.getChildAt(i), depth + 1);
+        }
+    }
+
+    // Same rules as the upstream action button search, relative to the post root.
+    private static void diagPostButtons(View post, View v, int px, int py, float d, List<View> found, int depth) {
+        if (found.size() >= 6 || depth > 30 || v.getVisibility() != View.VISIBLE) return;
+        if (v != post && (v.isClickable() || v.getContentDescription() != null)
+                && v.getWidth() <= 110 * d && v.getHeight() >= 28 * d && v.getHeight() <= 140 * d) {
+            v.getLocationInWindow(diagA);
+            int right = diagA[0] - px + v.getWidth();
+            if (right >= post.getWidth() - 48 * d && diagA[1] - py >= post.getHeight() / 4) {
+                found.add(v);
+                return;
+            }
+        }
+        if (v instanceof ViewGroup g) {
+            for (int i = 0; i < g.getChildCount(); i++) diagPostButtons(post, g.getChildAt(i), px, py, d, found, depth + 1);
+        }
     }
 
     // V12.10.3: is anything large drawn between the glass layer and the buttons?
