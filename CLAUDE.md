@@ -30,6 +30,7 @@
 
 ### 검증된 작업 절차
 - **코드 배포**: `git checkout -B main-apply origin/main` → 변경 커밋(또는 작업 브랜치 커밋 cherry-pick) → `git push origin HEAD:refs/heads/main` → Actions에 새 run 번호가 붙었는지 확인 → `git checkout -B dev-apply origin/dev` → `git cherry-pick <main 커밋>` → 변경 파일 sha256이 main과 같은지 확인 → `git push origin HEAD:refs/heads/dev` → 두 run 완료 대기(약 3–5분) → 양쪽 manifest의 version/upstream_tag/description의 소스 SHA/public_key, Release(draft=false, 자산 7개) 확인 → 세션 로그·STATE 갱신.
+- 코드 빌드 run이 끝나 manifest 커밋이 올라오기 전에는 main/dev에 문서 커밋도 push하지 않는다. 브랜치가 앞서가면 publish 단계가 stale로 판단해 배포를 건너뛴다. 이 경우 빌드 완료 후 `workflow_dispatch`로 재실행한다.
 - main/dev에 다른 세션·사용자 커밋이 있어 fast-forward가 안 되면 최신 HEAD 위에 cherry-pick한다. force push 금지.
 - **로컬 검증**(이 클라우드 환경에서는 dl.google.com 차단으로 Android SDK/Gradle 컴파일 불가):
   - 공식 소스를 scratchpad에 태그별로 얕게 clone: `git clone --depth 1 --branch v2.5.0 https://github.com/MorpheApp/morphe-patches up-v2.5.0` (현재 Prerelease 태그도 동일).
