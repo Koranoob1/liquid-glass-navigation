@@ -21,7 +21,7 @@ import android.widget.ImageView;
 import app.morphe.extension.shared.Utils;
 
 /**
- * V12.5 label-safe circular button surfaces. Native click targets and icon/label content are unchanged.
+ * V12.6 adaptive Shorts icon and label spacing. Native click targets and icon/label content are unchanged.
  * No screen capture, video sampling, RenderEffect or animation callback is used here.
  */
 public final class LiquidGlassButtons {
@@ -132,6 +132,11 @@ public final class LiquidGlassButtons {
         private float labelTop = Float.NaN, cachedIconTop = Float.NaN;
         private int cachedHostW = -1, cachedHostH = -1, cachedIconH = -1;
         private float ownedScale = 1f;
+        private WeakReference<View> shiftedLabel = new WeakReference<>(null);
+        private View measuredLabel;
+        private int labelCount;
+        private float iconOffset, labelOffset;
+        private float labelBottom;
 
         GlassSurface(float density, boolean shorts, boolean dark, View owner, View icon) {
             this.density = density;
@@ -150,6 +155,10 @@ public final class LiquidGlassButtons {
                 old.setScaleY(1f);
             }
             ownedScale = 1f;
+            restoreOffset(old,iconOffset);
+            restoreOffset(shiftedLabel.get(),labelOffset);
+            iconOffset = labelOffset = 0f;
+            shiftedLabel.clear();
             anchor = new WeakReference<>(icon);
             cachedHostW = -1;
             invalidateSelf();
@@ -172,8 +181,14 @@ public final class LiquidGlassButtons {
             if (child != host && (child instanceof TextView
                     || (!(child instanceof ViewGroup) && !(child instanceof ImageView)))) {
                 float top = topInHost(child, host);
-                if (child.getHeight() > 0 && child.getWidth() > 0 && top >= iconCenter)
-                    labelTop = Float.isNaN(labelTop) ? top : Math.min(labelTop, top);
+                if (child.getHeight() > 0 && child.getWidth() > 0 && top >= iconCenter) {
+                    labelCount++;
+                    if (Float.isNaN(labelTop) || top < labelTop) {
+                        labelTop = top;
+                        labelBottom = top+child.getHeight();
+                        measuredLabel = child instanceof TextView ? child : null;
+                    }
+                }
                 return;
             }
             if (child instanceof ViewGroup group) {
@@ -188,6 +203,8 @@ public final class LiquidGlassButtons {
             cachedIconH = icon.getHeight();
             cachedIconTop = top;
             labelTop = Float.NaN;
+            measuredLabel = null;
+            labelCount = 0;
             labelBudget[0] = 48;
             findLabelTop(host, host, icon, top+icon.getHeight()/2f);
         }
@@ -199,6 +216,16 @@ public final class LiquidGlassButtons {
                     : Math.min(host.getHeight(), labelTop-3f*density);
         }
 
+        private static void restoreOffset(View v, float offset) {
+            if (v != null && offset != 0f && v.getTranslationY() == offset) v.setTranslationY(0f);
+        }
+
+        // Only move a native child when we own its translation and its parent has room.
+        private static float roomBelow(View v, float owned) {
+            if (!(v.getParent() instanceof View parent) || v.getTranslationY() != owned) return 0f;
+            return Math.max(0f,parent.getHeight()-v.getBottom());
+        }
+
         void refreshShortsLayout() {
             if (!shorts) return;
             View host = owner.get(), icon = anchor.get();
@@ -207,6 +234,47 @@ public final class LiquidGlassButtons {
             if (Float.isNaN(top)) return;
             float oldLabel = labelTop;
             measureLabels(host,icon,top);
+            View label = measuredLabel;
+            // Never retain a strong reference to a recycled child.
+            measuredLabel = null;
+            View previousLabel = shiftedLabel.get();
+            if (previousLabel != label || labelCount != 1) {
+                restoreOffset(previousLabel,labelOffset);
+                labelOffset = 0f;
+                shiftedLabel.clear();
+            }
+            if (labelCount == 1 && label != null && icon.getTranslationY() == iconOffset
+                    && label.getTranslationY() == labelOffset) {
+                // Allocate an icon slot and a label slot from existing vertical slack.
+                // Native positions are recovered by removing only our own offsets.
+                float baseTop = top-iconOffset;
+                float baseCenter = baseTop+icon.getHeight()/2f;
+                float baseLabel = labelTop-labelOffset;
+                float baseLabelBottom = labelBottom-labelOffset;
+                float stroke = Math.max(0.8f,0.85f*density)/2f;
+                float desired = Math.min(22f*density,Math.min(host.getWidth()/2f-stroke,
+                        (Math.min(icon.getWidth(),icon.getHeight())+16f*density)/2f));
+                float labelRoom = Math.min(10f*density,Math.min(roomBelow(label,labelOffset),
+                        Math.max(0f,host.getHeight()-baseLabelBottom-2f*density)));
+                float iconRoom = Math.min(10f*density,roomBelow(icon,iconOffset));
+                float bottomLimit = baseLabel+labelRoom-3f*density-stroke;
+                float fit = Math.min(desired,Math.min(bottomLimit/2f-stroke,
+                        Math.min(baseCenter+iconRoom-stroke,bottomLimit-baseCenter)));
+                if (fit > 0f) {
+                    float center = Math.max(baseCenter,fit+stroke);
+                    float moveIcon = Math.max(0f,Math.min(iconRoom,center-baseCenter));
+                    float moveLabel = Math.max(0f,Math.min(labelRoom,
+                            baseCenter+moveIcon+fit+stroke+3f*density-baseLabel));
+                    if (Math.abs(moveIcon-iconOffset)>0.01f) icon.setTranslationY(moveIcon);
+                    if (Math.abs(moveLabel-labelOffset)>0.01f) label.setTranslationY(moveLabel);
+                    iconOffset = moveIcon;
+                    labelOffset = moveLabel;
+                    shiftedLabel = new WeakReference<>(label);
+                    top = baseTop+iconOffset;
+                    measureLabels(host,icon,top);
+                    measuredLabel = null;
+                }
+            }
             if (Float.compare(oldLabel,labelTop) != 0) invalidateSelf();
             if (icon.isClickable() || icon.isLongClickable()
                     || icon.getScaleX() != ownedScale || icon.getScaleY() != ownedScale) return;
@@ -257,8 +325,9 @@ public final class LiquidGlassButtons {
                 if (cachedHostW != host.getWidth() || cachedHostH != host.getHeight()
                         || cachedIconH != icon.getHeight() || cachedIconTop != top) {
                     measureLabels(host,icon,top);
+                    measuredLabel = null;
                 }
-                // Keep the native center; shrink the rim instead of clamping the
+                // Keep the icon center; shrink the rim instead of clamping the
                 // center downward. Include half the stroke in the clearance.
                 float clearance = Math.max(0.8f,0.85f*density)/2f;
                 r = Math.min(r,Math.min(Math.min(cx,w-cx),Math.min(cy,safeBottom(host,icon,top)-cy))-clearance);
