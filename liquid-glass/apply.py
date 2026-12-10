@@ -244,6 +244,13 @@ EDITS = [
     private LinearGradient liquidOpticsGradient, liquidSelectedGradient;
     private final RectF liquidGradientBounds = new RectF();
     private final RectF liquidSelectedGradientBounds = new RectF();
+    // V10.7: static glass over the dark Shorts player. Unit vertical gradient mapped by matrix;
+    // no capture, no RuntimeShader, no allocation per frame.
+    private static final int[] LIQUID_PLAYER_COLORS = {0x2EFFFFFF,0x12FFFFFF,0x08FFFFFF,0x0AFFFFFF,0x1CFFFFFF};
+    private static final float[] LIQUID_PLAYER_STOPS = {0f,0.38f,0.62f,0.86f,1f};
+    private LinearGradient liquidPlayerGradient;
+    private final RectF liquidPlayerBounds = new RectF();
+    private final android.graphics.Matrix liquidPlayerMatrix = new android.graphics.Matrix();
 
     public void liquidTouchPosition(int action,float x) {
         if (!liquidGlassEnabled || !liquidTouch) return;
@@ -393,6 +400,29 @@ EDITS = [
         float floor = rendered ? 0.04f : (dark ? 0.55f : 0.60f);
         liquidOpticsPaint.setAlpha(Math.round(255*Math.max(floor,scaledAlpha(tint))));
         canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
+    }
+
+    // V10.7: the Shorts player ends above the bar, so there is nothing to refract and the
+    // renderer is intentionally not used. A smoky lifted surface with a top specular band
+    // and a faint bottom catch light reads as glass over the dark/ambient-glow bar.
+    private void drawLiquidPlayerGlass(Canvas canvas, float radius) {
+        if (liquidPlayerGradient == null) {
+            liquidPlayerGradient = new LinearGradient(0f,0f,0f,1f,LIQUID_PLAYER_COLORS,LIQUID_PLAYER_STOPS,Shader.TileMode.CLAMP);
+            liquidPlayerBounds.setEmpty();
+        }
+        if (!liquidPlayerBounds.equals(capsule)) {
+            liquidPlayerBounds.set(capsule);
+            liquidPlayerMatrix.setScale(1f,Math.max(1f,capsule.height()));
+            liquidPlayerMatrix.postTranslate(0f,capsule.top);
+            liquidPlayerGradient.setLocalMatrix(liquidPlayerMatrix);
+        }
+        liquidOpticsPaint.setStyle(Paint.Style.FILL);
+        liquidOpticsPaint.setColor(Color.WHITE);
+        liquidOpticsPaint.setShader(liquidPlayerGradient);
+        // Default opacity 0.25 -> full gradient; a lower setting makes it clearer.
+        liquidOpticsPaint.setAlpha(Math.round(255*Math.max(0.45f,Math.min(1f,0.6f+liquidOpacity*1.6f))));
+        canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
+        liquidOpticsPaint.setShader(null);
     }"""),
     (NAV, "    public static MotionEvent navigationBarTouched(MotionEvent event) {", """    public static MotionEvent navigationBarTouched(MotionEvent event) {
         MotionEvent liquidEvent=YouTubeGlassNavigationBar.liquidGlassTouch(event,tabLongPressed);
@@ -572,7 +602,8 @@ EDITS = [
                 canvas.drawRoundRect(capsule, radius, radius, fillPaint);
             }
             canvas.drawRoundRect(capsule, radius, radius, sheenPaint);""", """            if (liquidGlassEnabled) {
-                drawLiquidTint(canvas, radius);
+                if (style == STYLE_DARK_PLAYER) drawLiquidPlayerGlass(canvas, radius);
+                else drawLiquidTint(canvas, radius);
                 drawLiquidOptics(canvas, capsule, radius, false);
             } else {
                 if (Color.alpha(fillPaint.getColor()) != 0) {
