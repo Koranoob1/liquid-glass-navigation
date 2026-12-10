@@ -183,12 +183,16 @@ public final class LiquidGlassButtons {
                         labelTop=location[1]-layerLocation[1];
                 }
                 float stroke=rim.getStrokeWidth()/2f;
-                // Use free space above the cell, not below the icon. A slight
-                // upward bias gives clearance even for labels drawn by Litho.
+                // The circle is always concentric with the native icon (x and y are
+                // both the icon center). Clearance from the count/label is obtained
+                // by shrinking the radius, never by shifting the center, so the icon
+                // stays visually centered in its circle and the rim never touches text.
                 float desired=22f*density;
-                float bottom=labelTop-3f*density-stroke;
-                float y=Math.max(desired+stroke,Math.min(nativeY,nativeY- Math.max(0f,Math.min(4f*density,nativeY+desired-bottom))));
-                float radius=Math.min(desired,Math.min(Math.min(x,getWidth()-x),Math.min(y,Math.min(getHeight()-y,bottom-y)))-stroke);
+                float bottom=labelTop-3f*density-stroke; // lowest the rim's outer edge may reach
+                float y=nativeY;
+                float radius=Math.min(desired,Math.min(
+                        Math.min(x-stroke,getWidth()-x-stroke),
+                        Math.min(Math.min(y-stroke,getHeight()-y-stroke),bottom-y)));
                 // Avoid neighbouring action labels/circles if their pitch is unusually small.
                 for(Target other:targets) {
                     if(other==t) continue;
