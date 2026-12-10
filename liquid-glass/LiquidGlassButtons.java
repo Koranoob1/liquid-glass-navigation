@@ -102,7 +102,7 @@ public final class LiquidGlassButtons {
             WeakReference<View> label = new WeakReference<>(null);
             // Label we have translated, and the translationY we applied (0 when untouched).
             WeakReference<View> shifted = new WeakReference<>(null);
-            float labelOffset;
+            float labelOffset, iconOffset;
             float x, y, radius, opacity;
             Target(View cell, View icon) {
                 this.cell = new WeakReference<>(cell);
@@ -117,6 +117,28 @@ public final class LiquidGlassButtons {
             if (v != null && t.labelOffset != 0f && v.getTranslationY() == t.labelOffset) v.setTranslationY(0f);
             t.shifted = new WeakReference<>(null);
             t.labelOffset = 0f;
+        }
+
+        // Restore only our own icon translation, never a native animation.
+        private static void releaseIcon(Target t) {
+            View icon=t.icon.get();
+            if(icon!=null && t.iconOffset!=0f && icon.getTranslationY()==t.iconOffset)
+                icon.setTranslationY(0f);
+            t.iconOffset=0f;
+        }
+
+        // The Litho icon-only wrappers are unclipped on the measured device.
+        // Check the actual ancestry rather than disabling clipping globally.
+        private float iconRoomAbove(View icon, View cell, float baseTop) {
+            if(icon==cell || icon.isClickable() || icon.isLongClickable()) return 0f;
+            View v=icon;
+            for(int depth=0;v!=cell && depth<8;depth++) {
+                if(!(v.getParent() instanceof ViewGroup parent)) return 0f;
+                if(parent!=cell && (parent.getClipChildren() || parent.getClipToPadding())) return 0f;
+                v=parent;
+            }
+            if(v!=cell) return 0f;
+            return Math.max(0f,Math.min(7.5f*density,baseTop-cell.getPaddingTop()-density));
         }
 
         // Spare height the label may move into. If the parent clips children the moved
@@ -149,7 +171,7 @@ public final class LiquidGlassButtons {
                 same = targets.get(i).cell.get()==cells.get(i) && targets.get(i).icon.get()==icons.get(i);
             if (!same) {
                 diagnosticPending = true;
-                for (Target t:targets) releaseLabel(t);
+                for (Target t:targets) { releaseLabel(t); releaseIcon(t); }
                 targets.clear();
                 for (int i=0; i<cells.size() && i<8; i++)
                     targets.add(new Target(cells.get(i),icons.get(i)));
@@ -226,19 +248,23 @@ public final class LiquidGlassButtons {
                 diagnosticPending=false;
                 lastDiagnostic=now;
                 diagnosticBatches++;
-                android.util.Log.i(DIAG,"SHORTS_DIAG V12.9.2 batch="+diagnosticBatches+" density="+density+" layer="+getWidth()+"x"+getHeight()+" targets="+targets.size());
+                android.util.Log.i(DIAG,"SHORTS_DIAG V12.9.3 batch="+diagnosticBatches+" density="+density+" layer="+getWidth()+"x"+getHeight()+" targets="+targets.size());
             }
             int diagnosticIndex=0;
             for(Target t:targets) {
                 View cell=t.cell.get(), icon=t.icon.get();
                 float a=cell==null||icon==null?0f:visibleAlpha(icon,overlay);
                 if(a<=0.01f||icon.getWidth()<=0||icon.getHeight()<=0) {
+                    releaseIcon(t);
                     if(t.opacity!=0f) {t.opacity=0f;changed=true;}
                     continue;
                 }
                 icon.getLocationInWindow(location);
                 float x=location[0]-layerLocation[0]+icon.getWidth()/2f;
                 float nativeY=location[1]-layerLocation[1]+icon.getHeight()/2f;
+                boolean ownsIcon=icon.getTranslationY()==t.iconOffset;
+                if(!ownsIcon) t.iconOffset=0f;
+                float baseY=nativeY-t.iconOffset;
                 float stroke=rim.getStrokeWidth()/2f;
                 float gap=LABEL_GAP_DP*density;
                 // Fixed-size circle, always concentric with the native icon (the icon is
@@ -252,12 +278,17 @@ public final class LiquidGlassButtons {
                 // Lowest y the rim's outer edge may reach before touching the label.
                 // Without a usable label view, keep clear of the icon's lower edge instead
                 // (the count may be drawn by Litho and cannot be moved).
-                float limit=nativeY+icon.getHeight()/2f+4f*density-gap-stroke;
+                float limit=baseY+icon.getHeight()/2f+3.5f*density-gap-stroke;
                 View label=t.label.get();
                 boolean labelUsable=label!=null&&label.getHeight()>0&&visibleAlpha(label,cell)>0.01f;
                 float diagBaseTop=Float.NaN, diagRoom=Float.NaN, diagNeed=Float.NaN;
                 boolean diagOwned=false;
                 if(labelUsable) {
+                    if(t.iconOffset!=0f) {
+                        releaseIcon(t);
+                        nativeY=baseY;
+                        y=baseY;
+                    }
                     label.getLocationInWindow(location);
                     float nowTop=location[1]-layerLocation[1];
                     float ty=label.getTranslationY();
@@ -287,6 +318,30 @@ public final class LiquidGlassButtons {
                 } else if(t.shifted.get()!=null) {
                     releaseLabel(t);
                 }
+                // Litho mounts text as drawable content rather than a child View.
+                // The real device log shows 8dp above the 24dp icon, 60dp cell pitch,
+                // and no label View. Keep that text untouched; lift the icon and circle
+                // together using only available space above the icon in its own cell.
+                float liftRoom=0f;
+                if(!labelUsable && ownsIcon && cell.getClass().getName().equals("com.facebook.litho.ComponentHost")
+                        && icon.getHeight()>=20f*density && icon.getHeight()<=32f*density
+                        && cell.getHeight()>=58f*density) {
+                    cell.getLocationInWindow(location);
+                    float baseTop=baseY-icon.getHeight()/2f+layerLocation[1]-location[1];
+                    liftRoom=iconRoomAbove(icon,cell,baseTop);
+                    // Integral pixels avoid oscillation from getLocationInWindow rounding.
+                    float need=Math.max(0f,baseY+want-limit);
+                    float lift=Math.min((float)Math.ceil(need),(float)Math.floor(liftRoom));
+                    float offset=-lift;
+                    if(icon.getTranslationY()!=offset) icon.setTranslationY(offset);
+                    t.iconOffset=offset;
+                    y=baseY+offset;
+                } else if(t.iconOffset!=0f) {
+                    releaseIcon(t);
+                    y=baseY;
+                }
+                radius=Math.min(want,Math.min(Math.min(x-stroke,getWidth()-x-stroke),
+                        Math.min(y-stroke,getHeight()-y-stroke)));
                 radius=Math.min(radius,limit-y);
                 float labelRadius=radius;
                 // Avoid neighbouring action labels/circles if their pitch is unusually small.
@@ -296,8 +351,13 @@ public final class LiquidGlassButtons {
                     if(otherIcon==null||visibleAlpha(otherIcon,overlay)<=0.01f) continue;
                     otherIcon.getLocationInWindow(location);
                     float otherY=location[1]-layerLocation[1]+otherIcon.getHeight()/2f;
-                    if(otherY<nativeY && nativeY-otherY<60f*density)
-                        radius=Math.min(radius,Math.max(0f,y-otherY-14f*density));
+                    float otherBase=otherY-(otherIcon.getTranslationY()==other.iconOffset?other.iconOffset:0f);
+                    if(otherBase<baseY && baseY-otherBase<=64f*density) {
+                        // For the measured 60dp Litho pitch, the preceding label occupies
+                        // the area below its original center, not below the shifted icon.
+                        float reserve=other.label.get()==null?32f*density:14f*density;
+                        radius=Math.min(radius,Math.max(0f,y-otherBase-reserve));
+                    }
                 }
                 if(radius<10f*density) a=0f;
                 if (diagnose) {
@@ -309,7 +369,8 @@ public final class LiquidGlassButtons {
                             +" labelUsable="+labelUsable+" owned="+diagOwned
                             +" baseTopPx="+diagBaseTop+" limitPx="+limit
                             +" needDp="+diagNeed/density+" roomDp="+diagRoom/density
-                            +" shiftDp="+t.labelOffset/density+" opacity="+a);
+                            +" shiftDp="+t.labelOffset/density+" iconShiftDp="+t.iconOffset/density
+                            +" iconRoomDp="+liftRoom/density+" opacity="+a);
                     android.util.Log.i(DIAG,"SHORTS_DIAG icon "+diagnosticView(icon));
                     android.util.Log.i(DIAG,"SHORTS_DIAG label "+diagnosticView(label));
                     android.util.Log.i(DIAG,"SHORTS_DIAG labelParent "+diagnosticView(label!=null&&label.getParent() instanceof View p?p:null));
@@ -344,7 +405,7 @@ public final class LiquidGlassButtons {
         }
 
         @Override protected void onDetachedFromWindow() {
-            for (Target t:targets) releaseLabel(t);
+            for (Target t:targets) { releaseLabel(t); releaseIcon(t); }
             targets.clear();
             super.onDetachedFromWindow();
         }
