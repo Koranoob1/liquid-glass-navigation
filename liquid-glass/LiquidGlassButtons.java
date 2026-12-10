@@ -33,7 +33,7 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
-    // SHORTS_DIAG2 (V12.10.4, temporary): why Shorts image posts get no circles.
+    // SHORTS_DIAG2 (V12.10.5, temporary): why Shorts image posts get no circles.
     // Only the overlay that is on screen is reported. At most 16 lines per process, only when
     // the result changes, at most one check per second. No pixel reads, no extra frames.
     // Remove once the cause is known.
@@ -110,6 +110,7 @@ public final class LiquidGlassButtons {
     private static int postLines, postId = -1;
     private static long postLastCheck = -10000L;
     private static WeakReference<View> postLast = new WeakReference<>(null);
+    private static int postLastCount = -1;
     private static View postFound;
 
     private static void postLog(String line) {
@@ -132,13 +133,16 @@ public final class LiquidGlassButtons {
             diagFindPost(root, 0);
             View post = postFound;
             postFound = null;
-            if (post == null || post == postLast.get()) return;
-            postLast = new WeakReference<>(post);
+            if (post == null) return;
             float d = post.getResources().getDisplayMetrics().density;
             post.getLocationInWindow(diagA);
             int px = diagA[0], py = diagA[1];
             List<View> found = new ArrayList<>();
             diagPostButtons(post, post, px, py, d, found, 0);
+            // Report a post again once its buttons are mounted (V12.10.4 saw n=0 mid-swipe).
+            if (post == postLast.get() && found.size() == postLastCount) return;
+            postLast = new WeakReference<>(post);
+            postLastCount = found.size();
             StringBuilder sb = new StringBuilder();
             sb.append("root=").append(post.getClass().getSimpleName()).append(' ').append(post.getWidth()).append('x')
                     .append(post.getHeight()).append(" at=").append(px).append(',').append(py).append(" n=").append(found.size());
@@ -200,14 +204,15 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // Same rules as the upstream action button search, relative to the post root.
+    // Upstream action button rules relative to the post root, except the 25% top limit:
+    // the post like button was seen at 21% of the root height.
     private static void diagPostButtons(View post, View v, int px, int py, float d, List<View> found, int depth) {
         if (found.size() >= 6 || depth > 30 || v.getVisibility() != View.VISIBLE) return;
         if (v != post && (v.isClickable() || v.getContentDescription() != null)
                 && v.getWidth() <= 110 * d && v.getHeight() >= 28 * d && v.getHeight() <= 140 * d) {
             v.getLocationInWindow(diagA);
             int right = diagA[0] - px + v.getWidth();
-            if (right >= post.getWidth() - 48 * d && diagA[1] - py >= post.getHeight() / 4) {
+            if (right >= post.getWidth() - 48 * d && diagA[1] - py >= 0) {
                 found.add(v);
                 return;
             }
