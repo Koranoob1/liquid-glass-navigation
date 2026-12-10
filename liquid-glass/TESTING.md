@@ -89,3 +89,6 @@
 
 ## V12.5 Shorts label clearance
 - Test counts and share/remix text with 24dp/32dp icons, long counts, large fonts, hidden labels, recycled cells and Morphe added actions. Ensure circle stays centered and does not overlap count or label; verify at least 3dp clearance for detected labels, conservative icon-bound fallback otherwise, scaling up to 120% only when space allows, no text resizing or click-area changes. Check native animations and scrolling. Toolbar, heart mapping, nav and menu unchanged. Device validation required.
+
+## V12.6 adaptive Shorts spacing
+- Compare the same Shorts screen with V12.5; verify the circle is larger when existing cell/parent slack permits, centered on icon and separate from label. Check multi-label/unknown layout fallback, long counts, large fonts, recycled cells, native animations, hidden labels, and no overlap between adjacent cells. Verify the icon and label offsets stay bounded to 10dp, no repeated accumulation or changed touch area. If native geometry is too constrained, the circle remains smaller; device validation needed.
