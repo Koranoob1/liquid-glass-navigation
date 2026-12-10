@@ -42,6 +42,15 @@
 - Haze: https://github.com/chrisbanes/haze (Apache-2.0). 기준 버전 2.2.0 — 코드 재사용 시 해당 태그로 확인. 참고: `HazeBackdropRenderer.android.kt`, `ProgressiveBlurRenderEffect.android.kt`.
 - 출처 고지는 `liquid-glass/THIRD_PARTY.md`와 파일 헤더에 유지.
 
+## 0.1 자동 세션 기록 검사 (Claude Code hooks)
+
+- 저장소 루트의 `.claude/settings.json`과 `.claude/hooks/session_guard.py`가 자동 기록 검사를 실행한다. SessionStart는 STATE와 최신 상세 기록/자동 체크포인트 일부를 컨텍스트에 전달한다. UserPromptSubmit은 기록 지침을 다시 알린다.
+- Stop은 이번 응답 중 `liquid-glass/`, `.github/workflows/`, `.claude/`의 지원 소스 파일 내용이 바뀌었으나 날짜별 기록 파일이 새로 작성/변경되지 않았으면 exit 2로 한 번 종료를 차단한다. 이미 커밋된 변경도 파일 내용 기준으로 감지한다. STATE만 갱신하는 것은 상세 기록을 대신하지 않는다.
+- 차단 후에도 상세 기록이 없거나 세션이 종료/중단된 뒤 다음 프롬프트가 들어오면 날짜별 고유 hook 파일에 변경 파일명과 HEAD만 자동 체크포인트로 기록한다. 이유/검증 상태는 미기록·미검증으로 남기므로 다음 작업에서 보완한다. 무한 반복 방지 목적이며 상세 기록 품질 자체를 검증하는 것은 아니다.
+- 읽기 전용 대화는 강제로 기록하지 않는다. 의미 있는 분석, 기술적 결정, 오류, 실기기 피드백은 기존 지침에 따라 직접 기록한다. 기존 승인 규칙은 그대로 적용되며 훅은 커밋, push, 인증, 권한 우회를 하지 않는다. 로컬 기록은 기존 절차로 GitHub에 반영해야 다음 클라우드 세션에서도 읽을 수 있다.
+- 훅은 지원되는 프로젝트 설정/신뢰 상태에서만 실행된다. 한 저장소 클라우드 세션에서 프로젝트 설정이 적용될 수 있으나 프로젝트 스레드/여러 저장소/관리 정책에서는 적용되지 않을 수 있다. 강제 종료, 환경 장애, 다른 작업 디렉터리/원격 API 변경, 훅 비활성화에는 완전한 보장이 없다. 오류 시 세션을 잠그지 않는다.
+- 명령은 Python 3.9+ 및 Git이 필요하다. 훅은 transcript, 사용자 프롬프트, 비밀키, 토큰, 파일 본문 diff를 기록하지 않으며 네트워크에 접근하지 않는다. 임시 상태는 저장소 밖에 세션별로 분리한다.
+
 ## 1. 세션 시작 및 지속 기록 (필수)
 
 - 세션 시작 즉시 `session-logs/STATE.md`와 날짜순 최신 세션 로그를 읽는다. 필요한 경우 이전 오류와 관련 커밋, `liquid-glass/TESTING.md`를 찾아 읽는다. 최신 GitHub main/dev HEAD, manifest, Actions 상태를 확인하여 오래된 기록과 구분한다.
