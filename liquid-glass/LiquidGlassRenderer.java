@@ -156,8 +156,9 @@ final class LiquidGlassRenderer {
     private Drawable lastNativeBackground;
     private final Rect lastNativeBounds = new Rect();
     private final RectF lastNativeCapsule = new RectF();
-    void invalidateNative() { nativeDirty = true; }
+    void invalidateNative() { nativeDirty = true; diagNativeInvalidations++; }
     void onAppBackgroundChanged() {
+        diagBackgroundEvents++;
         nativeDirty = true;
         ready = false;
         lastScan = -10000L;
@@ -188,6 +189,93 @@ final class LiquidGlassRenderer {
     private final Rect visible = new Rect();
     private final Rect targetVisible = new Rect();
     private final List<View> sources = new ArrayList<>();
+
+    // ---- V10.4 NAV_DIAG: bounded miniplayer diagnostics (no pixel reads, no extra frames). ----
+    // Logged only when the source/result signature changes, on a player state change and once
+    // after it settles. Hard-capped per process.
+    private static final String TAG = "LiquidGlassNavigation";
+    private static final int DIAG_LIMIT = 90;
+    private static final long DIAG_SETTLE_MS = 1200L;
+    private static int diagLines;
+    private static volatile String diagPlayer = "UNKNOWN";
+    private static volatile int diagPlayerGen;
+    private static volatile long diagPlayerAt;
+    static void diagPlayer(String state) {
+        if (state == null || state.equals(diagPlayer)) return;
+        diagPlayer = state;
+        diagPlayerAt = SystemClock.uptimeMillis();
+        diagPlayerGen++;
+    }
+    static String diagPlayerName() { return diagPlayer; }
+    private int diagSeenGen = -1, diagSettledGen = -1;
+    private int diagSigResult = -1, diagSigSources = -1, diagSigCoverage = -1, diagSigBackground;
+    private boolean diagSigRetry, diagSourcesChanged = true;
+    private int diagBackgroundEvents, diagNativeInvalidations, diagScans;
+    private int diagCandidates, diagSkipSurface, diagSkipHidden, diagSkipZ, diagSkipOverlap;
+    private boolean diagCoverageRejected;
+    private float diagCoverage = -1f;
+
+    private static boolean diagBudget(int lines) {
+        if (diagLines + lines > DIAG_LIMIT) return false;
+        diagLines += lines;
+        return true;
+    }
+
+    private static String diagName(Object o) {
+        return o == null ? "null" : o.getClass().getName() + "@" + Integer.toHexString(System.identityHashCode(o));
+    }
+
+    /** result: 0 raw, 1 native, 2 declined (no raw source and no native background). */
+    private void diag(int result, View target, Drawable background, Rect bounds, RectF capsule, long now) {
+        if (diagLines >= DIAG_LIMIT) return;
+        final int gen = diagPlayerGen;
+        final int covBucket = diagCoverage < 0f ? -1 : Math.min(4, (int) (diagCoverage * 4f));
+        final int bg = System.identityHashCode(background);
+        final boolean retry = now < rawRetryAfter;
+        String reason = null;
+        if (gen != diagSeenGen) reason = "player";
+        else if (gen != diagSettledGen && diagPlayerAt != 0L && now - diagPlayerAt >= DIAG_SETTLE_MS) reason = "settled";
+        else if (result != diagSigResult || sources.size() != diagSigSources || covBucket != diagSigCoverage
+                || bg != diagSigBackground || retry != diagSigRetry) reason = "change";
+        if (reason == null) return;
+        if (reason.equals("player")) diagSeenGen = gen;
+        if (reason.equals("settled")) diagSettledGen = gen;
+        diagSigResult = result; diagSigSources = sources.size(); diagSigCoverage = covBucket;
+        diagSigBackground = bg; diagSigRetry = retry;
+        final boolean details = diagSourcesChanged && result == 0;
+        final int detailLines = details ? Math.min(4, sources.size()) : 0;
+        if (!diagBudget(1 + detailLines)) return;
+        if (details) diagSourcesChanged = false;
+        target.getLocationInWindow(sourceLocation);
+        android.util.Log.i(TAG, "NAV_DIAG v10.4 n=" + diagLines + " reason=" + reason
+                + " player=" + diagPlayer + " sincePlayerMs=" + (diagPlayerAt == 0 ? -1 : now - diagPlayerAt)
+                + " result=" + (result == 0 ? "raw" : result == 1 ? "native" : "declined")
+                + " quality=" + quality + " sources=" + sources.size()
+                + " coverage=" + (diagCoverage < 0f ? "n/a" : String.format(java.util.Locale.ROOT, "%.2f", diagCoverage))
+                + " coverageRejected=" + diagCoverageRejected
+                + " candidates=" + diagCandidates + " skip[surface=" + diagSkipSurface + ",hidden=" + diagSkipHidden
+                + ",z=" + diagSkipZ + ",overlap=" + diagSkipOverlap + "] scans=" + diagScans
+                + " sinceScanMs=" + (now - lastScan) + " sinceRawMs=" + (lastRawRecord == Long.MIN_VALUE ? -1 : now - lastRawRecord)
+                + " rawRetryBlockedMs=" + Math.max(0L, rawRetryAfter - now)
+                + " bg=" + diagName(background)
+                + (background == null ? "" : " bgAlpha=" + background.getAlpha() + " bgOpacity=" + background.getOpacity()
+                        + " bgBounds=" + background.getBounds().toShortString())
+                + " bgEvents=" + diagBackgroundEvents + " nativeInvalidations=" + diagNativeInvalidations
+                + " bounds=" + bounds.toShortString() + " capsule=" + capsule.toShortString()
+                + " target=" + target.getClass().getName() + " at=" + sourceLocation[0] + "," + sourceLocation[1]
+                + " alpha=" + target.getAlpha() + " transY=" + target.getTranslationY() + " shown=" + target.isShown()
+                + " captureDL=" + capture.hasDisplayList());
+        for (int i = 0; i < detailLines; i++) {
+            View v = sources.get(i);
+            v.getGlobalVisibleRect(visible);
+            android.util.Log.i(TAG, "NAV_DIAG source i=" + i + " view=" + diagName(v)
+                    + " parent=" + diagName(sourceParents.get(i))
+                    + " bg=" + diagName(v.getBackground())
+                    + " alpha=" + v.getAlpha() + " z=" + v.getZ() + " vis=" + visible.toShortString()
+                    + " size=" + v.getWidth() + "x" + v.getHeight()
+                    + (v instanceof ViewGroup g ? " children=" + g.getChildCount() : ""));
+        }
+    }
 
     boolean draw(Canvas canvas, Drawable background, View target, Rect bounds, RectF capsule, float radius, boolean dark, boolean moving, boolean rapid) {
         ready = false;
@@ -254,7 +342,7 @@ final class LiquidGlassRenderer {
             } else {raw=false;sources.clear();sourceParents.clear();lastScan=-10000L;nativeDirty=true;}
         }
         if(!raw) {
-            if(background==null) return false;
+            if(background==null) { diag(2,target,null,bounds,capsule,now); return false; }
             boolean refreshNative=sourceWasRaw||nativeDirty||lastNativeBackground!=background
                     ||!capture.hasDisplayList()||captureW!=w||captureH!=h
                     ||!lastNativeBounds.equals(bounds)||!lastNativeCapsule.equals(capsule)
@@ -308,9 +396,10 @@ final class LiquidGlassRenderer {
         try {canvas.translate(bounds.left,bounds.top);canvas.drawRenderNode(node);}
         finally {canvas.restoreToCount(save);}
         ready=true;
+        diag(raw?0:1,target,raw?null:background,bounds,capsule,now);
         if(!reported||rawReported!=raw) {
             rawReported=raw;reported=true;
-            android.util.Log.i("LiquidGlassNavigation","v10.3 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
+            android.util.Log.i(TAG,"v10.3 renderer active; source="+(raw?"raw":"native")+"; quality="+quality);
         }
         return true;
     }
@@ -402,16 +491,26 @@ final class LiquidGlassRenderer {
     }
 
     private void collectSources(View target) {
+        final int previous = sources.isEmpty() ? 0 : System.identityHashCode(sources.get(0)) * 31 + sources.size();
         sources.clear();
         sourceParents.clear();
-        if (!target.getGlobalVisibleRect(targetVisible)) return;
+        diagScans++;
+        diagCandidates = diagSkipSurface = diagSkipHidden = diagSkipZ = diagSkipOverlap = 0;
+        diagCoverageRejected = false;
+        diagCoverage = -1f;
+        if (!target.getGlobalVisibleRect(targetVisible)) { diagSourcesChanged |= previous != 0; return; }
         // Traverse from the outermost relevant parent to the target. Only earlier siblings
         // intersecting the target's visible area are considered; never record an ancestor.
         coverage.setEmpty();
         collectEarlierSiblings(target, 0);
-        if((long)coverage.width()*coverage.height()<Math.max(1L,(long)targetVisible.width()*targetVisible.height())*0.55f) {
+        final long targetArea = Math.max(1L,(long)targetVisible.width()*targetVisible.height());
+        diagCoverage = Math.min(9.99f, (float)((long)coverage.width()*coverage.height()) / targetArea);
+        if((long)coverage.width()*coverage.height()<targetArea*0.55f) {
+            diagCoverageRejected = !sources.isEmpty();
             sources.clear();sourceParents.clear();
         }
+        final int current = sources.isEmpty() ? 0 : System.identityHashCode(sources.get(0)) * 31 + sources.size();
+        if (current != previous) diagSourcesChanged = true;
     }
 
     private void collectEarlierSiblings(View branch, int depth) {
@@ -421,11 +520,12 @@ final class LiquidGlassRenderer {
             View child = group.getChildAt(i);
             if (child == branch) break;
             if (sources.size() >= 12) break;
-            if (child instanceof SurfaceView || child instanceof TextureView
-                    || !child.isShown() || child.getAlpha() <= 0
-                    || child.getZ() > branch.getZ()
-                    || !child.getGlobalVisibleRect(visible)
-                    || !Rect.intersects(visible, targetVisible)) continue;
+            diagCandidates++;
+            if (child instanceof SurfaceView || child instanceof TextureView) { diagSkipSurface++; continue; }
+            if (!child.isShown() || child.getAlpha() <= 0) { diagSkipHidden++; continue; }
+            if (child.getZ() > branch.getZ()) { diagSkipZ++; continue; }
+            if (!child.getGlobalVisibleRect(visible)
+                    || !Rect.intersects(visible, targetVisible)) { diagSkipOverlap++; continue; }
             sources.add(child);
             sourceParents.add(group);
             if(visible.intersect(targetVisible)) coverage.union(visible);
