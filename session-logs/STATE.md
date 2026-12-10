@@ -1,17 +1,17 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-10 23:40 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-11 00:10 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
-- 내부 개발: V12.10.4 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + **임시 진단 SHORTS_DIAG2**(Shorts 이미지 게시물 원 조사용, 원인 확인 후 제거 예정).
-- Stable 3.0.105, 공식 v2.5.0, 소스 커밋 `11e625faad292e65c07b153439dfa26531d31c5c`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
-- Prerelease 3.0.106-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `47b71ed0f38db039f1147868c0ff5afd2db05b20`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
-- 확인 근거: Actions #105/#106 성공, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치, 실기기, 성능 실측은 미수행.
+- 내부 개발: V12.10.5 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + **임시 진단 SHORTS_DIAG2**(Shorts 이미지 게시물 원 조사용, 원인 확인 후 제거 예정).
+- Stable 3.0.109, 공식 v2.5.0, 소스 커밋 `9521231340061cdb11bca40170b14d07db68f60d`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
+- Prerelease 3.0.110-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `71a2d017e6f499ab204f210dc6866e86b4efbb04`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
+- 확인 근거: Actions #109/#110(workflow_dispatch) 성공. #107/#108은 빌드 중 문서 push로 stale 처리되어 미배포, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치, 실기기, 성능 실측은 미수행.
 
 ## 진행 중인 작업
 
-- **다음 작업**: Shorts 이미지 게시물 유리 원 미표시 — 원인 확정(CLAUDE.md 5장): 게시물 버튼은 overlay 밖 `ShortsPostFrameLayout#posts_content_root` 안, 더 높은 위치(루트 21%). V12.10.4 post 진단은 스와이프 중 n=0 한 번만 기록(결함). V12.10.5(같은 루트도 버튼 수 변경 시 재기록, 25% 제한 제거)를 main/dev 반영 중 → 사용자 logcat의 `SHORTS_DIAG2 post` L0..Ln 줄로 레이어 z 위치 결정 → 게시물 유리 레이어 구현 → SHORTS_DIAG2 완전 제거.
+- **다음 작업**: Shorts 이미지 게시물 유리 원 미표시 — 원인 확정(CLAUDE.md 5장): 게시물 버튼은 overlay 밖 `ShortsPostFrameLayout#posts_content_root` 안, 더 높은 위치(루트 21%). V12.10.4 post 진단은 스와이프 중 n=0 한 번만 기록(결함). V12.10.5(같은 루트도 버튼 수 변경 시 재기록, 25% 제한 제거)가 3.0.109 / 3.0.110-dev.1에 배포됨 → 사용자: 재시작 → 이미지 게시물까지 넘김 → 3초 → logcat → 사용자 logcat의 `SHORTS_DIAG2 post` L0..Ln 줄로 레이어 z 위치 결정 → 게시물 유리 레이어 구현 → SHORTS_DIAG2 완전 제거.
 - 세션 기록 훅(`.claude/settings.json`, `session_guard.py`): 이전 세션 후반부터 UserPromptSubmit 동작 확인. 새 세션에서 SessionStart/Stop 동작 확인 필요.
 - 미니플레이어 하단바 어두움 문제: V12.9.7로 해결(실기기 로그 reportedY=2340/restY=2160 + 스크린샷). 밝은 배경/스크롤/회전/다른 기기는 미검증, 보고 시 재조사.
 - V12.10 실기기: Shorts 게시물·일반 영상 화면에서 정적 유리 캡슐 정상(위 45→중간 8→아래 25). 일반 영상 Shorts 유리 원 4개 정상(V12.9.8 회귀 없음). 이미지 게시물 화면에서만 오른쪽 버튼 유리 원 미표시(원인 미확인, 별도 과제). 남은 확인: ambient on/off, logcat DIAG 부재.
