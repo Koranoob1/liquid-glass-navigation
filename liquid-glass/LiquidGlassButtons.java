@@ -86,14 +86,41 @@ public final class LiquidGlassButtons {
                 new int[]{0xB0FFFFFF,0x48FFFFFF,0x18FFFFFF,0x78FFFFFF},
                 new float[]{0f,0.25f,0.70f,1f},Shader.TileMode.CLAMP);
 
+        // Same proportions as the YTXTube reference (ShortsAction): a fixed circle with the
+        // icon centered in it, a 3dp gap, then the count/label below the circle.
+        private static final float CIRCLE_DIAMETER_DP = 38f;
+        private static final float LABEL_GAP_DP = 3f;
+        // Upper bound for how far the native label may be moved down to clear the circle.
+        private static final float MAX_LABEL_SHIFT_DP = 10f;
+
         private static final class Target {
             final WeakReference<View> cell, icon;
             WeakReference<View> label = new WeakReference<>(null);
+            // Label we have translated, and the translationY we applied (0 when untouched).
+            WeakReference<View> shifted = new WeakReference<>(null);
+            float labelOffset;
             float x, y, radius, opacity;
             Target(View cell, View icon) {
                 this.cell = new WeakReference<>(cell);
                 this.icon = new WeakReference<>(icon);
             }
+        }
+
+        // Undo only our own translation; a label whose translationY was changed by the
+        // app in the meantime is left alone.
+        private static void releaseLabel(Target t) {
+            View v = t.shifted.get();
+            if (v != null && t.labelOffset != 0f && v.getTranslationY() == t.labelOffset) v.setTranslationY(0f);
+            t.shifted = new WeakReference<>(null);
+            t.labelOffset = 0f;
+        }
+
+        // Spare height the label may move into. If the parent clips children the moved
+        // text would be cut off, so only its unused height is allowed there.
+        private float shiftRoom(View label) {
+            float cap = MAX_LABEL_SHIFT_DP * density;
+            if (!(label.getParent() instanceof ViewGroup parent)) return 0f;
+            return parent.getClipChildren() ? Math.max(0f, Math.min(cap, parent.getHeight() - label.getBottom())) : cap;
         }
 
         public ShortsLayer(ViewGroup overlay) {
@@ -117,6 +144,7 @@ public final class LiquidGlassButtons {
             for (int i=0; same && i<cells.size(); i++)
                 same = targets.get(i).cell.get()==cells.get(i) && targets.get(i).icon.get()==icons.get(i);
             if (!same) {
+                for (Target t:targets) releaseLabel(t);
                 targets.clear();
                 for (int i=0; i<cells.size() && i<8; i++)
                     targets.add(new Target(cells.get(i),icons.get(i)));
@@ -131,7 +159,10 @@ public final class LiquidGlassButtons {
                 nearestLabel=null;
                 nearestTop=Integer.MAX_VALUE;
                 findLabel(cell,icon,center);
-                if(t.label.get()!=nearestLabel) t.label=new WeakReference<>(nearestLabel);
+                if(t.label.get()!=nearestLabel) {
+                    releaseLabel(t);
+                    t.label=new WeakReference<>(nearestLabel);
+                }
                 nearestLabel=null;
             }
         }
@@ -175,24 +206,47 @@ public final class LiquidGlassButtons {
                 icon.getLocationInWindow(location);
                 float x=location[0]-layerLocation[0]+icon.getWidth()/2f;
                 float nativeY=location[1]-layerLocation[1]+icon.getHeight()/2f;
-                float labelTop=nativeY+icon.getHeight()/2f+4f*density;
-                View label=t.label.get();
-                if(label!=null&&visibleAlpha(label,cell)>0.01f) {
-                    label.getLocationInWindow(location);
-                    if(location[1]-layerLocation[1]>nativeY)
-                        labelTop=location[1]-layerLocation[1];
-                }
                 float stroke=rim.getStrokeWidth()/2f;
-                // The circle is always concentric with the native icon (x and y are
-                // both the icon center). Clearance from the count/label is obtained
-                // by shrinking the radius, never by shifting the center, so the icon
-                // stays visually centered in its circle and the rim never touches text.
-                float desired=22f*density;
-                float bottom=labelTop-3f*density-stroke; // lowest the rim's outer edge may reach
+                float gap=LABEL_GAP_DP*density;
+                // Fixed-size circle, always concentric with the native icon (the icon is
+                // centered in it, like YTXTube's Box(contentAlignment = Center)).
+                float want=CIRCLE_DIAMETER_DP*density/2f;
                 float y=nativeY;
-                float radius=Math.min(desired,Math.min(
+                float radius=Math.min(want,Math.min(
                         Math.min(x-stroke,getWidth()-x-stroke),
-                        Math.min(Math.min(y-stroke,getHeight()-y-stroke),bottom-y)));
+                        Math.min(y-stroke,getHeight()-y-stroke)));
+                // Lowest y the rim's outer edge may reach before touching the label.
+                // Without a usable label view, keep clear of the icon's lower edge instead
+                // (the count may be drawn by Litho and cannot be moved).
+                float limit=nativeY+icon.getHeight()/2f+4f*density-gap-stroke;
+                View label=t.label.get();
+                boolean labelUsable=label!=null&&label.getHeight()>0&&visibleAlpha(label,cell)>0.01f;
+                if(labelUsable) {
+                    label.getLocationInWindow(location);
+                    float nowTop=location[1]-layerLocation[1];
+                    float ty=label.getTranslationY();
+                    // We only move a label while its translation is the one we set (or 0).
+                    boolean owned=t.labelOffset==0f ? ty==0f : (t.shifted.get()==label && ty==t.labelOffset);
+                    float baseTop=owned?nowTop-ty:nowTop;
+                    if(baseTop>nativeY) {
+                        float shift=0f;
+                        if(owned) {
+                            // Like YTXTube: circle, 3dp gap, then the label. Move the label down
+                            // just enough for the full circle; bounded by the spare room.
+                            float need=nativeY+want+stroke+gap-baseTop;
+                            shift=Math.max(0f,Math.min(need,shiftRoom(label)));
+                            float applied=Math.abs(shift-ty)>0.5f?shift:ty;
+                            if(applied!=ty) label.setTranslationY(applied);
+                            t.labelOffset=applied;
+                            t.shifted=applied!=0f?new WeakReference<>(label):new WeakReference<>(null);
+                            shift=applied;
+                        }
+                        limit=baseTop+shift-gap-stroke;
+                    }
+                } else if(t.shifted.get()!=null) {
+                    releaseLabel(t);
+                }
+                radius=Math.min(radius,limit-y);
                 // Avoid neighbouring action labels/circles if their pitch is unusually small.
                 for(Target other:targets) {
                     if(other==t) continue;
@@ -228,6 +282,7 @@ public final class LiquidGlassButtons {
         }
 
         @Override protected void onDetachedFromWindow() {
+            for (Target t:targets) releaseLabel(t);
             targets.clear();
             super.onDetachedFromWindow();
         }
