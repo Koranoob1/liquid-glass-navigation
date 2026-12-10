@@ -33,7 +33,7 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
-    // SHORTS_DIAG2 (V12.10.2, temporary): why Shorts image posts get no circles.
+    // SHORTS_DIAG2 (V12.10.3, temporary): why Shorts image posts get no circles.
     // Only the overlay that is on screen is reported. At most 16 lines per process, only when
     // the result changes, at most one check per second. No pixel reads, no extra frames.
     // Remove once the cause is known.
@@ -69,6 +69,7 @@ public final class LiquidGlassButtons {
                         .append(" img=").append(img == null ? "none"
                                 : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
             }
+            if (!buttons.isEmpty()) diagZOrder(overlay, buttons.get(0), sb);
             String line = sb.toString();
             if (line.equals(diagLast)) return;
             diagLast = line;
@@ -93,6 +94,29 @@ public final class LiquidGlassButtons {
             }
         }
         return null;
+    }
+
+    // V12.10.3: is anything large drawn between the glass layer and the buttons?
+    private static void diagZOrder(ViewGroup overlay, View button, StringBuilder sb) {
+        int layer = -1, host = -1;
+        View v = button;
+        while (v != null && v.getParent() != overlay)
+            v = v.getParent() instanceof View p ? p : null;
+        for (int i = 0; i < overlay.getChildCount(); i++) {
+            View c = overlay.getChildAt(i);
+            if (c instanceof ShortsLayer) layer = i;
+            if (c == v) host = i;
+        }
+        sb.append(" z=").append(layer).append('/').append(host).append(" cov:");
+        long area = (long) overlay.getWidth() * overlay.getHeight();
+        for (int i = layer + 1; layer >= 0 && i < host; i++) {
+            View c = overlay.getChildAt(i);
+            if (c.getVisibility() != View.VISIBLE || (long) c.getWidth() * c.getHeight() * 4 < area) continue;
+            sb.append(' ').append(i).append('=').append(c.getClass().getSimpleName()).append(' ')
+                    .append(c.getWidth()).append('x').append(c.getHeight())
+                    .append(" a=").append(c.getAlpha()).append(c.getBackground() != null ? " bg" : "")
+                    .append(c instanceof ViewGroup g ? " ch=" + g.getChildCount() : "");
+        }
     }
 
     private static final int[] diagA = new int[2];
