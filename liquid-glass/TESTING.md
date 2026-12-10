@@ -92,3 +92,6 @@
 
 ## V12.6 adaptive Shorts spacing
 - Compare the same Shorts screen with V12.5; verify the circle is larger when existing cell/parent slack permits, centered on icon and separate from label. Check multi-label/unknown layout fallback, long counts, large fonts, recycled cells, native animations, hidden labels, and no overlap between adjacent cells. Verify the icon and label offsets stay bounded to 10dp, no repeated accumulation or changed touch area. If native geometry is too constrained, the circle remains smaller; device validation needed.
+
+## V12.7 overlay layer
+- On both bases test native Shorts circles on black/bright backgrounds, labels/counts outside, target 44dp when geometry permits, no clipping by individual cell edges. Verify native icon and label positions unchanged, sound art excluded, likes/undo, scroll/recycling, clear screen, hide labels, added actions, footer variants, touch and long press. Check layer drawn behind native icons, noninteractive and not detected as an action; alpha follows native visibility. No frame scheduling, extra video capture or persistent targets after detach. If an opaque overlay child hides the new layer, collect device hierarchy/logs before further geometry tuning.
