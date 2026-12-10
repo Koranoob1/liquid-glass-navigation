@@ -73,10 +73,6 @@ public final class LiquidGlassButtons {
      * The layer is noninteractive and never requests animation frames.
      */
     public static final class ShortsLayer extends View {
-        private static final String DIAG = "LiquidGlassNavigation";
-        private static int diagnosticBatches;
-        private static long lastDiagnostic;
-        private boolean diagnosticPending;
         private final float density;
         private final List<Target> targets = new ArrayList<>();
         private final int[] layerLocation = new int[2], location = new int[2];
@@ -170,7 +166,6 @@ public final class LiquidGlassButtons {
             for (int i=0; same && i<cells.size(); i++)
                 same = targets.get(i).cell.get()==cells.get(i) && targets.get(i).icon.get()==icons.get(i);
             if (!same) {
-                diagnosticPending = true;
                 for (Target t:targets) { releaseLabel(t); releaseIcon(t); }
                 targets.clear();
                 for (int i=0; i<cells.size() && i<8; i++)
@@ -187,7 +182,6 @@ public final class LiquidGlassButtons {
                 nearestTop=Integer.MAX_VALUE;
                 findLabel(cell,icon,center);
                 if(t.label.get()!=nearestLabel) {
-                    diagnosticPending = true;
                     releaseLabel(t);
                     t.label=new WeakReference<>(nearestLabel);
                 }
@@ -220,37 +214,10 @@ public final class LiquidGlassButtons {
             return a;
         }
 
-        private String diagnosticView(View v) {
-            if (v == null) return "none";
-            v.getLocationInWindow(location);
-            return v.getClass().getName()+" xy="+location[0]+","+location[1]
-                    +" wh="+v.getWidth()+"x"+v.getHeight()+" bottom="+v.getBottom()
-                    +" ty="+v.getTranslationY()+" alpha="+v.getAlpha()+" vis="+v.getVisibility()
-                    +(v instanceof ViewGroup g ? " clipChildren="+g.getClipChildren()+" clipPadding="+g.getClipToPadding() : "");
-        }
-
-        private void diagnosticTree(View v, int depth, int[] budget) {
-            if (v == null || depth > 6 || budget[0]-- <= 0) return;
-            android.util.Log.i(DIAG,"SHORTS_DIAG tree depth="+depth+" "+diagnosticView(v));
-            if (v instanceof ViewGroup g) for (int i=0;i<g.getChildCount()&&budget[0]>0;i++)
-                diagnosticTree(g.getChildAt(i),depth+1,budget);
-        }
-
         public void updateGeometry() {
             if(!(getParent() instanceof ViewGroup overlay)||getWidth()<=0||getHeight()<=0) return;
             getLocationInWindow(layerLocation);
             boolean changed=false;
-            long now=android.os.SystemClock.uptimeMillis();
-            boolean diagnose=diagnosticBatches<6 && !targets.isEmpty()
-                    && (diagnosticPending || now-lastDiagnostic>=8000L)
-                    && (diagnosticBatches==0 || now-lastDiagnostic>=2500L);
-            if (diagnose) {
-                diagnosticPending=false;
-                lastDiagnostic=now;
-                diagnosticBatches++;
-                android.util.Log.i(DIAG,"SHORTS_DIAG V12.9.3 batch="+diagnosticBatches+" density="+density+" layer="+getWidth()+"x"+getHeight()+" targets="+targets.size());
-            }
-            int diagnosticIndex=0;
             for(Target t:targets) {
                 View cell=t.cell.get(), icon=t.icon.get();
                 float a=cell==null||icon==null?0f:visibleAlpha(icon,overlay);
@@ -274,15 +241,12 @@ public final class LiquidGlassButtons {
                 float radius=Math.min(want,Math.min(
                         Math.min(x-stroke,getWidth()-x-stroke),
                         Math.min(y-stroke,getHeight()-y-stroke)));
-                float edgeRadius=radius;
                 // Lowest y the rim's outer edge may reach before touching the label.
                 // Without a usable label view, keep clear of the icon's lower edge instead
                 // (the count may be drawn by Litho and cannot be moved).
                 float limit=baseY+icon.getHeight()/2f+3.5f*density-gap-stroke;
                 View label=t.label.get();
                 boolean labelUsable=label!=null&&label.getHeight()>0&&visibleAlpha(label,cell)>0.01f;
-                float diagBaseTop=Float.NaN, diagRoom=Float.NaN, diagNeed=Float.NaN;
-                boolean diagOwned=false;
                 if(labelUsable) {
                     if(t.iconOffset!=0f) {
                         releaseIcon(t);
@@ -295,8 +259,6 @@ public final class LiquidGlassButtons {
                     // We only move a label while its translation is the one we set (or 0).
                     boolean owned=t.labelOffset==0f ? ty==0f : (t.shifted.get()==label && ty==t.labelOffset);
                     float baseTop=owned?nowTop-ty:nowTop;
-                    diagOwned=owned;
-                    diagBaseTop=baseTop;
                     if(baseTop>nativeY) {
                         float shift=0f;
                         if(owned) {
@@ -304,8 +266,6 @@ public final class LiquidGlassButtons {
                             // just enough for the full circle; bounded by the spare room.
                             float need=nativeY+want+stroke+gap-baseTop;
                             float room=shiftRoom(label);
-                            diagNeed=need;
-                            diagRoom=room;
                             shift=Math.max(0f,Math.min(need,room));
                             float applied=Math.abs(shift-ty)>0.5f?shift:ty;
                             if(applied!=ty) label.setTranslationY(applied);
@@ -343,7 +303,6 @@ public final class LiquidGlassButtons {
                 radius=Math.min(want,Math.min(Math.min(x-stroke,getWidth()-x-stroke),
                         Math.min(y-stroke,getHeight()-y-stroke)));
                 radius=Math.min(radius,limit-y);
-                float labelRadius=radius;
                 // Avoid neighbouring action labels/circles if their pitch is unusually small.
                 for(Target other:targets) {
                     if(other==t) continue;
@@ -360,27 +319,6 @@ public final class LiquidGlassButtons {
                     }
                 }
                 if(radius<10f*density) a=0f;
-                if (diagnose) {
-                    int index=diagnosticIndex++;
-                    android.util.Log.i(DIAG,"SHORTS_DIAG target="+index+" centerPx="+x+","+y
-                            +" iconDp="+icon.getWidth()/density+"x"+icon.getHeight()/density
-                            +" desiredDp="+2f*want/density+" edgeDp="+2f*edgeRadius/density
-                            +" afterLabelDp="+2f*labelRadius/density+" finalDp="+2f*radius/density
-                            +" labelUsable="+labelUsable+" owned="+diagOwned
-                            +" baseTopPx="+diagBaseTop+" limitPx="+limit
-                            +" needDp="+diagNeed/density+" roomDp="+diagRoom/density
-                            +" shiftDp="+t.labelOffset/density+" iconShiftDp="+t.iconOffset/density
-                            +" iconRoomDp="+liftRoom/density+" opacity="+a);
-                    android.util.Log.i(DIAG,"SHORTS_DIAG icon "+diagnosticView(icon));
-                    android.util.Log.i(DIAG,"SHORTS_DIAG label "+diagnosticView(label));
-                    android.util.Log.i(DIAG,"SHORTS_DIAG labelParent "+diagnosticView(label!=null&&label.getParent() instanceof View p?p:null));
-                    diagnosticTree(cell,0,new int[]{24});
-                    View ancestor=cell;
-                    for (int n=0;n<5 && ancestor!=overlay && ancestor.getParent() instanceof View p;n++) {
-                        ancestor=p;
-                        android.util.Log.i(DIAG,"SHORTS_DIAG ancestor "+diagnosticView(ancestor));
-                    }
-                }
                 if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
                     t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
                 }
