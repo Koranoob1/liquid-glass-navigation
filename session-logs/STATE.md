@@ -1,6 +1,6 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-10 23:20 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-10 23:40 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
@@ -11,7 +11,7 @@
 
 ## 진행 중인 작업
 
-- **다음 작업**: Shorts 이미지 게시물 유리 원 미표시 — **원인 확정**: 게시물 버튼은 `reel_player_overlay_container` 밖 `posts_content_root`(Litho element_container) 안에 있어 upstream 버튼 탐색 대상이 아님(로그 path, IN_OVERLAY 없음). 버튼은 ComponentHost 192×180 + ImageView 72×72로 영상과 동일. 수정 전 레이어 z 위치 결정을 위해 V12.10.4 진단(`diagPosts`, `SHORTS_DIAG2 post` 줄: 버튼 목록 + 경로 단계별 인덱스/큰 형제)이 3.0.105 / 3.0.106-dev.1에 배포됨. 사용자: 재시작 → 이미지 게시물까지 넘김 → 3초 → logcat 대기. 그 결과로 게시물 전용 유리 레이어 위치 결정 후 구현, 진단 제거.
+- **다음 작업**: Shorts 이미지 게시물 유리 원 미표시 — 원인 확정(CLAUDE.md 5장): 게시물 버튼은 overlay 밖 `ShortsPostFrameLayout#posts_content_root` 안, 더 높은 위치(루트 21%). V12.10.4 post 진단은 스와이프 중 n=0 한 번만 기록(결함). V12.10.5(같은 루트도 버튼 수 변경 시 재기록, 25% 제한 제거)를 main/dev 반영 중 → 사용자 logcat의 `SHORTS_DIAG2 post` L0..Ln 줄로 레이어 z 위치 결정 → 게시물 유리 레이어 구현 → SHORTS_DIAG2 완전 제거.
 - 세션 기록 훅(`.claude/settings.json`, `session_guard.py`): 이전 세션 후반부터 UserPromptSubmit 동작 확인. 새 세션에서 SessionStart/Stop 동작 확인 필요.
 - 미니플레이어 하단바 어두움 문제: V12.9.7로 해결(실기기 로그 reportedY=2340/restY=2160 + 스크린샷). 밝은 배경/스크롤/회전/다른 기기는 미검증, 보고 시 재조사.
 - V12.10 실기기: Shorts 게시물·일반 영상 화면에서 정적 유리 캡슐 정상(위 45→중간 8→아래 25). 일반 영상 Shorts 유리 원 4개 정상(V12.9.8 회귀 없음). 이미지 게시물 화면에서만 오른쪽 버튼 유리 원 미표시(원인 미확인, 별도 과제). 남은 확인: ambient on/off, logcat DIAG 부재.
