@@ -35,13 +35,15 @@
 - `session-logs/STATE.md`에는 최신 배포 버전과 소스 SHA, 진행 중인 작업, 검증 상태, 다음 단계, 회귀 방지 사항만 간결하게 유지한다. 상세 이력은 날짜별 로그에 남긴다.
 - 파일 접근이나 쓰기 권한이 없다면 저장했다고 주장하지 말고, 사용자가 저장할 수 있는 Markdown 내용을 제공한다. GitHub에 쓰는 권한이 있더라도 사용자 요청/승인 범위에서만 커밋·푸시한다.
 - 저장소는 공개 상태다. 비밀키, 토큰, 계정/인증 정보, 개인 식별 정보, 원본 logcat, 개인정보가 포함된 스크린샷, 비공개 세션 URL은 기록하거나 업로드하지 않는다. 로그에는 필요한 기술적 수치만 발췌한다.
+- 사용자는 세션 로그, STATE.md, CLAUDE.md를 작업에 맞춰 계속 갱신하도록 상시 승인했다. 이 문서 갱신은 main에 먼저, 같은 커밋을 dev에 cherry-pick해 `[skip ci]`로 반영한다. 기능 코드의 main/dev 반영은 매번 사용자 승인 후에만 한다.
+- 공개 저장소이므로 커밋 메시지에 비공개 세션 URL trailer를 넣지 않는다(`Co-Authored-By`만 사용).
 - 문서/세션 로그만 변경하는 커밋에는 `[skip ci]`를 사용한다. 코드 변경과 함께 커밋할 경우 이 표시를 사용하지 않는다. 워크플로를 임의로 수정하지 않는다. 병렬 세션은 충돌 시 최신 변경을 읽고 병합하며 force push하지 않는다.
 
 ## 2. 프로젝트의 목표와 변경 금지 사항
 
 - Apple Liquid Glass처럼 맑고 볼록한 유리, 실제 배경 굴절, 방향성 반사광, 과하지 않은 블러와 색 분산을 목표로 한다. 상단바 전체 유리 컨테이너는 요청 없이는 만들지 않는다. 개별 상단 버튼은 유리 스타일을 유지한다.
 - 안정성, 120Hz, CPU/GPU, 배터리/발열을 우선 고려한다. 120Hz 프레임 예산은 약 8.33ms이며 전체 앱의 예산이다. 실측하지 않은 FPS/전력 개선 수치를 주장하지 않는다.
-- 하단바 V7.4 전체 PivotBar 클리핑, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색, V11.2 메뉴의 맑은 광학 효과, V11.2.1 업데이트 확인, 일반 상단 버튼, Shorts 하트 및 V12.9.3 레이아웃을 보존한다.
+- 하단바 V7.4 전체 PivotBar 클리핑, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색, V10.5 화면 밖 stale 프레임 재그리기, V10.6 미니플레이어 중 PivotBar 휴식 위치 샘플링, V11.2 메뉴의 맑은 광학 효과, V11.2.1 업데이트 확인, 일반 상단 버튼, Shorts 하트 및 V12.9.3 레이아웃을 보존한다.
 - `Liquid Glass navigation`, `Liquid Glass menus`, `Liquid Glass buttons`의 기본 선택 true 및 독립적인 선택 해제를 유지한다.
 - 기존 `MORPHE_SIGNING_KEY`, Ed25519/MorpheSig1 서명, 공개키 pin, 기존 Manager 신뢰 관계, 공식 패치 전체, 라이선스/소스 배포를 보존한다. 새 키를 생성하거나 비밀키를 요청·노출하지 않는다.
 - APK XML 직접 수정은 가급적 피한다. V7.1 이전 synthetic drawable/resource encoding 문제가 있었다. 공식 hook과 Java/Kotlin extension 우선. MPP 컴파일 성공은 APK 패치 및 실제 앱 실행 성공과 다르다.
@@ -70,7 +72,10 @@
 - 하단바는 실제 UI 배경 샘플링을 사용한다. Raw source는 앞쪽 형제 View 탐색, 겹침/가시성/Z-order 확인을 거쳐 수집한다. 기존 최대 12개/12단계 제한과 약 55% 사각형 coverage 검사를 이해한다. coverage는 실제 픽셀 alpha를 보장하지 않는다.
 - RenderNode/DisplayList, Paint, Matrix, Rect, Shader를 재사용한다. SurfaceView/TextureView 캡처, CPU 픽셀 읽기, 상시 PixelCopy, 매 프레임 전체 탐색/셰이더 컴파일/객체 생성/requestLayout을 피한다. GlassBackdrop의 재귀 방지 및 surface 제외 경로를 유지한다.
 - 기준 Raw 캡처 간격 High/Balanced/Eco=17/34/67ms, 움직임 중 최소 34ms/빠른 움직임 50ms. 탐색 간격 85/120/180ms. Raw 실패 후 약 5초 재시도 제한. 캡처 빈도는 디스플레이 주사율 자체와 다르다.
-- Native fallback 및 `onAppBackgroundChanged()` 캐시 초기화 유지. 실제 background 변경과 단순 invalidate 구분. V10.3 missing-alpha support=0.66은 안전장치로, 무조건 높여서 미니플레이어 문제를 숨기지 않는다.
+- Native fallback 및 `onAppBackgroundChanged()` 캐시 초기화 유지. 실제 background 변경과 단순 invalidate 구분. V10.3 missing-alpha support=0.66은 안전장치로, 무조건 높여서 미니플레이어 문제를 숨기지 않는다. 캡슐이 균일한 회색/어두운 색이면 먼저 "샘플링 영역이 비어 있는지(화면 밖, 빈 bounds)"를 의심한다.
+- V10.5: 바가 화면 밖일 때 그린 프레임이나 bounds가 빈 native 배경은 기존 유효 캡처를 덮지 않는다. stale로 표시하고 PivotBar의 기존 pre-draw에서 `liquidRedrawIfStale()`로 다시 그린다(stale 구간당 최대 2회, 정상 프레임에서 초기화). 새 리스너/프레임 콜백을 추가하지 않는다.
+- V10.6: 미니플레이어 중 YouTube가 PivotBar를 `getLocationInWindow` 기준 바 높이만큼 아래(창 하단)로 보고하지만 실제로는 휴식 위치에 그린다(실측 reportedY=2340, restY=2160, window=2340). 바 자체 translation이 없고, x/크기가 같고, 바 높이 이하로만 내려간 경우에만 마지막 완전 가시 위치로 샘플링한다. 바 자체 translation으로 숨는 경우(최대화 플레이어)는 보정하지 않는다. 보고 위치와 실제 표시 위치가 다른 정확한 메커니즘은 미확인.
+- 좌표/위치 불일치가 로그에 보이면 시각 증상이 없어 보여도 원인을 확인한다(20:05 판단 실수: 아래쪽에 콘텐츠가 이어져 정상처럼 보였음).
 - 메뉴 V11.2는 과도한 frosted glass를 줄였으며, 사용자 설정 블러의 약 40%, 32dp 굴절 영역, 26dp 변위, analytic bevel, 50ms 캐시, 단일 배경 샘플링이 주요 기준이다.
 - 작은 버튼은 현재 실제 영상 굴절이 아닌 경량 LinearGradient fill/rim 방식이다. 실제 굴절이라고 과장하지 않는다. 기존 네이티브 클릭, ripple, padding, 배지 및 아이콘을 보존한다. 전체 상단바를 감싸지 않는다.
 
@@ -82,21 +87,30 @@
 - V12.9.2 실제 로그: density=3.0, overlay=1080×2045px, 아이콘=72×72px=24dp, 셀=192×180px=64×60dp, pitch=60dp, 상단 여유=8dp. 목표/edge=38dp, afterLabel/final=25.149984dp, labelUsable=false, label=none. 네 버튼 동일. Litho ComponentHost 안에 ImageView가 있으며 텍스트가 별도 일반 View가 아닌 mount content일 가능성이 높다. 텍스트 렌더링 실제 bounds는 미측정.
 - V12.9.3은 Litho의 실제 위쪽 여유를 확인하여 원과 아이콘을 함께 위로 이동한다. 목표 38dp, 이동 최대 7.5dp, 기존 padding/클리핑/translation 소유 확인, 네이티브 텍스트와 클릭 영역 유지, detach/대상 변경 시 복원. 특정 기기의 절대 좌표를 하드코딩하지 않는다. 이전 버튼의 텍스트와 겹치지 않도록 반경 제한도 유지한다.
 - V12.9.3의 사용자 스크린샷에서 중앙 정렬, 크기, 텍스트 간격이 상당 부분 개선되었다. 모든 기기/애니메이션/재활용에서 검증된 것은 아니다. 특별한 요청 없이 다시 설계하지 않는다.
-- 진단은 LiquidGlassNavigation 태그의 SHORTS_DIAG, 프로세스당 최대 6회. 필요 없어지면 선택적으로 활성화하거나 제거하되 사용자 요청 범위에 맞춘다.
+- SHORTS_DIAG(V12.9.2 도입)는 V12.9.8에서 사용자 요청으로 완전 제거했다. 위 수치는 그 로그의 기록이다. 다시 진단이 필요하면 사용자 승인 후 프로세스당 횟수 제한이 있는 진단을 새로 추가하고, 원인 확인 후 제거한다.
 
 ## 6. 미니플레이어와 현재 작업
 
-최신 작업은 V12.9.4 (Navigation V10.4) 미니플레이어 진단이다. 일반 영상에서 아래로 스와이프해 플로팅 미니플레이어로 전환할 때 하단바가 완전히 투명해지거나 과도하게 불투명해지는 문제가 있었다. V10.3은 누락 alpha 보정 및 배경 재탐색으로 증상을 완화했으나 배경 복구는 미검증이다.
+미니플레이어 하단바 문제(플로팅 미니플레이어 전환 후 하단바가 투명하거나 어둡고 불투명해짐)는 V12.9.7에서 해결됐다(실기기 1대: 로그 + 스크린샷). 이력:
 
-V12.9.4는 기존 디자인을 바꾸지 않고 NAV_DIAG를 추가했다. Player 상태 변화, 안정화 약 1200ms 후, 소스/결과 변화 시 raw/native/declined, coverage, 후보와 제외 사유, background 이벤트 등을 기록하며 프로세스당 최대 90줄로 제한한다. 다음 단계는 실제 미니플레이어 재현 로그를 받아 소스 선택/캐시/배경 복구 문제를 분석하는 것이다. 사각형 coverage만 보고 실제 alpha를 단정하지 않는다.
+| 버전 | 내용 / 결과 |
+|---|---|
+| V12.2 / Nav V10.3 | missing-alpha 0.66 보정, 배경 재탐색. 투명은 완화, 어둡고 불투명한 증상 남음. |
+| V12.9.4 / V10.4 | NAV_DIAG(최대 90줄). 첫 전환에서 바가 화면 밖(y=2340)일 때 빈 bounds native 배경을 기록, 이후 translation만으로 올라와 13초 유지 확인. dark-player/declined 가설 기각. |
+| V12.9.5 / V10.5 | 화면 밖/빈 배경 프레임 stale 처리 + pre-draw 재그리기. 실기기에서 6–25ms 내 복구 확인. |
+| V12.9.6 | NAV_DIAG 제거. 그러나 사용자 스크린샷에서 미니플레이어 중 캡슐이 여전히 균일한 회색. |
+| V12.9.7 / V10.6 | 원인: 보고 위치(y≈2338–2340)와 실제 표시 위치(2160) 불일치로 화면 밖 샘플링. 휴식 위치 샘플링으로 해결. 일회성 로그 `v10.6 displaced PivotBar ...`. |
+| V12.9.8 | SHORTS_DIAG 제거(동작 변경 없음). |
 
-사용자는 Shizuku 및 aShell You로 로그를 제공할 수 있다.
+남은 확인: 하단바 뒤 밝은 이미지, 미니플레이어 열린 채 스크롤, 회전, 다른 기기/해상도. 이상 보고 시 재조사.
+
+별개 관찰: Shorts 화면에서는 upstream 설계상 하단바가 `STYLE_DARK_PLAYER`(ShortsPlayerState.isOpen)로 렌더러를 호출하지 않아 유리 효과 없이 불투명하다. 사용자 요청 시 별도 과제.
+
+현재 진단 로그는 없다(일회성 v10.2/v10.3/v7.4/v10.6 상태 로그만). 사용자는 Shizuku 및 aShell You로 로그를 제공할 수 있다.
 ```sh
 logcat -d -v threadtime -s LiquidGlassNavigation
-logcat -d -v threadtime -s LiquidGlassNavigation | grep NAV_DIAG
-logcat -d -v threadtime -s LiquidGlassNavigation | grep SHORTS_DIAG
 ```
-공개 저장소에는 민감 정보를 제외한 기술적 발췌만 남긴다.
+진단이 다시 필요하면 횟수 제한·변화 시에만 기록·CPU 픽셀 읽기 금지 원칙으로 추가하고, 원인 확인 후 사용자 결정에 따라 제거한다. 공개 저장소에는 민감 정보를 제외한 기술적 발췌만 남긴다.
 
 ## 7. 빌드, 브랜치 및 배포 규칙
 
