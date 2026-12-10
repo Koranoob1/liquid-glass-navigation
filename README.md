@@ -87,3 +87,6 @@ Liquid Glass buttons uses the upstream Shorts icon style patch as a dependency a
 
 ## V12.4 Shorts heart fallback and sizing
 Automatic icon style has no unsuffixed Morphe heart asset. The existing verified Fluent outline/fill variants now provide the fallback for both Shorts like wrappers, while an available chosen heart style is respected. The Shorts circle adds up to 16dp rather than 8dp to icon-view size, capped at 48dp and bounded by the existing cell. Eligible nonclickable child ImageViews are scaled to 120% once when native transforms are idle and cell space allows; labels, touch areas and toolbar dimensions are unchanged. Unsupported render paths remain native; no extra resource XML or frame loop is introduced by this change.
+
+## V12.5 Shorts label clearance
+The circular surface keeps the native icon center rather than shifting down to fit a larger diameter. The radius is bounded by the cell edges and nearest label, leaving a 3dp gap plus stroke clearance where a separate label is found. Unknown label layouts use the native icon bottom as a conservative limit. Eligible icon scaling is capped by available vertical space; the original 120% remains possible where it fits. No text, click target, toolbar, navigation or menu changes, and no new frame loop. Label discovery is bounded to the recognized action cell on the existing scan or geometry changes.

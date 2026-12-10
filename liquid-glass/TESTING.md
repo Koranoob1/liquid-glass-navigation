@@ -86,3 +86,6 @@
 
 ## V12.4 heart fallback and larger icons
 - Test Automatic Shorts icon style with thumbs-up variants (24dp and 32dp); verify actual heart outline and filled states and undo. Verify Fluent fallback assets are present; test chosen styles and existing native hearts. Compare circle diameter and icon visual size with V12.3 on the same video, check clipping, labels and touch behavior, native animated transforms, recycled cells and no scaling of sound art. Check miniplayer recovery and unchanged regular video buttons. The bitmap-wrapper path may not cover all app versions; device verification is required.
+
+## V12.5 Shorts label clearance
+- Test counts and share/remix text with 24dp/32dp icons, long counts, large fonts, hidden labels, recycled cells and Morphe added actions. Ensure circle stays centered and does not overlap count or label; verify at least 3dp clearance for detected labels, conservative icon-bound fallback otherwise, scaling up to 120% only when space allows, no text resizing or click-area changes. Check native animations and scrolling. Toolbar, heart mapping, nav and menu unchanged. Device validation required.

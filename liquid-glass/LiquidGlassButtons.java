@@ -13,13 +13,15 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import android.widget.ImageView;
 
 import app.morphe.extension.shared.Utils;
 
 /**
- * V12.4 larger circular button surfaces. Native click targets and icon/label content are unchanged.
+ * V12.5 label-safe circular button surfaces. Native click targets and icon/label content are unchanged.
  * No screen capture, video sampling, RenderEffect or animation callback is used here.
  */
 public final class LiquidGlassButtons {
@@ -55,16 +57,9 @@ public final class LiquidGlassButtons {
     public static void styleShorts(View view, View icon) {
         if (!isPatchIncluded() || view == null || !(icon instanceof ImageView)) return;
         install(view, icon, true);
-        // Enlarge only the separate icon view, not the count/label or native click target.
-        // Do not override an active native transform or enlarge the sound/album cell.
-        if (view == icon || icon.isClickable() || icon.isLongClickable()
-                || icon.getScaleX() != 1f || icon.getScaleY() != 1f) return;
-        float density = view.getResources().getDisplayMetrics().density;
-        int iw = icon.getWidth(), ih = icon.getHeight();
-        if (iw < 20f*density || ih < 20f*density || iw > 40f*density || ih > 40f*density) return;
-        if (view.getWidth() < iw * 1.20f || view.getHeight() < ih * 1.20f) return;
-        icon.setScaleX(1.20f);
-        icon.setScaleY(1.20f);
+        if (view.getBackground() instanceof ButtonBackground background) {
+            background.surface.refreshShortsLayout();
+        }
     }
 
     private static boolean safeBackground(Drawable original) {
@@ -133,6 +128,10 @@ public final class LiquidGlassButtons {
         private WeakReference<View> anchor;
         private float radius;
         private int alpha = 255;
+        private final int[] labelBudget = new int[1];
+        private float labelTop = Float.NaN, cachedIconTop = Float.NaN;
+        private int cachedHostW = -1, cachedHostH = -1, cachedIconH = -1;
+        private float ownedScale = 1f;
 
         GlassSurface(float density, boolean shorts, boolean dark, View owner, View icon) {
             this.density = density;
@@ -145,8 +144,83 @@ public final class LiquidGlassButtons {
 
         void setAnchor(View icon) {
             if (anchor.get() == icon) return;
+            View old = anchor.get();
+            if (old != null && ownedScale != 1f && old.getScaleX() == ownedScale && old.getScaleY() == ownedScale) {
+                old.setScaleX(1f);
+                old.setScaleY(1f);
+            }
+            ownedScale = 1f;
             anchor = new WeakReference<>(icon);
+            cachedHostW = -1;
             invalidateSelf();
+        }
+
+        private static float topInHost(View child, View host) {
+            float top = 0f;
+            View current = child;
+            while (current != host && current.getParent() instanceof View parent) {
+                top += current.getTop()+current.getTranslationY()-parent.getScrollY();
+                current = parent;
+            }
+            return current == host ? top : Float.NaN;
+        }
+
+        // Search only the recognized action cell, not the window or video hierarchy.
+        // TextView labels and custom leaf label views below the icon are obstacles.
+        private void findLabelTop(View child, View host, View icon, float iconCenter) {
+            if (labelBudget[0]-- <= 0 || child == icon || child.getVisibility() != View.VISIBLE) return;
+            if (child != host && (child instanceof TextView
+                    || (!(child instanceof ViewGroup) && !(child instanceof ImageView)))) {
+                float top = topInHost(child, host);
+                if (child.getHeight() > 0 && child.getWidth() > 0 && top >= iconCenter)
+                    labelTop = Float.isNaN(labelTop) ? top : Math.min(labelTop, top);
+                return;
+            }
+            if (child instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount() && labelBudget[0] > 0; i++)
+                    findLabelTop(group.getChildAt(i), host, icon, iconCenter);
+            }
+        }
+
+        private void measureLabels(View host, View icon, float top) {
+            cachedHostW = host.getWidth();
+            cachedHostH = host.getHeight();
+            cachedIconH = icon.getHeight();
+            cachedIconTop = top;
+            labelTop = Float.NaN;
+            labelBudget[0] = 48;
+            findLabelTop(host, host, icon, top+icon.getHeight()/2f);
+        }
+
+        private float safeBottom(View host, View icon, float top) {
+            // If a Litho label is not a separate view, reserve the native icon's
+            // lower edge. A circle must never be pushed down into the count.
+            return Float.isNaN(labelTop) ? top+icon.getHeight()
+                    : Math.min(host.getHeight(), labelTop-3f*density);
+        }
+
+        void refreshShortsLayout() {
+            if (!shorts) return;
+            View host = owner.get(), icon = anchor.get();
+            if (host == null || icon == null || host == icon || icon.getHeight() <= 0) return;
+            float top = topInHost(icon,host);
+            if (Float.isNaN(top)) return;
+            float oldLabel = labelTop;
+            measureLabels(host,icon,top);
+            if (Float.compare(oldLabel,labelTop) != 0) invalidateSelf();
+            if (icon.isClickable() || icon.isLongClickable()
+                    || icon.getScaleX() != ownedScale || icon.getScaleY() != ownedScale) return;
+            float iw = icon.getWidth(), ih = icon.getHeight();
+            if (iw < 20f*density || ih < 20f*density || iw > 40f*density || ih > 40f*density) return;
+            float cy = top+ih/2f;
+            float available = Math.min(cy, safeBottom(host,icon,top)-cy);
+            float scale = Math.max(1f,Math.min(1.20f,
+                    Math.min(2f*available/ih,host.getWidth()/iw)));
+            if (Math.abs(scale-ownedScale) > 0.01f) {
+                ownedScale = scale;
+                icon.setScaleX(scale);
+                icon.setScaleY(scale);
+            }
         }
 
         @Override protected void onBoundsChange(Rect b) {
@@ -178,8 +252,23 @@ public final class LiquidGlassButtons {
             if (shorts) diameter = Math.min(diameter,Math.min(icon.getWidth(),icon.getHeight())+16f*density);
             if (diameter <= 0f) { shape.setEmpty(); return; }
             float r = diameter/2f;
-            cx = Math.max(b.left+r,Math.min(b.right-r,b.left+cx));
-            cy = Math.max(b.top+r,Math.min(b.bottom-r,b.top+cy));
+            if (shorts) {
+                float top = cy-icon.getHeight()/2f;
+                if (cachedHostW != host.getWidth() || cachedHostH != host.getHeight()
+                        || cachedIconH != icon.getHeight() || cachedIconTop != top) {
+                    measureLabels(host,icon,top);
+                }
+                // Keep the native center; shrink the rim instead of clamping the
+                // center downward. Include half the stroke in the clearance.
+                float clearance = Math.max(0.8f,0.85f*density)/2f;
+                r = Math.min(r,Math.min(Math.min(cx,w-cx),Math.min(cy,safeBottom(host,icon,top)-cy))-clearance);
+                if (r <= 0f) { shape.setEmpty(); return; }
+                cx += b.left;
+                cy += b.top;
+            } else {
+                cx = Math.max(b.left+r,Math.min(b.right-r,b.left+cx));
+                cy = Math.max(b.top+r,Math.min(b.bottom-r,b.top+cy));
+            }
             float left=cx-r, top=cy-r, right=cx+r, bottom=cy+r;
             if (shape.left==left && shape.top==top && shape.right==right && shape.bottom==bottom) return;
             shape.set(left,top,right,bottom);
