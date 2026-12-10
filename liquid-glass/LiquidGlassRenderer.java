@@ -201,6 +201,47 @@ final class LiquidGlassRenderer {
     private float lastRadius = -1;
 
     private final int[] targetLocation = new int[2];
+    // V10.6: while the floating miniplayer is shown, YouTube reports the PivotBar laid out
+    // about one bar height below the window (window y ~= bottom), with no translation of
+    // its own, yet the bar is still drawn at its resting position. Sampling at the reported
+    // position reads below the screen (transparent => safety tint => dark bar). When the bar
+    // is not moved by itself and is displaced down by at most its own height, sample at the
+    // last fully visible resting position instead. Real hides (own translationY) are untouched.
+    private int restX, restY = Integer.MIN_VALUE, restW, restH;
+    private boolean displaced, displacedLogged;
+    private void resolveTargetLocation(View target) {
+        target.getLocationInWindow(targetLocation);
+        final int w = target.getWidth(), h = target.getHeight();
+        final int windowH = target.getRootView().getHeight();
+        final boolean ownMove = Math.abs(target.getTranslationY()) > 0.5f
+                || Math.abs(target.getTranslationX()) > 0.5f;
+        displaced = false;
+        if (ownMove || h <= 0 || windowH <= 0) return;
+        if (targetLocation[1] >= 0 && targetLocation[1] + h <= windowH) {
+            restX = targetLocation[0]; restY = targetLocation[1]; restW = w; restH = h;
+            return;
+        }
+        final int drop = targetLocation[1] - restY;
+        if (restY != Integer.MIN_VALUE && restW == w && restH == h && restX == targetLocation[0]
+                && targetLocation[1] + h > windowH && drop > 0 && drop <= h + 2) {
+            displaced = true;
+            targetLocation[1] = restY;
+            if (!displacedLogged) {
+                displacedLogged = true;
+                android.util.Log.i("LiquidGlassNavigation", "v10.6 displaced PivotBar sampled at resting position; reportedY="
+                        + (restY + drop) + " restY=" + restY + " window=" + windowH);
+            }
+        }
+    }
+    /** Visible rect of the bar in window coordinates, honouring a displaced resting position. */
+    private boolean targetRect(View target) {
+        if (displaced) {
+            targetVisible.set(targetLocation[0], targetLocation[1],
+                    targetLocation[0] + target.getWidth(), targetLocation[1] + target.getHeight());
+            return true;
+        }
+        return target.getGlobalVisibleRect(targetVisible);
+    }
     private final int[] sourceLocation = new int[2];
     private final Rect visible = new Rect();
     private final Rect targetVisible = new Rect();
@@ -219,7 +260,7 @@ final class LiquidGlassRenderer {
         // Avoid coinciding expensive raw hierarchy recordings with spring frames.
         // Geometry changes still force immediate recording; normal cadence resumes at rest.
         final long interval=moving?Math.max(rapid?50L:34L,normalInterval):normalInterval;
-        if(preferRaw) target.getLocationInWindow(targetLocation);
+        if(preferRaw) resolveTargetLocation(target);
         final boolean geometryChanged=lastRawX!=targetLocation[0]||lastRawY!=targetLocation[1]
                 || !rawBounds.equals(capsule)||captureW!=w||captureH!=h;
         boolean raw=false;
@@ -415,7 +456,7 @@ final class LiquidGlassRenderer {
     }
 
     private boolean cachedSourcesValid(View target) {
-        if(!target.getGlobalVisibleRect(targetVisible)) return false;
+        if(!targetRect(target)) return false;
         coverage.setEmpty();
         for(int i=0;i<sources.size();i++){
             View source=sources.get(i);
@@ -431,7 +472,7 @@ final class LiquidGlassRenderer {
     private void collectSources(View target) {
         sources.clear();
         sourceParents.clear();
-        if (!target.getGlobalVisibleRect(targetVisible)) {
+        if (!targetRect(target)) {
             staleOffscreen = true;
             frameStale = true;
             return;
