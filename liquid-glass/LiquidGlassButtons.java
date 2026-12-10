@@ -33,6 +33,82 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
+    // SHORTS_DIAG2 (V12.10.1, temporary): why Shorts image posts get no circles.
+    // At most 10 lines per process, only when the found buttons change, at most one
+    // check per second. No pixel reads, no extra frames. Remove once the cause is known.
+    private static int diagLines;
+    private static long diagLastCheck = -10000L;
+    private static String diagLast;
+    private static int diagBudget;
+
+    public static void diagShortsButtons(ViewGroup overlay, List<View> buttons) {
+        if (!isPatchIncluded() || diagLines >= 10 || overlay == null) return;
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - diagLastCheck < 1000L) return;
+            diagLastCheck = now;
+            float d = overlay.getResources().getDisplayMetrics().density;
+            StringBuilder sb = new StringBuilder();
+            sb.append("overlay=").append(overlay.getWidth()).append('x').append(overlay.getHeight())
+                    .append(" d=").append(d).append(" n=").append(buttons.size());
+            for (View b : buttons) {
+                View img = diagImage(b, 0);
+                sb.append(" | ").append(b.getClass().getSimpleName()).append(' ')
+                        .append(b.getWidth()).append('x').append(b.getHeight())
+                        .append(" ch=").append(b instanceof ViewGroup g ? g.getChildCount() : -1)
+                        .append(" img=").append(img == null ? "none"
+                                : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
+            }
+            if (buttons.isEmpty()) {
+                // Candidates where the action buttons usually are: right half, lower 3/4.
+                diagBudget = 14;
+                sb.append(" cand:");
+                diagCandidates(overlay, overlay, 0, sb);
+            }
+            String line = sb.toString();
+            if (line.equals(diagLast)) return;
+            diagLast = line;
+            diagLines++;
+            android.util.Log.d("LiquidGlassNavigation", "SHORTS_DIAG2 " + line);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static View diagImage(View v, int depth) {
+        if (v instanceof ImageView) return v;
+        if (depth < 8 && v instanceof ViewGroup g) {
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = diagImage(g.getChildAt(i), depth + 1);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    private static final int[] diagA = new int[2], diagB = new int[2];
+    private static void diagCandidates(ViewGroup overlay, View v, int depth, StringBuilder sb) {
+        if (diagBudget <= 0 || depth > 14 || v.getVisibility() != View.VISIBLE) return;
+        if (v != overlay && v.getWidth() > 0 && v.getHeight() > 0
+                && (v.isClickable() || v.getContentDescription() != null || v instanceof ImageView)) {
+            overlay.getLocationInWindow(diagA);
+            v.getLocationInWindow(diagB);
+            int x = diagB[0] - diagA[0], y = diagB[1] - diagA[1];
+            if (x >= overlay.getWidth() / 2 && y >= overlay.getHeight() / 4) {
+                diagBudget--;
+                sb.append(" [").append(v.getClass().getSimpleName()).append(' ')
+                        .append(x).append(',').append(y).append(' ')
+                        .append(v.getWidth()).append('x').append(v.getHeight())
+                        .append(v.isClickable() ? " clk" : "")
+                        .append(v.getContentDescription() != null ? " desc" : "")
+                        .append(" dep=").append(depth).append(']');
+            }
+        }
+        if (v instanceof ViewGroup g) {
+            for (int i = 0; i < g.getChildCount() && diagBudget > 0; i++) diagCandidates(overlay, g.getChildAt(i), depth + 1, sb);
+        }
+    }
+    private static int diagHideLines;
+
     public static void onToolbarButton(String enumName, View parent, ImageView icon) {
         if (!isPatchIncluded() || parent == null || icon == null) return;
         // Exclude avatars, navigation/back arrows, logos and unknown action types.
@@ -100,6 +176,7 @@ public final class LiquidGlassButtons {
             WeakReference<View> shifted = new WeakReference<>(null);
             float labelOffset, iconOffset;
             float x, y, radius, opacity;
+            boolean diagHidden;
             Target(View cell, View icon) {
                 this.cell = new WeakReference<>(cell);
                 this.icon = new WeakReference<>(icon);
@@ -318,7 +395,16 @@ public final class LiquidGlassButtons {
                         radius=Math.min(radius,Math.max(0f,y-otherBase-reserve));
                     }
                 }
-                if(radius<10f*density) a=0f;
+                if(radius<10f*density) {
+                    if(!t.diagHidden && diagHideLines<6) {
+                        t.diagHidden=true; diagHideLines++;
+                        android.util.Log.d("LiquidGlassNavigation","SHORTS_DIAG2 hidden radius="+(radius/density)
+                                +"dp limitGap="+((limit-y)/density)+"dp label="+(labelUsable?"view":"none")
+                                +" icon="+icon.getWidth()+"x"+icon.getHeight()+" cell="+cell.getClass().getSimpleName()
+                                +" "+cell.getWidth()+"x"+cell.getHeight());
+                    }
+                    a=0f;
+                }
                 if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
                     t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
                 }
