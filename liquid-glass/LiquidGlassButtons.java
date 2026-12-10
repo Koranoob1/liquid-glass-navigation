@@ -69,7 +69,14 @@ public final class LiquidGlassButtons {
                         .append(" img=").append(img == null ? "none"
                                 : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
             }
-            if (!buttons.isEmpty()) diagZOrder(overlay, buttons.get(0), sb);
+            if (!buttons.isEmpty()) {
+                // Stale buttons kept from a previous Short are detached or not shown.
+                int shown = 0;
+                for (View b : buttons) if (b.isAttachedToWindow() && b.isShown()) shown++;
+                sb.append(" shown=").append(shown).append(" id=")
+                        .append(Integer.toHexString(System.identityHashCode(buttons.get(0))));
+                diagZOrder(overlay, buttons.get(0), sb);
+            }
             String line = sb.toString();
             if (line.equals(diagLast)) return;
             diagLast = line;
