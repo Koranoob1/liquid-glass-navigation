@@ -33,43 +33,53 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
-    // SHORTS_DIAG2 (V12.10.1, temporary): why Shorts image posts get no circles.
-    // At most 10 lines per process, only when the found buttons change, at most one
-    // check per second. No pixel reads, no extra frames. Remove once the cause is known.
+    // SHORTS_DIAG2 (V12.10.2, temporary): why Shorts image posts get no circles.
+    // Only the overlay that is on screen is reported. At most 16 lines per process, only when
+    // the result changes, at most one check per second. No pixel reads, no extra frames.
+    // Remove once the cause is known.
     private static int diagLines;
     private static long diagLastCheck = -10000L;
     private static String diagLast;
     private static int diagBudget;
+    private static final Rect diagRect = new Rect();
+
+    private static void diagLog(String line) {
+        if (diagLines >= 16) return;
+        diagLines++;
+        android.util.Log.d("LiquidGlassNavigation", "SHORTS_DIAG2 " + line);
+    }
 
     public static void diagShortsButtons(ViewGroup overlay, List<View> buttons) {
-        if (!isPatchIncluded() || diagLines >= 10 || overlay == null) return;
+        if (!isPatchIncluded() || diagLines >= 16 || overlay == null) return;
         try {
+            if (!overlay.isShown() || !overlay.getGlobalVisibleRect(diagRect)
+                    || diagRect.height() < overlay.getHeight() / 2) return; // Neighbouring Short.
             long now = android.os.SystemClock.uptimeMillis();
             if (now - diagLastCheck < 1000L) return;
             diagLastCheck = now;
             float d = overlay.getResources().getDisplayMetrics().density;
             StringBuilder sb = new StringBuilder();
-            sb.append("overlay=").append(overlay.getWidth()).append('x').append(overlay.getHeight())
+            sb.append("v2 overlay=").append(overlay.getWidth()).append('x').append(overlay.getHeight())
+                    .append(" top=").append(diagRect.top).append(" ch=").append(overlay.getChildCount())
                     .append(" d=").append(d).append(" n=").append(buttons.size());
             for (View b : buttons) {
                 View img = diagImage(b, 0);
                 sb.append(" | ").append(b.getClass().getSimpleName()).append(' ')
                         .append(b.getWidth()).append('x').append(b.getHeight())
-                        .append(" ch=").append(b instanceof ViewGroup g ? g.getChildCount() : -1)
                         .append(" img=").append(img == null ? "none"
                                 : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
-            }
-            if (buttons.isEmpty()) {
-                // Candidates where the action buttons usually are: right half, lower 3/4.
-                diagBudget = 14;
-                sb.append(" cand:");
-                diagCandidates(overlay, overlay, 0, sb);
             }
             String line = sb.toString();
             if (line.equals(diagLast)) return;
             diagLast = line;
-            diagLines++;
-            android.util.Log.d("LiquidGlassNavigation", "SHORTS_DIAG2 " + line);
+            diagLog(line);
+            if (buttons.isEmpty()) {
+                // Where are the action buttons of this screen? Search the whole window,
+                // right half of the screen, with the size range of an action button.
+                View root = overlay.getRootView();
+                diagBudget = 6;
+                diagWindow(root, root, overlay, d, 0);
+            }
         } catch (RuntimeException ignored) {
         }
     }
@@ -85,26 +95,42 @@ public final class LiquidGlassButtons {
         return null;
     }
 
-    private static final int[] diagA = new int[2], diagB = new int[2];
-    private static void diagCandidates(ViewGroup overlay, View v, int depth, StringBuilder sb) {
-        if (diagBudget <= 0 || depth > 14 || v.getVisibility() != View.VISIBLE) return;
-        if (v != overlay && v.getWidth() > 0 && v.getHeight() > 0
-                && (v.isClickable() || v.getContentDescription() != null || v instanceof ImageView)) {
-            overlay.getLocationInWindow(diagA);
-            v.getLocationInWindow(diagB);
-            int x = diagB[0] - diagA[0], y = diagB[1] - diagA[1];
-            if (x >= overlay.getWidth() / 2 && y >= overlay.getHeight() / 4) {
+    private static final int[] diagA = new int[2];
+    private static void diagWindow(View root, View v, ViewGroup overlay, float d, int depth) {
+        if (diagBudget <= 0 || diagLines >= 16 || depth > 40 || !v.isShown()) return;
+        if (v.getWidth() > 0 && v.getHeight() > 0
+                && (v.isClickable() || v.getContentDescription() != null)
+                && v.getWidth() <= 110 * d && v.getHeight() >= 28 * d && v.getHeight() <= 140 * d) {
+            v.getLocationInWindow(diagA);
+            int rw = root.getWidth(), rh = root.getHeight();
+            if (diagA[0] >= rw / 2 && diagA[1] >= rh / 4 && diagA[1] + v.getHeight() <= rh) {
                 diagBudget--;
-                sb.append(" [").append(v.getClass().getSimpleName()).append(' ')
-                        .append(x).append(',').append(y).append(' ')
-                        .append(v.getWidth()).append('x').append(v.getHeight())
-                        .append(v.isClickable() ? " clk" : "")
-                        .append(v.getContentDescription() != null ? " desc" : "")
-                        .append(" dep=").append(depth).append(']');
+                StringBuilder sb = new StringBuilder("v2 cand ");
+                sb.append(v.getClass().getSimpleName()).append(' ').append(diagA[0]).append(',').append(diagA[1])
+                        .append(' ').append(v.getWidth()).append('x').append(v.getHeight())
+                        .append(v.isClickable() ? " clk" : "").append(v.getContentDescription() != null ? " desc" : "");
+                View img = diagImage(v, 0);
+                sb.append(" img=").append(img == null ? "none" : img.getClass().getSimpleName() + " " + img.getWidth() + "x" + img.getHeight());
+                // Ancestors with an id, nearest first; "IN_OVERLAY" if inside this overlay.
+                sb.append(" path:");
+                int named = 0;
+                for (android.view.ViewParent p = v.getParent(); p instanceof View pv && named < 6; p = pv.getParent()) {
+                    if (pv == overlay) { sb.append(" IN_OVERLAY"); break; }
+                    int id = pv.getId();
+                    if (id != View.NO_ID) {
+                        String name;
+                        try { name = pv.getResources().getResourceEntryName(id); }
+                        catch (RuntimeException e) { name = Integer.toHexString(id); }
+                        sb.append(' ').append(name);
+                        named++;
+                    }
+                }
+                diagLog(sb.toString());
+                return; // One line per button, not for its children.
             }
         }
         if (v instanceof ViewGroup g) {
-            for (int i = 0; i < g.getChildCount() && diagBudget > 0; i++) diagCandidates(overlay, g.getChildAt(i), depth + 1, sb);
+            for (int i = 0; i < g.getChildCount() && diagBudget > 0; i++) diagWindow(root, g.getChildAt(i), overlay, d, depth + 1);
         }
     }
     private static int diagHideLines;
