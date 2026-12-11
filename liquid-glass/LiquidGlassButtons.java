@@ -370,6 +370,11 @@ public final class LiquidGlassButtons {
         private final CircleMask circleMask = new CircleMask();
         private Drawable originalMask;
         private boolean maskSwapped;
+        // V12.12.4: the real device ripple has no layers (unbounded), so the mask is not what
+        // cut it: the circle reaches 6dp above the cell and the parent host clips its children
+        // to their bounds. While fitted, Litho hosts that would cut the circle stop clipping
+        // children; shared hosts are counted and restored when the last fit is released.
+        private final ArrayList<WeakReference<ViewGroup>> unclipped = new ArrayList<>();
 
         void fit(View cell, float centerXInWindow, float centerYInWindow, float circle) {
             if (cell == null || circle <= 0f) { release(); return; }
@@ -407,8 +412,50 @@ public final class LiquidGlassButtons {
             d.setRadius(r);
             d.setHotspotBounds(l, t, l + 2 * r, t + 2 * r);
             circleMask.set(l, t, r);
+            unclipFor(owner, l, t, r);
             if (first) swapMask(d);
             else if (maskSwapped) d.invalidateSelf();
+        }
+
+        private void unclipFor(View owner, int l, int t, int r) {
+            int left = l, top = t, right = l + 2 * r, bottom = t + 2 * r;
+            View child = owner;
+            for (int level = 0; level < 3; level++) {
+                if (left >= 0 && top >= 0 && right <= child.getWidth() && bottom <= child.getHeight()) return;
+                if (!(child.getParent() instanceof ViewGroup parent)
+                        || !parent.getClass().getName().equals("com.facebook.litho.ComponentHost")) return;
+                if (parent.getClipChildren()) {
+                    parent.setClipChildren(false);
+                    Integer count = UNCLIPPED.get(parent);
+                    UNCLIPPED.put(parent, count == null ? 1 : count + 1);
+                    unclipped.add(new WeakReference<>(parent));
+                } else {
+                    boolean ours = false;
+                    for (WeakReference<ViewGroup> ref : unclipped) if (ref.get() == parent) { ours = true; break; }
+                    Integer count = UNCLIPPED.get(parent);
+                    if (!ours && count != null) {
+                        // Another fit unclipped this shared host: hold it too.
+                        UNCLIPPED.put(parent, count + 1);
+                        unclipped.add(new WeakReference<>(parent));
+                    }
+                }
+                left += child.getLeft(); right += child.getLeft();
+                top += child.getTop(); bottom += child.getTop();
+                child = parent;
+            }
+        }
+
+        private void restoreClips() {
+            for (WeakReference<ViewGroup> ref : unclipped) {
+                ViewGroup parent = ref.get();
+                if (parent == null) continue;
+                Integer count = UNCLIPPED.get(parent);
+                if (count == null) continue;
+                if (count > 1) { UNCLIPPED.put(parent, count - 1); continue; }
+                UNCLIPPED.remove(parent);
+                if (!parent.getClipChildren()) parent.setClipChildren(true);
+            }
+            unclipped.clear();
         }
 
         private void swapMask(RippleDrawable d) {
@@ -423,7 +470,7 @@ public final class LiquidGlassButtons {
             }
             if (before != null) {
                 Rect b = d.getBounds();
-                diagRipple("fit layers=" + before + " bounds=" + b.toShortString() + " circle=" + left + "," + top + " r=" + radius + " swap=" + maskSwapped);
+                diagRipple("fit layers=" + before + " bounds=" + b.toShortString() + " circle=" + left + "," + top + " r=" + radius + " swap=" + maskSwapped + " unclip=" + unclipped.size());
             }
         }
 
@@ -445,12 +492,15 @@ public final class LiquidGlassButtons {
                 Rect bounds = d.getBounds();
                 d.setHotspotBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
             }
+            restoreClips();
             radius = -1;
             maskSwapped = false;
             originalMask = null;
             ripple = new WeakReference<>(null);
         }
     }
+
+    private static final java.util.WeakHashMap<ViewGroup, Integer> UNCLIPPED = new java.util.WeakHashMap<>();
 
     // Opaque circle at a fixed place in the ripple's coordinates, used as the ripple mask.
     // Translucent opacity keeps RippleDrawable using it as a mask instead of treating it as
