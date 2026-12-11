@@ -672,37 +672,53 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // VIDEO_DIAG (V12.13, temporary): which View shows the Shorts video (SurfaceView or
-    // TextureView) and where, to decide how the circles could refract it. Once per process,
-    // one bounded walk (400 Views) from four levels above the circle layer.
+    // VIDEO_DIAG (V12.13.1, temporary): which View shows the Shorts video (SurfaceView or
+    // TextureView) and where, to decide how the circles could refract it. V12.13 searched only
+    // four levels above the circle layer and found nothing, so this walks the whole window
+    // once per process, 2s after the first Shorts targets (the player is attached by then),
+    // bounded to 4000 Views and 6 entries.
     private static boolean videoDiagDone;
-    private static int videoDiagBudget;
+    private static long videoDiagFirst;
+    private static int videoDiagBudget, videoDiagFound;
 
     private static void videoDiag(View layer) {
         if (videoDiagDone) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (videoDiagFirst == 0L) { videoDiagFirst = now; return; }
+        if (now - videoDiagFirst < 2000L) return;
         videoDiagDone = true;
         try {
-            View root = layer;
-            for (int i = 0; i < 4 && root.getParent() instanceof View parent; i++) root = parent;
+            View root = layer.getRootView();
             StringBuilder sb = new StringBuilder();
-            videoDiagBudget = 400;
+            videoDiagBudget = 4000;
+            videoDiagFound = 0;
             videoDiagWalk(root, sb, 0);
-            android.util.Log.d("LiquidGlassNavigation", "VIDEO_DIAG root=" + root.getClass().getSimpleName()
-                    + " " + root.getWidth() + "x" + root.getHeight() + " video=[" + sb + "]");
+            int[] at = new int[2];
+            layer.getLocationInWindow(at);
+            android.util.Log.d("LiquidGlassNavigation", "VIDEO_DIAG layer@" + at[1] + " " + layer.getWidth() + "x" + layer.getHeight()
+                    + " scanned=" + (4000 - Math.max(0, videoDiagBudget)) + " video=[" + sb + "]");
         } catch (RuntimeException ignored) {
         }
     }
 
     private static void videoDiagWalk(View v, StringBuilder sb, int depth) {
-        if (videoDiagBudget-- <= 0 || depth > 24) return;
+        if (videoDiagBudget-- <= 0 || depth > 48 || videoDiagFound >= 6) return;
         if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) {
+            videoDiagFound++;
             int[] at = new int[2];
             v.getLocationInWindow(at);
-            if (sb.length() > 0) sb.append(',');
+            if (sb.length() > 0) sb.append(" | ");
             sb.append(v instanceof android.view.TextureView ? "Texture:" : "Surface:")
-                    .append(v.getClass().getSimpleName()).append(' ').append(v.getWidth()).append('x').append(v.getHeight())
+                    .append(v.getClass().getName()).append(' ').append(v.getWidth()).append('x').append(v.getHeight())
                     .append('@').append(at[0]).append(',').append(at[1]).append(" d").append(depth)
-                    .append(v.isShown() ? "" : " hidden");
+                    .append(v.isShown() ? " shown" : " hidden");
+            if (v instanceof android.view.SurfaceView sv) sb.append(sv.getHolder().getSurface().isValid() ? " valid" : " nosurface");
+            View p = v;
+            sb.append(" up=");
+            for (int i = 0; i < 3 && p.getParent() instanceof View parent; i++) {
+                p = parent;
+                sb.append(i == 0 ? "" : ">").append(p.getClass().getSimpleName());
+            }
         }
         if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) videoDiagWalk(g.getChildAt(i), sb, depth + 1);
     }
