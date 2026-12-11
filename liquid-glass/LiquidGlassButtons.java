@@ -76,6 +76,10 @@ public final class LiquidGlassButtons {
         private final float density;
         private final List<Target> targets = new ArrayList<>();
         private final int[] layerLocation = new int[2], location = new int[2];
+        private final RectF region = new RectF();
+        // V12.14: real video refraction (API 33+). Null on older Android: gradient circles.
+        private final ShortsVideoGlass videoGlass =
+                android.os.Build.VERSION.SDK_INT >= 33 ? new ShortsVideoGlass() : null;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix gradientMatrix = new Matrix();
@@ -162,7 +166,6 @@ public final class LiquidGlassButtons {
         }
 
         public void setTargets(List<View> cells, List<View> icons) {
-            if (!cells.isEmpty()) videoDiag(this);
             // Preserve the same target objects on ordinary 250ms scans.
             boolean same = cells.size() == targets.size();
             for (int i=0; same && i<cells.size(); i++)
@@ -328,10 +331,23 @@ public final class LiquidGlassButtons {
                 }
             }
             if(changed) invalidate();
+            if(videoGlass!=null) videoGlass.update(this,targetsRegion());
+        }
+
+        // Union of the visible circles in layer coordinates (empty when none is shown).
+        private RectF targetsRegion() {
+            region.setEmpty();
+            for(Target t:targets) {
+                if(t.opacity<=0f||t.radius<=0f) continue;
+                region.union(t.x-t.radius,t.y-t.radius,t.x+t.radius,t.y+t.radius);
+            }
+            if(!region.isEmpty()) region.inset(-4f*density,-4f*density);
+            return region;
         }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            boolean video=videoGlass!=null&&videoGlass.beginDraw(layerLocation);
             for(Target t:targets) {
                 if(t.opacity<=0f||t.radius<=0f) continue;
                 float diameter=2f*t.radius;
@@ -341,7 +357,8 @@ public final class LiquidGlassButtons {
                 rimGradient.setLocalMatrix(gradientMatrix);
                 int alpha=Math.round(255f*Math.min(1f,t.opacity));
                 fill.setAlpha(alpha); rim.setAlpha(alpha);
-                canvas.drawCircle(t.x,t.y,t.radius,fill);
+                if(!video||!videoGlass.drawCircle(canvas,t.x,t.y,t.radius,t.opacity))
+                    canvas.drawCircle(t.x,t.y,t.radius,fill);
                 canvas.drawCircle(t.x,t.y,t.radius,rim);
             }
         }
@@ -349,6 +366,7 @@ public final class LiquidGlassButtons {
         @Override protected void onDetachedFromWindow() {
             for (Target t:targets) { releaseLabel(t); releaseIcon(t); t.ripple.release(); }
             targets.clear();
+            if(videoGlass!=null) videoGlass.stop();
             super.onDetachedFromWindow();
         }
     }
@@ -672,55 +690,259 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // VIDEO_DIAG (V12.13.1, temporary): which View shows the Shorts video (SurfaceView or
-    // TextureView) and where, to decide how the circles could refract it. V12.13 searched only
-    // four levels above the circle layer and found nothing, so this walks the whole window
-    // once per process, 2s after the first Shorts targets (the player is attached by then),
-    // bounded to 4000 Views and 6 entries.
-    private static boolean videoDiagDone;
-    private static long videoDiagFirst;
-    private static int videoDiagBudget, videoDiagFound;
+    // V12.14 (user request, YTXTube-style Shorts buttons): the Shorts video is a SurfaceView
+    // (device: 1150x2045 under ReelPlayerView), so its pixels never pass through the View
+    // tree. With the user's explicit permission for these buttons only, the small area behind
+    // the circles is copied with PixelCopy at 1/4 scale, about 15 times a second, on a
+    // background thread (PixelCopy blocks before Android 14), and drawn through a circular
+    // lens shader. It stops when the layer is hidden/detached or no circle is shown, pauses in
+    // battery saver or severe thermal state and after repeated copy failures (for example a
+    // protected video); the gradient circles are drawn then. No View is added and nothing
+    // outside the circles' area is copied.
+    static final class ShortsVideoGlass {
+        private static final long INTERVAL_MS = 66L;
+        private static final int SCALE = 4;
+        private static final String LENS = """
+            uniform shader video;
+            uniform float4 circle;
+            uniform float2 refraction;
+            uniform float blurPx;
+            half4 main(float2 p) {
+                float2 d = p - circle.xy;
+                float dist = length(d);
+                float sd = dist - circle.z;
+                if (sd > 1.0) return half4(0.0);
+                float depth = max(0.0, -sd);
+                float2 n = d / max(dist, 0.001);
+                float2 q = p;
+                if (depth < refraction.x) {
+                    float x = clamp(1.0 - depth / refraction.x, 0.0, 1.0);
+                    q -= n * (1.0 - sqrt(max(0.0, 1.0 - x * x))) * refraction.y;
+                }
+                half4 c = video.eval(q) * half(0.4)
+                        + (video.eval(q + float2(blurPx, 0.0)) + video.eval(q - float2(blurPx, 0.0))
+                        + video.eval(q + float2(0.0, blurPx)) + video.eval(q - float2(0.0, blurPx))) * half(0.15);
+                c.rgb = mix(c.rgb, half3(0.07), half(0.30));
+                c.a = half(1.0);
+                float rim = 1.0 - smoothstep(0.0, max(1.0, refraction.x * 0.22), depth);
+                float light = max(0.0, dot(n, float2(-0.6, -0.8))) * 0.7
+                        + max(0.0, dot(n, float2(0.6, 0.8))) * 0.3;
+                c.rgb = mix(c.rgb, half3(1.0), half(0.38 * rim * light));
+                return c * half(clamp(0.5 - sd, 0.0, 1.0) * circle.w);
+            }
+            """;
+        private static android.os.HandlerThread copyThread;
+        private static android.os.Handler copyHandler;
+        private static boolean reportedActive, reportedFailure;
 
-    private static void videoDiag(View layer) {
-        if (videoDiagDone) return;
-        long now = android.os.SystemClock.uptimeMillis();
-        if (videoDiagFirst == 0L) { videoDiagFirst = now; return; }
-        if (now - videoDiagFirst < 2000L) return;
-        videoDiagDone = true;
-        try {
-            View root = layer.getRootView();
-            StringBuilder sb = new StringBuilder();
-            videoDiagBudget = 4000;
-            videoDiagFound = 0;
-            videoDiagWalk(root, sb, 0);
-            int[] at = new int[2];
-            layer.getLocationInWindow(at);
-            android.util.Log.d("LiquidGlassNavigation", "VIDEO_DIAG layer@" + at[1] + " " + layer.getWidth() + "x" + layer.getHeight()
-                    + " scanned=" + (4000 - Math.max(0, videoDiagBudget)) + " video=[" + sb + "]");
-        } catch (RuntimeException ignored) {
-        }
-    }
+        private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        private WeakReference<ShortsLayer> layerRef = new WeakReference<>(null);
+        private WeakReference<android.view.SurfaceView> videoRef = new WeakReference<>(null);
+        private final RectF regionInLayer = new RectF();
+        private final Rect src = new Rect(), frame = new Rect();
+        private final int[] videoAt = new int[2], layerAt = new int[2];
+        private final Matrix matrix = new Matrix(), shaderMatrix = new Matrix();
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private android.graphics.RuntimeShader lens;
+        private android.graphics.BitmapShader frontShader;
+        private android.graphics.Bitmap front, back;
+        // Window rectangle of the area the front bitmap holds.
+        private final RectF frontWindow = new RectF();
+        private boolean running, busy, shaderDirty, powerSave;
+        private long nextSearch, pauseUntil, nextPowerCheck;
+        private int failures, searchBudget;
+        private float density;
 
-    private static void videoDiagWalk(View v, StringBuilder sb, int depth) {
-        if (videoDiagBudget-- <= 0 || depth > 48 || videoDiagFound >= 6) return;
-        if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) {
-            videoDiagFound++;
-            int[] at = new int[2];
-            v.getLocationInWindow(at);
-            if (sb.length() > 0) sb.append(" | ");
-            sb.append(v instanceof android.view.TextureView ? "Texture:" : "Surface:")
-                    .append(v.getClass().getName()).append(' ').append(v.getWidth()).append('x').append(v.getHeight())
-                    .append('@').append(at[0]).append(',').append(at[1]).append(" d").append(depth)
-                    .append(v.isShown() ? " shown" : " hidden");
-            if (v instanceof android.view.SurfaceView sv) sb.append(sv.getHolder().getSurface().isValid() ? " valid" : " nosurface");
-            View p = v;
-            sb.append(" up=");
-            for (int i = 0; i < 3 && p.getParent() instanceof View parent; i++) {
-                p = parent;
-                sb.append(i == 0 ? "" : ">").append(p.getClass().getSimpleName());
+        private final Runnable tick = this::capture;
+
+        void update(ShortsLayer layer, RectF region) {
+            layerRef = new WeakReference<>(layer);
+            density = layer.getResources().getDisplayMetrics().density;
+            regionInLayer.set(region);
+            if (!running && !region.isEmpty()) {
+                running = true;
+                main.postDelayed(tick, 16L);
             }
         }
-        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) videoDiagWalk(g.getChildAt(i), sb, depth + 1);
+
+        void stop() {
+            running = false;
+            main.removeCallbacks(tick);
+            front = null;
+            back = null;
+            frontShader = null;
+        }
+
+        private void capture() {
+            ShortsLayer layer = layerRef.get();
+            if (!running || layer == null || !layer.isAttachedToWindow() || !layer.isShown() || regionInLayer.isEmpty()) {
+                running = false;
+                return;
+            }
+            long now = android.os.SystemClock.uptimeMillis();
+            main.postDelayed(tick, INTERVAL_MS);
+            if (busy || now < pauseUntil || powerSaving(layer, now)) return;
+            android.view.SurfaceView video = videoRef.get();
+            if (video == null || !video.isAttachedToWindow() || !video.isShown()) {
+                if (now < nextSearch) return;
+                nextSearch = now + 1000L;
+                video = findVideo(layer);
+                videoRef = new WeakReference<>(video);
+                if (video == null) return;
+            }
+            android.view.Surface surface = video.getHolder().getSurface();
+            if (surface == null || !surface.isValid() || video.getWidth() <= 0 || video.getHeight() <= 0) return;
+            layer.getLocationInWindow(layerAt);
+            video.getLocationInWindow(videoAt);
+            float left = Math.max(layerAt[0] + regionInLayer.left, videoAt[0]);
+            float top = Math.max(layerAt[1] + regionInLayer.top, videoAt[1]);
+            float right = Math.min(layerAt[0] + regionInLayer.right, videoAt[0] + video.getWidth());
+            float bottom = Math.min(layerAt[1] + regionInLayer.bottom, videoAt[1] + video.getHeight());
+            if (right - left < 8f || bottom - top < 8f) return;
+            // The surface buffer may differ from the View size; it is scaled to the View.
+            frame.set(video.getHolder().getSurfaceFrame());
+            if (frame.isEmpty()) frame.set(0, 0, video.getWidth(), video.getHeight());
+            float sx = frame.width() / (float) video.getWidth(), sy = frame.height() / (float) video.getHeight();
+            src.set(Math.round((left - videoAt[0]) * sx), Math.round((top - videoAt[1]) * sy),
+                    Math.round((right - videoAt[0]) * sx), Math.round((bottom - videoAt[1]) * sy));
+            if (!src.intersect(0, 0, frame.width(), frame.height())) return;
+            int bw = Math.max(8, Math.round((right - left) / SCALE)), bh = Math.max(8, Math.round((bottom - top) / SCALE));
+            if (back == null || back.getWidth() != bw || back.getHeight() != bh) {
+                try {
+                    back = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888);
+                } catch (OutOfMemoryError e) {
+                    pauseUntil = now + 5000L;
+                    return;
+                }
+            }
+            final android.graphics.Bitmap target = back;
+            final RectF window = new RectF(left, top, right, bottom);
+            final Rect source = new Rect(src);
+            final android.view.SurfaceView from = video;
+            busy = true;
+            copyHandler().post(() -> {
+                try {
+                    android.view.PixelCopy.request(from, source, target,
+                            result -> main.post(() -> copied(result, target, window)), copyHandler());
+                } catch (RuntimeException e) {
+                    main.post(() -> copied(android.view.PixelCopy.ERROR_UNKNOWN, target, window));
+                }
+            });
+        }
+
+        private void copied(int result, android.graphics.Bitmap bitmap, RectF window) {
+            busy = false;
+            ShortsLayer layer = layerRef.get();
+            if (!running || layer == null) return;
+            if (result != android.view.PixelCopy.SUCCESS) {
+                if (++failures >= 5) {
+                    failures = 0;
+                    pauseUntil = android.os.SystemClock.uptimeMillis() + 5000L;
+                    front = null;
+                    frontShader = null;
+                    layer.invalidate();
+                    if (!reportedFailure) {
+                        reportedFailure = true;
+                        android.util.Log.i("LiquidGlassNavigation", "v12.14 Shorts video glass paused; copy result=" + result);
+                    }
+                }
+                return;
+            }
+            failures = 0;
+            back = front;
+            front = bitmap;
+            frontWindow.set(window);
+            if (lens == null) {
+                lens = new android.graphics.RuntimeShader(LENS);
+                paint.setShader(lens);
+                lens.setFloatUniform("refraction", 9f * density, 14f * density);
+                lens.setFloatUniform("blurPx", 3f * density);
+            }
+            frontShader = new android.graphics.BitmapShader(front, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            frontShader.setFilterMode(android.graphics.BitmapShader.FILTER_MODE_LINEAR);
+            shaderDirty = true;
+            if (!reportedActive) {
+                reportedActive = true;
+                android.util.Log.i("LiquidGlassNavigation", "v12.14 Shorts video glass active; copy="
+                        + source(window) + " bitmap=" + bitmap.getWidth() + "x" + bitmap.getHeight());
+            }
+            layer.invalidate();
+        }
+
+        private static String source(RectF window) {
+            return Math.round(window.width()) + "x" + Math.round(window.height());
+        }
+
+        /** Prepares the lens for this frame; false when no copied frame is available. */
+        boolean beginDraw(int[] layerLocation) {
+            if (lens == null || front == null || frontShader == null) return false;
+            // Bitmap pixels -> layer coordinates, from where the area was when it was copied.
+            matrix.setScale(frontWindow.width() / front.getWidth(), frontWindow.height() / front.getHeight());
+            matrix.postTranslate(frontWindow.left - layerLocation[0], frontWindow.top - layerLocation[1]);
+            if (shaderDirty || !matrix.equals(shaderMatrix)) {
+                shaderMatrix.set(matrix);
+                frontShader.setLocalMatrix(shaderMatrix);
+                lens.setInputShader("video", frontShader);
+                shaderDirty = false;
+            }
+            return true;
+        }
+
+        boolean drawCircle(Canvas canvas, float x, float y, float radius, float opacity) {
+            if (lens == null || front == null) return false;
+            lens.setFloatUniform("circle", x, y, radius, Math.min(1f, opacity));
+            canvas.drawCircle(x, y, radius, paint);
+            return true;
+        }
+
+        private boolean powerSaving(View view, long now) {
+            if (now >= nextPowerCheck) {
+                nextPowerCheck = now + 1000L;
+                android.os.PowerManager pm = (android.os.PowerManager) view.getContext().getSystemService(android.content.Context.POWER_SERVICE);
+                powerSave = pm != null && (pm.isPowerSaveMode()
+                        || pm.getCurrentThermalStatus() >= android.os.PowerManager.THERMAL_STATUS_SEVERE);
+                if (powerSave && front != null) {
+                    front = null;
+                    frontShader = null;
+                    view.invalidate();
+                }
+            }
+            return powerSave;
+        }
+
+        // The shown SurfaceView with a valid surface behind the circles (bounded walk).
+        private android.view.SurfaceView findVideo(ShortsLayer layer) {
+            layer.getLocationInWindow(layerAt);
+            int cx = Math.round(layerAt[0] + regionInLayer.centerX()), cy = Math.round(layerAt[1] + regionInLayer.centerY());
+            searchBudget = 800;
+            return findVideo(layer.getRootView(), cx, cy, 0);
+        }
+
+        private android.view.SurfaceView findVideo(View v, int cx, int cy, int depth) {
+            if (searchBudget-- <= 0 || depth > 48 || v.getVisibility() != View.VISIBLE) return null;
+            if (v instanceof android.view.SurfaceView sv) {
+                if (!sv.getHolder().getSurface().isValid()) return null;
+                sv.getLocationInWindow(videoAt);
+                return cx >= videoAt[0] && cy >= videoAt[1]
+                        && cx < videoAt[0] + sv.getWidth() && cy < videoAt[1] + sv.getHeight() ? sv : null;
+            }
+            if (v instanceof ViewGroup g) {
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    android.view.SurfaceView found = findVideo(g.getChildAt(i), cx, cy, depth + 1);
+                    if (found != null) return found;
+                }
+            }
+            return null;
+        }
+
+        private static synchronized android.os.Handler copyHandler() {
+            if (copyHandler == null) {
+                copyThread = new android.os.HandlerThread("LiquidShortsCopy");
+                copyThread.start();
+                copyHandler = new android.os.Handler(copyThread.getLooper());
+            }
+            return copyHandler;
+        }
     }
 
     // V12.11 Shorts image posts. Their action buttons are under posts_content_root, outside
