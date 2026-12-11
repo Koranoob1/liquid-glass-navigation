@@ -13,7 +13,7 @@
 ## 진행 중인 작업
 
 - **누름 ripple 맞춤 완료(V12.12.7 실기기 사용자 확인 "괜찮은 듯", V12.12.8 배포)**. 남은 확인: 이미지 게시물 꾹 누름, 장시간 부작용.
-- **V12.13 배포(3.0.131 / 3.0.132-dev.1, 소스 6111118 / 40b5a26, Actions #131/#132 성공)**: 하단바 선택 pill 평소 frosted→누르면 맑아짐·더 커짐 + 임시 VIDEO_DIAG(결정 후 제거). 실기기: 하단바 누름 효과 정상(스크린샷), VIDEO_DIAG는 4단계 안에서 영상 View 못 찾음(video=[]) → V12.13.1(창 전체 탐색, 2초 지연) 배포됨(3.0.133 / 3.0.134-dev.1, Actions #133/#134 성공), VIDEO_DIAG 결과 대기. 다음: Shorts 원을 YTXTube처럼 영상 굴절(사용자가 Shorts 버튼 한정 영상 캡처 허락) — VIDEO_DIAG로 SurfaceView/TextureView 확인 후 방식 결정.
+- **V12.13 배포(3.0.131 / 3.0.132-dev.1, 소스 6111118 / 40b5a26, Actions #131/#132 성공)**: 하단바 선택 pill 평소 frosted→누르면 맑아짐·더 커짐 + 임시 VIDEO_DIAG(결정 후 제거). 실기기: 하단바 누름 효과 정상(스크린샷), VIDEO_DIAG는 4단계 안에서 영상 View 못 찾음(video=[]) → V12.13.1(창 전체 탐색, 2초 지연) 배포됨(3.0.133 / 3.0.134-dev.1, Actions #133/#134 성공), VIDEO_DIAG 결과: Shorts 영상은 ReelPlayerView 아래 SurfaceView. → V12.14(Shorts 원 PixelCopy 영상 굴절, 1/4·15fps·백그라운드, 절전/발열/실패 시 중지, VIDEO_DIAG 제거) 작업 브랜치 준비, 배포 승인 대기.
 - **YTXTube 참고(사용자 ZIP, GPL-3.0)**: 하단바 누름 시 pill blur 해제+lens 증가, 터치 위치 방사형 하이라이트 등 차용 후보 — 사용자 선택 대기(2026-12-11 로그 참고).
 - **이전 경과 V12.12.2 실기기(17:49)**: `RIPPLE_DIAG ... mount=[heb,hnu,RippleDrawable] ripple=mount` — 일반 영상 Shorts에서 ripple을 찾았고 스크린샷상 유리 원 안에 맞춰짐. 단, 꾹 누르면 일부분이 빔 → V12.12.3(ripple mask를 유리 원으로 교체) 배포됨(3.0.119 / 3.0.120-dev.1, 소스 a77222f / 2044993, Actions #119/#120 성공) — 실기기: ripple은 레이어 없음(swap=false), 원이 셀보다 6dp 위(circle=39,-18)라 부모 clipChildren에 잘림. V12.12.4(Litho 조상 unclip) 배포됨(3.0.121 / 3.0.122-dev.1, Actions #121/#122 성공) — 실기기: unclip=0, 스크린샷에서 윗부분 평평하게 잘림 확인. V12.12.5(ComponentHost 하위 클래스 포함, 4단계, `clip up=[...]` 진단) 배포됨(3.0.123 / 3.0.124-dev.1, Actions #123/#124 성공) — 실기기: hea(LithoView 계열) 해제됨(unclip=1)이나 위 FrameLayout(@-18, clip)이 여전히 자름. V12.12.6(단일 자식 래퍼 FrameLayout 해제) 배포됨(3.0.125 / 3.0.126-dev.1, Actions #125/#126 성공) — 실기기: 그 위 mcz(YouTube ViewGroup)도 같은 경계로 자름, 여전히 잘림. 사용자 1번 선택 → V12.12.7(원을 자르는 컨테이너 최대 6단계 해제) 배포됨(3.0.127 / 3.0.128-dev.1, Actions #127/#128 성공) — 실기기 unclip=5, 스크린샷상 잘림 선 없음(사용자 확인 대기). V12.12.8(RIPPLE_DIAG 제거) 작업 브랜치 준비, 배포 승인 대기. 그 뒤 게시물 확인 → RIPPLE_DIAG 제거.
 - **이전 경과**: Shorts 버튼 길게 누름 시 YouTube 흰 원(누름 효과, 지름 약 47dp, 버튼 셀 중심 기준)이 유리 원(38dp, 아이콘 중심, 최대 7.5dp 리프트) 밖으로 나옴 — 영상·게시물 공통, 기존 동작. 사용자가 "ripple을 유리 원에 맞춤"(2번)을 선택.
@@ -29,6 +29,6 @@
 
 ## 필수 보존 사항
 
-V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, 개별 상단 버튼, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지.
+V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, 개별 상단 버튼, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
 
 자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
