@@ -420,10 +420,15 @@ public final class LiquidGlassButtons {
         private void unclipFor(View owner, int l, int t, int r) {
             int left = l, top = t, right = l + 2 * r, bottom = t + 2 * r;
             View child = owner;
-            for (int level = 0; level < 3; level++) {
+            StringBuilder diag = rippleDiagLines < 6 ? new StringBuilder() : null;
+            try {
+            for (int level = 0; level < 4; level++) {
                 if (left >= 0 && top >= 0 && right <= child.getWidth() && bottom <= child.getHeight()) return;
-                if (!(child.getParent() instanceof ViewGroup parent)
-                        || !parent.getClass().getName().equals("com.facebook.litho.ComponentHost")) return;
+                if (!(child.getParent() instanceof ViewGroup parent)) return;
+                if (diag != null) diag.append(level == 0 ? "" : ",").append(parent.getClass().getSimpleName())
+                        .append(parent.getClipChildren() ? ":clip" : ":open").append('@').append(top + child.getTop());
+                // V12.12.5: LithoView-like hosts subclass ComponentHost under another name.
+                if (!isLithoHost(parent)) return;
                 if (parent.getClipChildren()) {
                     parent.setClipChildren(false);
                     Integer count = UNCLIPPED.get(parent);
@@ -443,6 +448,17 @@ public final class LiquidGlassButtons {
                 top += child.getTop(); bottom += child.getTop();
                 child = parent;
             }
+            } finally {
+                if (diag != null) diagRipple("clip up=[" + diag + "] unclip=" + unclipped.size());
+            }
+        }
+
+        private static boolean isLithoHost(View v) {
+            Class<?> c = v.getClass();
+            for (int depth = 0; c != null && depth < 6; depth++, c = c.getSuperclass()) {
+                if (c.getName().equals("com.facebook.litho.ComponentHost")) return true;
+            }
+            return false;
         }
 
         private void restoreClips() {
