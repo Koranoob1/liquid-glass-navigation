@@ -131,3 +131,4 @@
 
 ## V12.12 Shorts press ripple
 - Long-press and tap like/comment/share on video Shorts and image posts: the native white press ripple must stay inside the glass circle and share its center. Verify after swiping/recycling, like toggle, clear screen and hidden labels; when a circle is hidden (too little room) the native ripple must return to its original size. Check `RIPPLE_DIAG` lines (temporary) for where the ripple was found; `ripple=none` means it was not adjusted.
+- V12.12.3: while fitted, the ripple's mask layer (if any) is replaced by a circle at the glass circle so the long-press fill is not cut by the original cell-shaped mask; the original mask is restored when the circle is hidden/released/recycled. Long-press must fill the whole glass circle with no missing part. `RIPPLE_DIAG fit layers=... swap=` shows the layers and whether the mask was swapped.
