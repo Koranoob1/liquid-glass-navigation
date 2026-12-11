@@ -424,7 +424,14 @@ final class LiquidGlassRenderer {
             selectionDensity=density;
             previousProgress=progress;
             selectionNode.setPosition(0,0,w,h);
-            selectionNode.setRenderEffect(RenderEffect.createRuntimeShaderEffect(selectionShader,"content"));
+            // V12.13: frosted at rest like the bar; the blur clears as the pill is held so
+            // the press lens reads sharp (LiquidBottomTabs/YTXTube). Progress is quantised
+            // to 1/20, so effects are rebuilt at most 20 times per press.
+            RenderEffect selectionEffect=RenderEffect.createRuntimeShaderEffect(selectionShader,"content");
+            float frost=Math.min(6f,Math.max(2f,blurDp*0.5f))*density*(1f-progress);
+            if(frost>0.5f) selectionEffect=RenderEffect.createChainEffect(selectionEffect,
+                    RenderEffect.createBlurEffect(frost,frost,Shader.TileMode.CLAMP));
+            selectionNode.setRenderEffect(selectionEffect);
             previousSelection.set(rect);
             previousSelectionRadius=radius;
         }

@@ -354,7 +354,8 @@ EDITS = [
     // LiquidBottomTabs uses one thin (0.5dp) directional highlight, not multiple rims.
     private void drawLiquidOptics(Canvas canvas, RectF rect, float radius, boolean selected) {
         if (!liquidGlassEnabled || liquidHighlight <= 0f || rect.width() <= 0 || rect.height() <= 0) return;
-        final float progress = selected ? (0.76f + 0.24f*liquidProgress()) : 1f;
+        // V12.13: the selected pill's rim stays soft at rest and brightens while held.
+        final float progress = selected ? (0.55f + 0.45f*liquidProgress()) : 1f;
         if (progress <= 0.005f) return;
         final float density = view.getResources().getDisplayMetrics().density;
         final float edge = Math.max(0.6f, (selected ? 0.85f : 0.5f) * density);
@@ -628,8 +629,9 @@ EDITS = [
                 liquidMotion.step(motionNow,desired,scratch.width(),density,animate);
                 liquidPress=liquidMotion.pressValue();
                 float stretch=liquidMotion.stretch();
-                float width=liquidMotion.width()*(1f+0.16f*liquidPress+0.18f*stretch);
-                float height=scratch.height()*(1f+0.08f*liquidPress-0.05f*stretch);
+                // V12.13: YTXTube/LiquidBottomTabs-style press: the held pill swells more.
+                float width=liquidMotion.width()*(1f+0.28f*liquidPress+0.18f*stretch);
+                float height=scratch.height()*(1f+0.14f*liquidPress-0.05f*stretch);
                 float center=Math.max(capsule.left+width/2f,
                         Math.min(capsule.right-width/2f,liquidMotion.center()));
                 liquidSelectedBounds.set(center-width/2f,scratch.centerY()-height/2f,
@@ -649,7 +651,7 @@ EDITS = [
                 liquidOpticsPaint.setShader(null);
                 liquidOpticsPaint.setStyle(Paint.Style.FILL);
                 liquidOpticsPaint.setColor(liquidDark() ? Color.WHITE : Color.BLACK);
-                liquidOpticsPaint.setAlpha(Math.round(liquidMotionFast ? (liquidDark()? 27f:19f)+8f*progress : (refracted ? 12 : 35)*(1f-progress)+12*progress));
+                liquidOpticsPaint.setAlpha(Math.round(liquidMotionFast ? (liquidDark()? 27f:19f)+8f*progress : (refracted ? 20 : 35)*(1f-progress)+(refracted ? 6 : 12)*progress));
                 canvas.drawRoundRect(liquidSelectedBounds,lensRadius,lensRadius,liquidOpticsPaint);
                 drawLiquidOptics(canvas,liquidSelectedBounds,lensRadius,true);
             } finally {
