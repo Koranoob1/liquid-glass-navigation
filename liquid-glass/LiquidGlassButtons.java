@@ -428,7 +428,10 @@ public final class LiquidGlassButtons {
                 if (diag != null) diag.append(level == 0 ? "" : ",").append(parent.getClass().getSimpleName())
                         .append(parent.getClipChildren() ? ":clip" : ":open").append('@').append(top + child.getTop());
                 // V12.12.5: LithoView-like hosts subclass ComponentHost under another name.
-                if (!isLithoHost(parent)) return;
+                // V12.12.6: the device showed a FrameLayout wrapping only the button LithoView
+                // with its top on the like cell's top; such single-child wrappers of a Litho
+                // host are included. Any other non-Litho View stops the walk.
+                if (!isLithoHost(parent) && !(parent.getChildCount() == 1 && isLithoHost(child))) return;
                 if (parent.getClipChildren()) {
                     parent.setClipChildren(false);
                     Integer count = UNCLIPPED.get(parent);
