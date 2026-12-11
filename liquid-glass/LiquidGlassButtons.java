@@ -364,6 +364,12 @@ public final class LiquidGlassButtons {
         private int misses, left, top, radius = -1;
         private long nextSearch;
         private final int[] ownerLocation = new int[2];
+        // V12.12.3: the ripple's own mask (shaped for the whole cell) clipped part of the moved
+        // circle. While fitted, the mask layer holds a circle at the glass circle; the original
+        // mask drawable is put back on release.
+        private final CircleMask circleMask = new CircleMask();
+        private Drawable originalMask;
+        private boolean maskSwapped;
 
         void fit(View cell, float centerXInWindow, float centerYInWindow, float circle) {
             if (cell == null || circle <= 0f) { release(); return; }
@@ -396,21 +402,83 @@ public final class LiquidGlassButtons {
             int l = Math.round(centerXInWindow - ownerLocation[0]) - r;
             int t = Math.round(centerYInWindow - ownerLocation[1]) - r;
             if (r == radius && l == left && t == top) return;
+            boolean first = radius < 0;
             radius = r; left = l; top = t;
             d.setRadius(r);
             d.setHotspotBounds(l, t, l + 2 * r, t + 2 * r);
+            circleMask.set(l, t, r);
+            if (first) swapMask(d);
+            else if (maskSwapped) d.invalidateSelf();
+        }
+
+        private void swapMask(RippleDrawable d) {
+            String before = rippleDiagLines < 6 ? rippleLayers(d) : null;
+            try {
+                if (d.findIndexByLayerId(android.R.id.mask) >= 0) {
+                    originalMask = d.findDrawableByLayerId(android.R.id.mask);
+                    maskSwapped = d.setDrawableByLayerId(android.R.id.mask, circleMask);
+                }
+            } catch (RuntimeException e) {
+                maskSwapped = false;
+            }
+            if (before != null) {
+                Rect b = d.getBounds();
+                diagRipple("fit layers=" + before + " bounds=" + b.toShortString() + " circle=" + left + "," + top + " r=" + radius + " swap=" + maskSwapped);
+            }
+        }
+
+        private void restoreMask(RippleDrawable d) {
+            if (!maskSwapped) return;
+            maskSwapped = false;
+            try {
+                if (d.findDrawableByLayerId(android.R.id.mask) == circleMask) d.setDrawableByLayerId(android.R.id.mask, originalMask);
+            } catch (RuntimeException ignored) {
+            }
+            originalMask = null;
         }
 
         void release() {
             RippleDrawable d = ripple.get();
             if (d != null && radius >= 0) {
+                restoreMask(d);
                 d.setRadius(RippleDrawable.RADIUS_AUTO);
                 Rect bounds = d.getBounds();
                 d.setHotspotBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
             }
             radius = -1;
+            maskSwapped = false;
+            originalMask = null;
             ripple = new WeakReference<>(null);
         }
+    }
+
+    // Opaque circle at a fixed place in the ripple's coordinates, used as the ripple mask.
+    // Translucent opacity keeps RippleDrawable using it as a mask instead of treating it as
+    // a full rectangle.
+    private static final class CircleMask extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float cx, cy, r;
+
+        CircleMask() { paint.setColor(0xFFFFFFFF); }
+
+        void set(int left, int top, int radius) { cx = left + radius; cy = top + radius; r = radius; }
+
+        @Override public void draw(Canvas canvas) { if (r > 0f) canvas.drawCircle(cx, cy, r, paint); }
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(ColorFilter filter) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    private static String rippleLayers(RippleDrawable d) {
+        StringBuilder sb = new StringBuilder("[");
+        int n = d.getNumberOfLayers();
+        for (int i = 0; i < n && i < 4; i++) {
+            if (i > 0) sb.append(',');
+            Drawable layer = d.getDrawable(i);
+            sb.append(d.getId(i) == android.R.id.mask ? "mask:" : "").append(layer == null ? "null" : layer.getClass().getSimpleName());
+            if (layer != null) sb.append(layer.getBounds().toShortString());
+        }
+        return sb.append(']').toString();
     }
 
     // The cell's own background/foreground, its children's, then drawables Litho mounted in
