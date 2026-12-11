@@ -128,3 +128,6 @@
 
 ## V12.11 Shorts image post circles
 - Swipe from a video Short to an image/slide post and back, repeatedly. Verify like/comment/share circles appear on the post, centered on the icons, above the post image and below the icons, with the same size/lift as video Shorts and no text overlap. Swipe between slides inside the post, tap like/undo, open comments, clear screen, hidden labels, light/dark posts. Verify no leftover circles on video Shorts, other posts, the feed or after the app returns from background; video Shorts circles unchanged (V12.9.3). No capture, no extra frames; deselect Liquid Glass buttons and verify nothing is drawn.
+
+## V12.12 Shorts press ripple
+- Long-press and tap like/comment/share on video Shorts and image posts: the native white press ripple must stay inside the glass circle and share its center. Verify after swiping/recycling, like toggle, clear screen and hidden labels; when a circle is hidden (too little room) the native ripple must return to its original size. Check `RIPPLE_DIAG` lines (temporary) for where the ripple was found; `ripple=none` means it was not adjusted.
