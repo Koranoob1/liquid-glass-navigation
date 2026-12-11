@@ -420,13 +420,9 @@ public final class LiquidGlassButtons {
         private void unclipFor(View owner, int l, int t, int r) {
             int left = l, top = t, right = l + 2 * r, bottom = t + 2 * r;
             View child = owner;
-            StringBuilder diag = rippleDiagLines < 6 ? new StringBuilder() : null;
-            try {
             for (int level = 0; level < 6; level++) {
                 if (left >= 0 && top >= 0 && right <= child.getWidth() && bottom <= child.getHeight()) return;
                 if (!(child.getParent() instanceof ViewGroup parent)) return;
-                if (diag != null) diag.append(level == 0 ? "" : ",").append(parent.getClass().getSimpleName())
-                        .append(parent.getClipChildren() ? ":clip" : ":open").append('@').append(top + child.getTop());
                 // V12.12.7: on the device every container around the action buttons (Litho
                 // hosts, a FrameLayout and YouTube's own ViewGroup) starts at the like cell's
                 // top and clips there. Only containers whose edge cuts the circle are opened;
@@ -450,9 +446,6 @@ public final class LiquidGlassButtons {
                 top += child.getTop(); bottom += child.getTop();
                 child = parent;
             }
-            } finally {
-                if (diag != null) diagRipple("clip up=[" + diag + "] unclip=" + unclipped.size());
-            }
         }
 
         private void restoreClips() {
@@ -469,7 +462,6 @@ public final class LiquidGlassButtons {
         }
 
         private void swapMask(RippleDrawable d) {
-            String before = rippleDiagLines < 6 ? rippleLayers(d) : null;
             try {
                 if (d.findIndexByLayerId(android.R.id.mask) >= 0) {
                     originalMask = d.findDrawableByLayerId(android.R.id.mask);
@@ -477,10 +469,6 @@ public final class LiquidGlassButtons {
                 }
             } catch (RuntimeException e) {
                 maskSwapped = false;
-            }
-            if (before != null) {
-                Rect b = d.getBounds();
-                diagRipple("fit layers=" + before + " bounds=" + b.toShortString() + " circle=" + left + "," + top + " r=" + radius + " swap=" + maskSwapped + " unclip=" + unclipped.size());
             }
         }
 
@@ -529,43 +517,22 @@ public final class LiquidGlassButtons {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    private static String rippleLayers(RippleDrawable d) {
-        StringBuilder sb = new StringBuilder("[");
-        int n = d.getNumberOfLayers();
-        for (int i = 0; i < n && i < 4; i++) {
-            if (i > 0) sb.append(',');
-            Drawable layer = d.getDrawable(i);
-            sb.append(d.getId(i) == android.R.id.mask ? "mask:" : "").append(layer == null ? "null" : layer.getClass().getSimpleName());
-            if (layer != null) sb.append(layer.getBounds().toShortString());
-        }
-        return sb.append(']').toString();
-    }
-
     // The cell's own background/foreground, its children's, then drawables Litho mounted in
     // the cell or in its parent host (read once per cell from their fields).
     private static RippleDrawable searchRipple(View cell, Drawable background, Drawable foreground) {
-        StringBuilder diag = rippleDiagLines < 6 ? new StringBuilder() : null;
         RippleDrawable found = findRipple(background, 0);
-        String where = found != null ? "bg" : null;
-        if (found == null) { found = findRipple(foreground, 0); if (found != null) where = "fg"; }
-        if (diag != null) diag.append("cell=").append(cell.getClass().getSimpleName())
-                .append(' ').append(cell.getWidth()).append('x').append(cell.getHeight())
-                .append(" bg=").append(drawableChain(background)).append(" fg=").append(drawableChain(foreground));
+        if (found == null) found = findRipple(foreground, 0);
         if (found == null && cell instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount() && found == null; i++) {
                 View child = group.getChildAt(i);
                 found = findRipple(child.getBackground(), 0);
                 if (found == null) found = findRipple(child.getForeground(), 0);
-                if (found != null) where = "child:" + child.getClass().getSimpleName();
-                else if (diag != null && (child.getBackground() != null || child.getForeground() != null))
-                    diag.append(" child=").append(drawableChain(child.getBackground())).append('/').append(drawableChain(child.getForeground()));
             }
         }
         List<Drawable> mounted = new ArrayList<>();
         if (found == null) {
             collectDrawables(cell, mounted, 0);
-            for (Drawable m : mounted) { found = findRipple(m, 0); if (found != null) { where = "mount"; break; } }
-            if (diag != null) diag.append(" mount=").append(classNames(mounted));
+            for (Drawable m : mounted) { found = findRipple(m, 0); if (found != null) break; }
         }
         // Up to three ancestor hosts; a ripple there must cover the cell centre.
         View ancestor = cell;
@@ -579,26 +546,10 @@ public final class LiquidGlassButtons {
             int cx = cellAt[0] - ancestorAt[0] + cell.getWidth() / 2, cy = cellAt[1] - ancestorAt[1] + cell.getHeight() / 2;
             for (Drawable m : mounted) {
                 RippleDrawable r = findRipple(m, 0);
-                if (r != null && r.getBounds().contains(cx, cy)) { found = r; where = "ancestor" + level; break; }
+                if (r != null && r.getBounds().contains(cx, cy)) { found = r; break; }
             }
-            if (diag != null) diag.append(" up").append(level).append('=').append(parent.getClass().getSimpleName())
-                    .append(classNames(mounted));
-        }
-        if (found == null && diag != null) diag.append(" fields=").append(fieldSummary(cell));
-        if (diag != null) {
-            diag.append(" ripple=").append(where == null ? "none" : where);
-            diagRipple(diag.toString());
         }
         return found;
-    }
-
-    private static String classNames(List<Drawable> drawables) {
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < drawables.size() && i < 6; i++) {
-            if (i > 0) sb.append(',');
-            sb.append(drawables.get(i).getClass().getName());
-        }
-        return sb.append(drawables.size() > 6 ? ",..]" : "]").toString();
     }
 
     private static final java.util.Map<Class<?>, java.lang.reflect.Field[]> fieldCache = new java.util.HashMap<>();
@@ -640,23 +591,6 @@ public final class LiquidGlassButtons {
         collectSeen.clear();
         collectFields(host, out, depth);
         collectSeen.clear();
-    }
-
-    // Names and value classes of the cell's own fields, for the diagnostic line.
-    private static String fieldSummary(Object o) {
-        StringBuilder sb = new StringBuilder("[");
-        int n = 0;
-        for (java.lang.reflect.Field f : fieldsOf(o.getClass())) {
-            Object v;
-            try { v = f.get(o); } catch (ReflectiveOperationException | RuntimeException e) { continue; }
-            if (v == null) continue;
-            if (n++ >= 12) { sb.append(",.."); break; }
-            if (n > 1) sb.append(',');
-            sb.append(f.getName()).append(':').append(v.getClass().getName());
-            if (v instanceof Object[] a) sb.append('#').append(a.length);
-            else if (v instanceof java.util.Collection<?> c) sb.append('#').append(c.size());
-        }
-        return sb.append(']').toString();
     }
 
     private static void collectFields(Object o, List<Drawable> out, int depth) {
@@ -735,32 +669,6 @@ public final class LiquidGlassButtons {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
-    }
-
-    // RIPPLE_DIAG (V12.12.2, temporary): where the press ripple lives. Written only while
-    // searching a new cell, for a new description, at most 6 lines per process.
-    private static int rippleDiagLines;
-    private static final java.util.Set<String> rippleDiagSeen = new java.util.HashSet<>();
-
-    private static void diagRipple(String line) {
-        if (rippleDiagLines >= 6 || !rippleDiagSeen.add(line)) return;
-        rippleDiagLines++;
-        android.util.Log.d("LiquidGlassNavigation", "RIPPLE_DIAG " + line);
-    }
-
-    private static String drawableChain(Drawable d) {
-        StringBuilder sb = new StringBuilder();
-        for (int depth = 0; d != null && depth < 4; depth++) {
-            if (depth > 0) sb.append('>');
-            sb.append(d.getClass().getName());
-            if (d instanceof RippleDrawable) break;
-            if (d instanceof LayerDrawable layers) { sb.append("[").append(layers.getNumberOfLayers()).append(']'); break; }
-            Drawable next = d instanceof android.graphics.drawable.DrawableWrapper w ? w.getDrawable() : d.getCurrent();
-            if (next == d) next = unwrap(d);
-            if (next == d) break;
-            d = next;
-        }
-        return sb.length() == 0 ? "null" : sb.toString();
     }
 
     // V12.11 Shorts image posts. Their action buttons are under posts_content_root, outside
