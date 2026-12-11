@@ -140,4 +140,4 @@
 
 ## V12.13 Bottom bar press (YTXTube / LiquidBottomTabs style)
 - Selected pill: frosted at rest (blur min(6dp, max(2dp, blur setting/2))), the blur fades out while the pill is held/dragged so the press lens reads sharp; held pill grows to ~1.28x width / 1.14x height (still clipped to the bar); rim 55% at rest → 100% held; fill 20→6 alpha when refracted. Test tap, long hold, drag across tabs, fast flicks, light/dark feeds, battery saver (no selection lens), quality Eco/Balanced/High; verify icons stay readable at rest and no stutter while holding.
-- Temporary `VIDEO_DIAG` (once per process): Shorts video View type/size/position, for the Shorts circle refraction decision. Remove after the decision.
+- Temporary `VIDEO_DIAG` (once per process): Shorts video View type/size/position, for the Shorts circle refraction decision. V12.13.1 walks the whole window 2s after the first Shorts targets (V12.13 found nothing within 4 levels). Remove after the decision.
