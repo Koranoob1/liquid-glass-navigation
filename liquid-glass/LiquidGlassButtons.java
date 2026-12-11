@@ -162,6 +162,7 @@ public final class LiquidGlassButtons {
         }
 
         public void setTargets(List<View> cells, List<View> icons) {
+            if (!cells.isEmpty()) videoDiag(this);
             // Preserve the same target objects on ordinary 250ms scans.
             boolean same = cells.size() == targets.size();
             for (int i=0; same && i<cells.size(); i++)
@@ -669,6 +670,41 @@ public final class LiquidGlassButtons {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
+    }
+
+    // VIDEO_DIAG (V12.13, temporary): which View shows the Shorts video (SurfaceView or
+    // TextureView) and where, to decide how the circles could refract it. Once per process,
+    // one bounded walk (400 Views) from four levels above the circle layer.
+    private static boolean videoDiagDone;
+    private static int videoDiagBudget;
+
+    private static void videoDiag(View layer) {
+        if (videoDiagDone) return;
+        videoDiagDone = true;
+        try {
+            View root = layer;
+            for (int i = 0; i < 4 && root.getParent() instanceof View parent; i++) root = parent;
+            StringBuilder sb = new StringBuilder();
+            videoDiagBudget = 400;
+            videoDiagWalk(root, sb, 0);
+            android.util.Log.d("LiquidGlassNavigation", "VIDEO_DIAG root=" + root.getClass().getSimpleName()
+                    + " " + root.getWidth() + "x" + root.getHeight() + " video=[" + sb + "]");
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static void videoDiagWalk(View v, StringBuilder sb, int depth) {
+        if (videoDiagBudget-- <= 0 || depth > 24) return;
+        if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            if (sb.length() > 0) sb.append(',');
+            sb.append(v instanceof android.view.TextureView ? "Texture:" : "Surface:")
+                    .append(v.getClass().getSimpleName()).append(' ').append(v.getWidth()).append('x').append(v.getHeight())
+                    .append('@').append(at[0]).append(',').append(at[1]).append(" d").append(depth)
+                    .append(v.isShown() ? "" : " hidden");
+        }
+        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) videoDiagWalk(g.getChildAt(i), sb, depth + 1);
     }
 
     // V12.11 Shorts image posts. Their action buttons are under posts_content_root, outside
