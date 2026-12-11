@@ -1,17 +1,18 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-11 17:50 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-11 17:59 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
-- 내부 개발: V12.12.2 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11, 실기기 표시 확인) + 누름 ripple 맞춤 시도(RippleFit, V12.12–V12.12.2, 아직 ripple 못 찾음). **임시 진단 RIPPLE_DIAG 포함(프로세스당 6줄) — 결론 후 제거.** 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
+- 내부 개발: V12.12.3(ripple mask 맞춤) ← V12.12.2 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11, 실기기 표시 확인) + 누름 ripple 맞춤 시도(RippleFit, V12.12–V12.12.2, 아직 ripple 못 찾음). **임시 진단 RIPPLE_DIAG 포함(프로세스당 6줄) — 결론 후 제거.** 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
+- (최신) Stable 3.0.119 / 소스 `a77222f01b07c827080a4d89762173ef3c3df588`, Prerelease 3.0.120-dev.1 / 소스 `20449937d6c8c18df5ae1bb1800fcef193a136aa` (V12.12.3). 아래는 V12.12.2 기록.
 - Stable 3.0.117, 공식 v2.5.0, 소스 커밋 `cdd18dd0648ba09b73ca39ccbbf1d2b8b9f3690b`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
 - Prerelease 3.0.118-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `ee770c7b9921e3a83df91789e32a75d3d00efb49`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
 - 확인 근거: Actions #117/#118 성공, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치·실기기는 사용자 테스트 대기.
 
 ## 진행 중인 작업
 
-- **V12.12.2 실기기(17:49)**: `RIPPLE_DIAG ... mount=[heb,hnu,RippleDrawable] ripple=mount` — 일반 영상 Shorts에서 ripple을 찾았고 스크린샷상 유리 원 안에 맞춰짐. 단, 꾹 누르면 일부분이 빔 → V12.12.3(ripple mask를 유리 원으로 교체) 작업 브랜치에 준비, 배포 승인 대기. 그 뒤 게시물 확인 → RIPPLE_DIAG 제거.
+- **V12.12.2 실기기(17:49)**: `RIPPLE_DIAG ... mount=[heb,hnu,RippleDrawable] ripple=mount` — 일반 영상 Shorts에서 ripple을 찾았고 스크린샷상 유리 원 안에 맞춰짐. 단, 꾹 누르면 일부분이 빔 → V12.12.3(ripple mask를 유리 원으로 교체) 배포됨(3.0.119 / 3.0.120-dev.1, 소스 a77222f / 2044993, Actions #119/#120 성공) — 실기기 확인 대기(`RIPPLE_DIAG fit ... swap=`). 그 뒤 게시물 확인 → RIPPLE_DIAG 제거.
 - **이전 경과**: Shorts 버튼 길게 누름 시 YouTube 흰 원(누름 효과, 지름 약 47dp, 버튼 셀 중심 기준)이 유리 원(38dp, 아이콘 중심, 최대 7.5dp 리프트) 밖으로 나옴 — 영상·게시물 공통, 기존 동작. 사용자가 "ripple을 유리 원에 맞춤"(2번)을 선택.
   - 시도: V12.12 셀 bg/fg → `ripple=none`(bg=null fg=null). V12.12.1 자식·셀·부모 Litho 필드 깊이 2 → drawable 0개. V12.12.2(배포됨): 깊이 4, 조상 3단계, 실패 시 셀 필드 요약 진단.
   - 사용자에게 요청할 것: 3.0.117/3.0.118-dev.1 설치 → 앱 재시작 → 일반 Shorts·게시물 좋아요 길게 누름 스크린샷 + `logcat -d -v threadtime -s LiquidGlassNavigation`. `RIPPLE_DIAG ... ripple=mount|ancestorN`이면 성공 여부 스크린샷으로 확인, `none`이면 `up1..3=[...]`/`fields=[...]`로 흰 원 정체 판단.
