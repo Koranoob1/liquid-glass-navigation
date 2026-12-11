@@ -372,7 +372,7 @@ public final class LiquidGlassButtons {
         private boolean maskSwapped;
         // V12.12.4: the real device ripple has no layers (unbounded), so the mask is not what
         // cut it: the circle reaches 6dp above the cell and the parent host clips its children
-        // to their bounds. While fitted, Litho hosts that would cut the circle stop clipping
+        // to their bounds. While fitted, containers (up to 6) whose edge cuts the circle stop clipping
         // children; shared hosts are counted and restored when the last fit is released.
         private final ArrayList<WeakReference<ViewGroup>> unclipped = new ArrayList<>();
 
@@ -422,16 +422,15 @@ public final class LiquidGlassButtons {
             View child = owner;
             StringBuilder diag = rippleDiagLines < 6 ? new StringBuilder() : null;
             try {
-            for (int level = 0; level < 4; level++) {
+            for (int level = 0; level < 6; level++) {
                 if (left >= 0 && top >= 0 && right <= child.getWidth() && bottom <= child.getHeight()) return;
                 if (!(child.getParent() instanceof ViewGroup parent)) return;
                 if (diag != null) diag.append(level == 0 ? "" : ",").append(parent.getClass().getSimpleName())
                         .append(parent.getClipChildren() ? ":clip" : ":open").append('@').append(top + child.getTop());
-                // V12.12.5: LithoView-like hosts subclass ComponentHost under another name.
-                // V12.12.6: the device showed a FrameLayout wrapping only the button LithoView
-                // with its top on the like cell's top; such single-child wrappers of a Litho
-                // host are included. Any other non-Litho View stops the walk.
-                if (!isLithoHost(parent) && !(parent.getChildCount() == 1 && isLithoHost(child))) return;
+                // V12.12.7: on the device every container around the action buttons (Litho
+                // hosts, a FrameLayout and YouTube's own ViewGroup) starts at the like cell's
+                // top and clips there. Only containers whose edge cuts the circle are opened;
+                // the walk stops at the first one that holds the whole circle.
                 if (parent.getClipChildren()) {
                     parent.setClipChildren(false);
                     Integer count = UNCLIPPED.get(parent);
@@ -454,14 +453,6 @@ public final class LiquidGlassButtons {
             } finally {
                 if (diag != null) diagRipple("clip up=[" + diag + "] unclip=" + unclipped.size());
             }
-        }
-
-        private static boolean isLithoHost(View v) {
-            Class<?> c = v.getClass();
-            for (int depth = 0; c != null && depth < 6; depth++, c = c.getSuperclass()) {
-                if (c.getName().equals("com.facebook.litho.ComponentHost")) return true;
-            }
-            return false;
         }
 
         private void restoreClips() {
