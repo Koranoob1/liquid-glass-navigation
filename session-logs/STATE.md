@@ -11,7 +11,7 @@
 
 ## 진행 중인 작업
 
-- **V12.12.2 실기기(17:49)**: `RIPPLE_DIAG ... mount=[heb,hnu,RippleDrawable] ripple=mount` — 일반 영상 Shorts에서 ripple을 찾았고 스크린샷상 유리 원 안에 맞춰짐. 남은 것: 게시물 길게 누름 확인 → RIPPLE_DIAG 제거(배포 승인 필요).
+- **V12.12.2 실기기(17:49)**: `RIPPLE_DIAG ... mount=[heb,hnu,RippleDrawable] ripple=mount` — 일반 영상 Shorts에서 ripple을 찾았고 스크린샷상 유리 원 안에 맞춰짐. 단, 꾹 누르면 일부분이 빔 → V12.12.3(ripple mask를 유리 원으로 교체) 작업 브랜치에 준비, 배포 승인 대기. 그 뒤 게시물 확인 → RIPPLE_DIAG 제거.
 - **이전 경과**: Shorts 버튼 길게 누름 시 YouTube 흰 원(누름 효과, 지름 약 47dp, 버튼 셀 중심 기준)이 유리 원(38dp, 아이콘 중심, 최대 7.5dp 리프트) 밖으로 나옴 — 영상·게시물 공통, 기존 동작. 사용자가 "ripple을 유리 원에 맞춤"(2번)을 선택.
   - 시도: V12.12 셀 bg/fg → `ripple=none`(bg=null fg=null). V12.12.1 자식·셀·부모 Litho 필드 깊이 2 → drawable 0개. V12.12.2(배포됨): 깊이 4, 조상 3단계, 실패 시 셀 필드 요약 진단.
   - 사용자에게 요청할 것: 3.0.117/3.0.118-dev.1 설치 → 앱 재시작 → 일반 Shorts·게시물 좋아요 길게 누름 스크린샷 + `logcat -d -v threadtime -s LiquidGlassNavigation`. `RIPPLE_DIAG ... ripple=mount|ancestorN`이면 성공 여부 스크린샷으로 확인, `none`이면 `up1..3=[...]`/`fields=[...]`로 흰 원 정체 판단.
