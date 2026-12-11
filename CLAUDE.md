@@ -132,7 +132,8 @@
 
 ## 5. Shorts 버튼 규칙
 
-- 독립 ShortsLayer는 공식 reel_player_overlay_container 안에서 비대화형 레이어로 원을 그린다. 최대 8개 대상, WeakReference, geometry 변화 시 invalidate, 기존 pre-draw 재사용, 사운드/앨범아트 제외. 별도의 지속 프레임 예약이나 영상 캡처를 추가하지 않는다.
+- 독립 ShortsLayer는 공식 reel_player_overlay_container 안에서 비대화형 레이어로 원을 그린다. 최대 8개 대상, WeakReference, geometry 변화 시 invalidate, 기존 pre-draw 재사용, 사운드/앨범아트 제외.
+- 영상 캡처 예외(사용자 승인, Shorts 영상 원 버튼 한정): Shorts 영상은 SurfaceView라 View 경로로 못 담는다. 원들이 보이는 영역만 PixelCopy로 1/4 축소·약 15fps·백그라운드 스레드에서 복사해 렌즈 셰이더로 그린다(API 33+). 숨김/분리/원 없음에서 중지, 절전·심한 발열·반복 실패 시 일시 중지하고 그라데이션 원으로 대체. 다른 화면·하단바·메뉴로 캡처를 넓히거나 빈도/해상도를 올리려면 다시 사용자 승인을 받는다.
 - 하트는 공식 shortsIconStylePatch에 의존한다. PlayerIcons.shorts(String baseName, String appName)에서 like/like_fill을 heart/heart_fill로 매핑하고 _fluent fallback을 사용한다. 사라진 AppPlayerIconDrawable 생성자 anchor를 되살리지 않는다. 일반 영상/싫어요 및 선택한 다른 스타일을 유지한다.
 - 원 레이아웃(V12.9.3): 목표 지름 38dp, 원과 아이콘을 함께 Litho의 실제 위쪽 여유만큼(최대 7.5dp) 위로 이동한다. 기존 padding/클리핑/translation 소유를 확인하고, 네이티브 텍스트와 클릭 영역을 유지하며, detach/대상 변경 시 복원한다. 이전 버튼 텍스트와 겹치지 않도록 반경 제한을 유지한다. 특정 기기의 절대 좌표를 하드코딩하지 않는다. 특별한 요청 없이 다시 설계하지 않는다.
 - Litho 버튼은 ComponentHost 안의 ImageView이고, 숫자/라벨은 별도 View가 아닌 mount content일 수 있다. label View 탐색이나 개별 셀 경계에만 의존하면 원이 작아지거나 텍스트와 겹친다(과거 실패).
