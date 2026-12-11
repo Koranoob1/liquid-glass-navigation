@@ -1,17 +1,17 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-11 16:27 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-11 16:38 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
-- 내부 개발: V12.11 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass). 임시 진단 SHORTS_DIAG2 완전 제거. 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6)만 남음.
-- Stable 3.0.111, 공식 v2.5.0, 소스 커밋 `392002b1f73fbc5ce0b3a9bb2f1aa3a609468916`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
-- Prerelease 3.0.112-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `18652b79e9f473e0d69152893b1b5e24dcd099fb`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
-- 확인 근거: Actions #111/#112 성공, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치, 실기기, 성능 실측은 미수행.
+- 내부 개발: V12.12 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11) + 누름 ripple을 유리 원에 맞춤(RippleFit, V12.12). 임시 진단 RIPPLE_DIAG(프로세스당 6줄) 포함, 확인 후 제거 예정. 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
+- Stable 3.0.113, 공식 v2.5.0, 소스 커밋 `b1fe3c1b0cc7b553455bbdcb40ffcd1b3b57cbcc`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
+- Prerelease 3.0.114-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `bb37f1c289511a0998baa1564c29ce10a41ae164`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
+- 확인 근거: Actions #113/#114 성공, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치, 실기기, 성능 실측은 미수행.
 
 ## 진행 중인 작업
 
-- **다음 작업**: Shorts 버튼 길게 누름 시 네이티브 ripple이 유리 원 밖으로 나옴(영상·게시물 공통, 기존 동작). V12.12(ripple 반경/중심을 원에 맞춤 + 임시 RIPPLE_DIAG) 작업 브랜치 준비, 배포 승인 대기. V12.11 게시물 원은 표시 확인, 남은 확인: 전환 잔상, 좋아요 토글, 밝은 게시물, 백그라운드 복귀.
+- **다음 작업**: V12.12 실기기 — 영상 Shorts·이미지 게시물에서 버튼 길게 눌러 ripple이 유리 원 안에 있는지(스크린샷) + `RIPPLE_DIAG` logcat 확인. `ripple=none`이면 ripple이 셀 background/foreground가 아님 → 다른 위치 조사. 확인 후 RIPPLE_DIAG 제거. V12.11 남은 확인: 전환 잔상, 좋아요 토글, 밝은 게시물, 백그라운드 복귀.
 - 세션 기록 훅(`.claude/settings.json`, `session_guard.py`): 이전 세션 후반부터 UserPromptSubmit 동작 확인. 새 세션에서 SessionStart/Stop 동작 확인 필요.
 - 미니플레이어 하단바 어두움 문제: V12.9.7로 해결(실기기 로그 reportedY=2340/restY=2160 + 스크린샷). 밝은 배경/스크롤/회전/다른 기기는 미검증, 보고 시 재조사.
 - V12.10 실기기: Shorts 게시물·일반 영상 화면에서 정적 유리 캡슐 정상(위 45→중간 8→아래 25). 일반 영상 Shorts 유리 원 4개 정상(V12.9.8 회귀 없음). 이미지 게시물 원 미표시는 V12.11에서 수정, 실기기 스크린샷 1장으로 표시 확인. 남은 확인: ambient on/off, logcat DIAG 부재.
