@@ -77,9 +77,10 @@ public final class LiquidGlassButtons {
         private final List<Target> targets = new ArrayList<>();
         private final int[] layerLocation = new int[2], location = new int[2];
         private final RectF region = new RectF();
-        // V12.14: real video refraction (API 33+). Null on older Android: gradient circles.
+        // V12.14: real video refraction (API 33+). Null on older Android or when switched
+        // off in the Liquid Glass settings (V12.14.1): gradient circles.
         private final ShortsVideoGlass videoGlass =
-                android.os.Build.VERSION.SDK_INT >= 33 ? new ShortsVideoGlass() : null;
+                android.os.Build.VERSION.SDK_INT >= 33 && shortsVideoGlassEnabled() ? new ShortsVideoGlass() : null;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix gradientMatrix = new Matrix();
@@ -693,14 +694,23 @@ public final class LiquidGlassButtons {
     // V12.14 (user request, YTXTube-style Shorts buttons): the Shorts video is a SurfaceView
     // (device: 1150x2045 under ReelPlayerView), so its pixels never pass through the View
     // tree. With the user's explicit permission for these buttons only, the small area behind
-    // the circles is copied with PixelCopy at 1/4 scale, about 15 times a second, on a
+    // the circles is copied with PixelCopy at 1/4 scale, 10 times a second (V12.14.1), on a
     // background thread (PixelCopy blocks before Android 14), and drawn through a circular
     // lens shader. It stops when the layer is hidden/detached or no circle is shown, pauses in
     // battery saver or severe thermal state and after repeated copy failures (for example a
     // protected video); the gradient circles are drawn then. No View is added and nothing
     // outside the circles' area is copied.
+    private static boolean shortsVideoGlassEnabled() {
+        try {
+            return app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_SHORTS_VIDEO.get();
+        } catch (RuntimeException | LinkageError e) {
+            return true;
+        }
+    }
+
     static final class ShortsVideoGlass {
-        private static final long INTERVAL_MS = 66L;
+        // V12.14.1: 10 copies a second (was 15) to lower the GPU readback cost.
+        private static final long INTERVAL_MS = 100L;
         private static final int SCALE = 4;
         private static final String LENS = """
             uniform shader video;
