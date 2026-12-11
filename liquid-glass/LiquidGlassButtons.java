@@ -359,31 +359,42 @@ public final class LiquidGlassButtons {
     // they change, and the ripple is searched again only when the cell's drawables change.
     static final class RippleFit {
         private WeakReference<RippleDrawable> ripple = new WeakReference<>(null);
+        private WeakReference<View> lastCell = new WeakReference<>(null);
         private WeakReference<Drawable> lastBackground = new WeakReference<>(null), lastForeground = new WeakReference<>(null);
-        private boolean searched;
-        private int left, top, radius = -1;
-        private final int[] cellLocation = new int[2];
+        private int misses, left, top, radius = -1;
+        private long nextSearch;
+        private final int[] ownerLocation = new int[2];
 
         void fit(View cell, float centerXInWindow, float centerYInWindow, float circle) {
             if (cell == null || circle <= 0f) { release(); return; }
             Drawable background = cell.getBackground(), foreground = cell.getForeground();
-            if (!searched || background != lastBackground.get() || foreground != lastForeground.get()) {
+            RippleDrawable d = ripple.get();
+            if (cell != lastCell.get() || background != lastBackground.get() || foreground != lastForeground.get()
+                    || (d != null && d.getCallback() == null)) {
+                // A new or remounted cell: search again.
                 release();
-                searched = true;
+                lastCell = new WeakReference<>(cell);
                 lastBackground = new WeakReference<>(background);
                 lastForeground = new WeakReference<>(foreground);
-                RippleDrawable found = findRipple(background, 0);
-                String where = "background";
-                if (found == null) { found = findRipple(foreground, 0); where = "foreground"; }
-                ripple = new WeakReference<>(found);
-                diagRipple(cell, background, foreground, found == null ? "none" : where);
+                misses = 0;
+                nextSearch = 0L;
             }
-            RippleDrawable d = ripple.get();
+            if (ripple.get() == null) {
+                // Litho may mount the drawables after the cell appears: a few spaced retries.
+                long now = android.os.SystemClock.uptimeMillis();
+                if (misses >= 3 || now < nextSearch) return;
+                RippleDrawable found = searchRipple(cell, background, foreground);
+                if (found == null) { misses++; nextSearch = now + 1000L; return; }
+                ripple = new WeakReference<>(found);
+            }
+            d = ripple.get();
             if (d == null) return;
-            cell.getLocationInWindow(cellLocation);
+            // Drawables are drawn in the coordinates of the View they are mounted in.
+            View owner = d.getCallback() instanceof View v ? v : cell;
+            owner.getLocationInWindow(ownerLocation);
             int r = Math.round(circle);
-            int l = Math.round(centerXInWindow - cellLocation[0]) - r;
-            int t = Math.round(centerYInWindow - cellLocation[1]) - r;
+            int l = Math.round(centerXInWindow - ownerLocation[0]) - r;
+            int t = Math.round(centerYInWindow - ownerLocation[1]) - r;
             if (r == radius && l == left && t == top) return;
             radius = r; left = l; top = t;
             d.setRadius(r);
@@ -398,8 +409,122 @@ public final class LiquidGlassButtons {
                 d.setHotspotBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
             }
             radius = -1;
-            searched = false;
             ripple = new WeakReference<>(null);
+        }
+    }
+
+    // The cell's own background/foreground, its children's, then drawables Litho mounted in
+    // the cell or in its parent host (read once per cell from their fields).
+    private static RippleDrawable searchRipple(View cell, Drawable background, Drawable foreground) {
+        StringBuilder diag = rippleDiagLines < 6 ? new StringBuilder() : null;
+        RippleDrawable found = findRipple(background, 0);
+        String where = found != null ? "bg" : null;
+        if (found == null) { found = findRipple(foreground, 0); if (found != null) where = "fg"; }
+        if (diag != null) diag.append("cell=").append(cell.getClass().getSimpleName())
+                .append(' ').append(cell.getWidth()).append('x').append(cell.getHeight())
+                .append(" bg=").append(drawableChain(background)).append(" fg=").append(drawableChain(foreground));
+        if (found == null && cell instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount() && found == null; i++) {
+                View child = group.getChildAt(i);
+                found = findRipple(child.getBackground(), 0);
+                if (found == null) found = findRipple(child.getForeground(), 0);
+                if (found != null) where = "child:" + child.getClass().getSimpleName();
+                else if (diag != null && (child.getBackground() != null || child.getForeground() != null))
+                    diag.append(" child=").append(drawableChain(child.getBackground())).append('/').append(drawableChain(child.getForeground()));
+            }
+        }
+        List<Drawable> mounted = new ArrayList<>();
+        if (found == null) {
+            collectDrawables(cell, mounted, 0);
+            for (Drawable m : mounted) { found = findRipple(m, 0); if (found != null) { where = "mount"; break; } }
+            if (diag != null) diag.append(" mount=").append(classNames(mounted));
+        }
+        if (found == null && cell.getParent() instanceof View parent) {
+            mounted.clear();
+            collectDrawables(parent, mounted, 0);
+            float cx = cell.getLeft() + cell.getWidth() / 2f, cy = cell.getTop() + cell.getHeight() / 2f;
+            for (Drawable m : mounted) {
+                RippleDrawable r = findRipple(m, 0);
+                if (r != null && r.getBounds().contains((int) cx, (int) cy)) { found = r; where = "parentMount"; break; }
+            }
+            if (diag != null) diag.append(" parent=").append(parent.getClass().getSimpleName()).append(classNames(mounted));
+        }
+        if (diag != null) {
+            diag.append(" ripple=").append(where == null ? "none" : where);
+            diagRipple(diag.toString());
+        }
+        return found;
+    }
+
+    private static String classNames(List<Drawable> drawables) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < drawables.size() && i < 6; i++) {
+            if (i > 0) sb.append(',');
+            sb.append(drawables.get(i).getClass().getName());
+        }
+        return sb.append(drawables.size() > 6 ? ",..]" : "]").toString();
+    }
+
+    private static final java.util.Map<Class<?>, java.lang.reflect.Field[]> fieldCache = new java.util.HashMap<>();
+
+    // Instance fields declared by app/library classes only (never android.*), cached per class.
+    private static java.lang.reflect.Field[] fieldsOf(Class<?> type) {
+        java.lang.reflect.Field[] cached = fieldCache.get(type);
+        if (cached != null) return cached;
+        List<java.lang.reflect.Field> fields = new ArrayList<>();
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            String name = c.getName();
+            if (name.startsWith("android.") || name.startsWith("java.") || name.startsWith("kotlin.")) break;
+            try {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+                    try { f.setAccessible(true); fields.add(f); } catch (RuntimeException ignored) { }
+                }
+            } catch (RuntimeException | LinkageError ignored) {
+            }
+        }
+        cached = fields.toArray(new java.lang.reflect.Field[0]);
+        fieldCache.put(type, cached);
+        return cached;
+    }
+
+    // Litho/rendercore classes, or obfuscated top-level classes.
+    private static boolean lithoLike(Object o) {
+        String name = o.getClass().getName();
+        return name.startsWith("com.facebook.") || name.indexOf('.') < 0;
+    }
+
+    private static void collectDrawables(Object o, List<Drawable> out, int depth) {
+        if (o == null || depth > 2 || out.size() >= 16) return;
+        for (java.lang.reflect.Field f : fieldsOf(o.getClass())) {
+            Object v;
+            try { v = f.get(o); } catch (ReflectiveOperationException | RuntimeException e) { continue; }
+            collectValue(v, out, depth);
+            if (out.size() >= 16) return;
+        }
+    }
+
+    private static void collectValue(Object v, List<Drawable> out, int depth) {
+        if (v == null || v instanceof View || out.size() >= 16) return;
+        if (v instanceof Drawable d) { if (!out.contains(d)) out.add(d); return; }
+        if (depth >= 2) return;
+        int n = 0;
+        if (v instanceof Object[] array) {
+            for (Object x : array) { if (++n > 32) break; collectValue(x, out, depth + 1); }
+        } else if (v instanceof Iterable<?> items) {
+            for (Object x : items) { if (++n > 32) break; collectValue(x, out, depth + 1); }
+        } else if (v instanceof java.util.Map<?, ?> map) {
+            for (Object x : map.values()) { if (++n > 32) break; collectValue(x, out, depth + 1); }
+        } else if (v.getClass().getName().endsWith("SparseArrayCompat") || v instanceof android.util.SparseArray<?>) {
+            try {
+                java.lang.reflect.Method size = v.getClass().getMethod("size");
+                java.lang.reflect.Method valueAt = v.getClass().getMethod("valueAt", int.class);
+                int count = (Integer) size.invoke(v);
+                for (int i = 0; i < count && i < 32; i++) collectValue(valueAt.invoke(v, i), out, depth + 1);
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+            }
+        } else if (lithoLike(v)) {
+            collectDrawables(v, out, depth + 1);
         }
     }
 
@@ -447,16 +572,13 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // RIPPLE_DIAG (V12.12, temporary): which drawable holds the press ripple. Only for a new
-    // combination of drawable classes, at most 6 lines per process. Remove once confirmed.
+    // RIPPLE_DIAG (V12.12.1, temporary): where the press ripple lives. Written only while
+    // searching a new cell, for a new description, at most 6 lines per process.
     private static int rippleDiagLines;
     private static final java.util.Set<String> rippleDiagSeen = new java.util.HashSet<>();
 
-    private static void diagRipple(View cell, Drawable background, Drawable foreground, String where) {
-        if (rippleDiagLines >= 6) return;
-        String line = "cell=" + cell.getClass().getSimpleName() + " bg=" + drawableChain(background)
-                + " fg=" + drawableChain(foreground) + " ripple=" + where;
-        if (!rippleDiagSeen.add(line)) return;
+    private static void diagRipple(String line) {
+        if (rippleDiagLines >= 6 || !rippleDiagSeen.add(line)) return;
         rippleDiagLines++;
         android.util.Log.d("LiquidGlassNavigation", "RIPPLE_DIAG " + line);
     }
