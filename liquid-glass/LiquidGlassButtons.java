@@ -439,16 +439,24 @@ public final class LiquidGlassButtons {
             for (Drawable m : mounted) { found = findRipple(m, 0); if (found != null) { where = "mount"; break; } }
             if (diag != null) diag.append(" mount=").append(classNames(mounted));
         }
-        if (found == null && cell.getParent() instanceof View parent) {
+        // Up to three ancestor hosts; a ripple there must cover the cell centre.
+        View ancestor = cell;
+        int[] cellAt = new int[2], ancestorAt = new int[2];
+        cell.getLocationInWindow(cellAt);
+        for (int level = 1; found == null && level <= 3 && ancestor.getParent() instanceof View parent; level++) {
+            ancestor = parent;
             mounted.clear();
             collectDrawables(parent, mounted, 0);
-            float cx = cell.getLeft() + cell.getWidth() / 2f, cy = cell.getTop() + cell.getHeight() / 2f;
+            parent.getLocationInWindow(ancestorAt);
+            int cx = cellAt[0] - ancestorAt[0] + cell.getWidth() / 2, cy = cellAt[1] - ancestorAt[1] + cell.getHeight() / 2;
             for (Drawable m : mounted) {
                 RippleDrawable r = findRipple(m, 0);
-                if (r != null && r.getBounds().contains((int) cx, (int) cy)) { found = r; where = "parentMount"; break; }
+                if (r != null && r.getBounds().contains(cx, cy)) { found = r; where = "ancestor" + level; break; }
             }
-            if (diag != null) diag.append(" parent=").append(parent.getClass().getSimpleName()).append(classNames(mounted));
+            if (diag != null) diag.append(" up").append(level).append('=').append(parent.getClass().getSimpleName())
+                    .append(classNames(mounted));
         }
+        if (found == null && diag != null) diag.append(" fields=").append(fieldSummary(cell));
         if (diag != null) {
             diag.append(" ripple=").append(where == null ? "none" : where);
             diagRipple(diag.toString());
@@ -494,20 +502,49 @@ public final class LiquidGlassButtons {
         return name.startsWith("com.facebook.") || name.indexOf('.') < 0;
     }
 
-    private static void collectDrawables(Object o, List<Drawable> out, int depth) {
-        if (o == null || depth > 2 || out.size() >= 16) return;
+    private static final int COLLECT_DEPTH = 4;
+    private static int collectBudget;
+    private static final java.util.Set<Object> collectSeen =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    private static void collectDrawables(View host, List<Drawable> out, int depth) {
+        collectBudget = 300;
+        collectSeen.clear();
+        collectFields(host, out, depth);
+        collectSeen.clear();
+    }
+
+    // Names and value classes of the cell's own fields, for the diagnostic line.
+    private static String fieldSummary(Object o) {
+        StringBuilder sb = new StringBuilder("[");
+        int n = 0;
+        for (java.lang.reflect.Field f : fieldsOf(o.getClass())) {
+            Object v;
+            try { v = f.get(o); } catch (ReflectiveOperationException | RuntimeException e) { continue; }
+            if (v == null) continue;
+            if (n++ >= 12) { sb.append(",.."); break; }
+            if (n > 1) sb.append(',');
+            sb.append(f.getName()).append(':').append(v.getClass().getName());
+            if (v instanceof Object[] a) sb.append('#').append(a.length);
+            else if (v instanceof java.util.Collection<?> c) sb.append('#').append(c.size());
+        }
+        return sb.append(']').toString();
+    }
+
+    private static void collectFields(Object o, List<Drawable> out, int depth) {
+        if (o == null || depth > COLLECT_DEPTH || out.size() >= 16 || --collectBudget < 0 || !collectSeen.add(o)) return;
         for (java.lang.reflect.Field f : fieldsOf(o.getClass())) {
             Object v;
             try { v = f.get(o); } catch (ReflectiveOperationException | RuntimeException e) { continue; }
             collectValue(v, out, depth);
-            if (out.size() >= 16) return;
+            if (out.size() >= 16 || collectBudget < 0) return;
         }
     }
 
     private static void collectValue(Object v, List<Drawable> out, int depth) {
-        if (v == null || v instanceof View || out.size() >= 16) return;
+        if (v == null || v instanceof View || out.size() >= 16 || collectBudget < 0) return;
         if (v instanceof Drawable d) { if (!out.contains(d)) out.add(d); return; }
-        if (depth >= 2) return;
+        if (depth >= COLLECT_DEPTH) return;
         int n = 0;
         if (v instanceof Object[] array) {
             for (Object x : array) { if (++n > 32) break; collectValue(x, out, depth + 1); }
@@ -524,7 +561,7 @@ public final class LiquidGlassButtons {
             } catch (ReflectiveOperationException | RuntimeException ignored) {
             }
         } else if (lithoLike(v)) {
-            collectDrawables(v, out, depth + 1);
+            collectFields(v, out, depth + 1);
         }
     }
 
@@ -572,7 +609,7 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // RIPPLE_DIAG (V12.12.1, temporary): where the press ripple lives. Written only while
+    // RIPPLE_DIAG (V12.12.2, temporary): where the press ripple lives. Written only while
     // searching a new cell, for a new description, at most 6 lines per process.
     private static int rippleDiagLines;
     private static final java.util.Set<String> rippleDiagSeen = new java.util.HashSet<>();
