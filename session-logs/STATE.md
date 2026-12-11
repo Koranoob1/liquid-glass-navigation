@@ -1,17 +1,20 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-11 17:39 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-11 17:46 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
-- 내부 개발: V12.12.1 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11) + 누름 ripple을 유리 원에 맞춤(RippleFit, V12.12 / Litho mount 탐색 V12.12.1). 임시 진단 RIPPLE_DIAG(프로세스당 6줄) 포함, 확인 후 제거 예정. 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
-- Stable 3.0.115, 공식 v2.5.0, 소스 커밋 `3cf793284e054e62031b1c717a46ef25bb2f442e`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
-- Prerelease 3.0.116-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `7f20c34d74155c85aa0170c6a282048225152a9a`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
-- 확인 근거: Actions #115/#116 성공, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치, 실기기, 성능 실측은 미수행.
+- 내부 개발: V12.12.2 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11, 실기기 표시 확인) + 누름 ripple 맞춤 시도(RippleFit, V12.12–V12.12.2, 아직 ripple 못 찾음). **임시 진단 RIPPLE_DIAG 포함(프로세스당 6줄) — 결론 후 제거.** 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
+- Stable 3.0.117, 공식 v2.5.0, 소스 커밋 `cdd18dd0648ba09b73ca39ccbbf1d2b8b9f3690b`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
+- Prerelease 3.0.118-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `ee770c7b9921e3a83df91789e32a75d3d00efb49`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
+- 확인 근거: Actions #117/#118 성공, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치·실기기는 사용자 테스트 대기.
 
 ## 진행 중인 작업
 
-- **다음 작업**: Shorts 누름 ripple 맞춤 — V12.12/V12.12.1 실기기 모두 `ripple=none`(셀 bg/fg 없음, 셀·부모 깊이 2 drawable 0개). V12.12.2(깊이 4, 조상 3단계, 셀 필드 요약 진단) 작업 브랜치 `bd2f78d` 준비, 배포 승인 대기. 또 실패하면 접근 재검토(사용자와 상의). V12.11 남은 확인: 전환 잔상, 좋아요 토글, 밝은 게시물, 백그라운드 복귀.
+- **다음 작업 (새 세션 첫 작업)**: Shorts 버튼 길게 누름 시 YouTube 흰 원(누름 효과, 지름 약 47dp, 버튼 셀 중심 기준)이 유리 원(38dp, 아이콘 중심, 최대 7.5dp 리프트) 밖으로 나옴 — 영상·게시물 공통, 기존 동작. 사용자가 "ripple을 유리 원에 맞춤"(2번)을 선택.
+  - 시도: V12.12 셀 bg/fg → `ripple=none`(bg=null fg=null). V12.12.1 자식·셀·부모 Litho 필드 깊이 2 → drawable 0개. V12.12.2(배포됨): 깊이 4, 조상 3단계, 실패 시 셀 필드 요약 진단.
+  - 사용자에게 요청할 것: 3.0.117/3.0.118-dev.1 설치 → 앱 재시작 → 일반 Shorts·게시물 좋아요 길게 누름 스크린샷 + `logcat -d -v threadtime -s LiquidGlassNavigation`. `RIPPLE_DIAG ... ripple=mount|ancestorN`이면 성공 여부 스크린샷으로 확인, `none`이면 `up1..3=[...]`/`fields=[...]`로 흰 원 정체 판단.
+  - 또 실패하면 사용자와 방향 재결정: (a) 흰 원 그대로 두고 RippleFit/RIPPLE_DIAG 전부 제거, (b) 유리 원을 흰 원 위치·크기에 맞춤(V12.9.3 레이아웃 변경이라 승인 필요), (c) 다른 탐색. 어떤 경우든 RIPPLE_DIAG는 결론 후 제거. 리플렉션 탐색은 실패 시 동작 변화 없음(안전 실패).
 - 세션 기록 훅(`.claude/settings.json`, `session_guard.py`): 이전 세션 후반부터 UserPromptSubmit 동작 확인. 새 세션에서 SessionStart/Stop 동작 확인 필요.
 - 미니플레이어 하단바 어두움 문제: V12.9.7로 해결(실기기 로그 reportedY=2340/restY=2160 + 스크린샷). 밝은 배경/스크롤/회전/다른 기기는 미검증, 보고 시 재조사.
 - V12.10 실기기: Shorts 게시물·일반 영상 화면에서 정적 유리 캡슐 정상(위 45→중간 8→아래 25). 일반 영상 Shorts 유리 원 4개 정상(V12.9.8 회귀 없음). 이미지 게시물 원 미표시는 V12.11에서 수정, 실기기 스크린샷 1장으로 표시 확인. 남은 확인: ambient on/off, logcat DIAG 부재.
