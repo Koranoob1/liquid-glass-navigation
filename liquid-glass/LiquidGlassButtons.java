@@ -100,6 +100,7 @@ public final class LiquidGlassButtons {
             WeakReference<View> shifted = new WeakReference<>(null);
             float labelOffset, iconOffset;
             float x, y, radius, opacity;
+            final RippleFit ripple = new RippleFit();
             Target(View cell, View icon) {
                 this.cell = new WeakReference<>(cell);
                 this.icon = new WeakReference<>(icon);
@@ -166,7 +167,7 @@ public final class LiquidGlassButtons {
             for (int i=0; same && i<cells.size(); i++)
                 same = targets.get(i).cell.get()==cells.get(i) && targets.get(i).icon.get()==icons.get(i);
             if (!same) {
-                for (Target t:targets) { releaseLabel(t); releaseIcon(t); }
+                for (Target t:targets) { releaseLabel(t); releaseIcon(t); t.ripple.release(); }
                 targets.clear();
                 for (int i=0; i<cells.size() && i<8; i++)
                     targets.add(new Target(cells.get(i),icons.get(i)));
@@ -223,6 +224,7 @@ public final class LiquidGlassButtons {
                 float a=cell==null||icon==null?0f:visibleAlpha(icon,overlay);
                 if(a<=0.01f||icon.getWidth()<=0||icon.getHeight()<=0) {
                     releaseIcon(t);
+                    t.ripple.release();
                     if(t.opacity!=0f) {t.opacity=0f;changed=true;}
                     continue;
                 }
@@ -319,6 +321,7 @@ public final class LiquidGlassButtons {
                     }
                 }
                 if(radius<10f*density) a=0f;
+                t.ripple.fit(cell, x+layerLocation[0], y+layerLocation[1], a>0f?radius:0f);
                 if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
                     t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
                 }
@@ -343,10 +346,134 @@ public final class LiquidGlassButtons {
         }
 
         @Override protected void onDetachedFromWindow() {
-            for (Target t:targets) { releaseLabel(t); releaseIcon(t); }
+            for (Target t:targets) { releaseLabel(t); releaseIcon(t); t.ripple.release(); }
             targets.clear();
             super.onDetachedFromWindow();
         }
+    }
+
+    // V12.12: the native press ripple of a Shorts action button is centred on the whole cell
+    // (icon and count) and is larger than the glass circle. While a circle is shown, the
+    // ripple gets the circle's centre and radius; the automatic radius and the drawable's own
+    // bounds are restored when the circle is hidden or released. Values are only set when
+    // they change, and the ripple is searched again only when the cell's drawables change.
+    static final class RippleFit {
+        private WeakReference<RippleDrawable> ripple = new WeakReference<>(null);
+        private WeakReference<Drawable> lastBackground = new WeakReference<>(null), lastForeground = new WeakReference<>(null);
+        private boolean searched;
+        private int left, top, radius = -1;
+        private final int[] cellLocation = new int[2];
+
+        void fit(View cell, float centerXInWindow, float centerYInWindow, float circle) {
+            if (cell == null || circle <= 0f) { release(); return; }
+            Drawable background = cell.getBackground(), foreground = cell.getForeground();
+            if (!searched || background != lastBackground.get() || foreground != lastForeground.get()) {
+                release();
+                searched = true;
+                lastBackground = new WeakReference<>(background);
+                lastForeground = new WeakReference<>(foreground);
+                RippleDrawable found = findRipple(background, 0);
+                String where = "background";
+                if (found == null) { found = findRipple(foreground, 0); where = "foreground"; }
+                ripple = new WeakReference<>(found);
+                diagRipple(cell, background, foreground, found == null ? "none" : where);
+            }
+            RippleDrawable d = ripple.get();
+            if (d == null) return;
+            cell.getLocationInWindow(cellLocation);
+            int r = Math.round(circle);
+            int l = Math.round(centerXInWindow - cellLocation[0]) - r;
+            int t = Math.round(centerYInWindow - cellLocation[1]) - r;
+            if (r == radius && l == left && t == top) return;
+            radius = r; left = l; top = t;
+            d.setRadius(r);
+            d.setHotspotBounds(l, t, l + 2 * r, t + 2 * r);
+        }
+
+        void release() {
+            RippleDrawable d = ripple.get();
+            if (d != null && radius >= 0) {
+                d.setRadius(RippleDrawable.RADIUS_AUTO);
+                Rect bounds = d.getBounds();
+                d.setHotspotBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
+            }
+            radius = -1;
+            searched = false;
+            ripple = new WeakReference<>(null);
+        }
+    }
+
+    private static final java.util.Map<Class<?>, java.lang.reflect.Method> wrappedGetters = new java.util.HashMap<>();
+
+    private static RippleDrawable findRipple(Drawable d, int depth) {
+        if (d == null || depth > 5) return null;
+        if (d instanceof RippleDrawable ripple) return ripple;
+        if (d instanceof LayerDrawable layers) {
+            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
+                RippleDrawable r = findRipple(layers.getDrawable(i), depth + 1);
+                if (r != null) return r;
+            }
+            return null;
+        }
+        if (d instanceof android.graphics.drawable.DrawableWrapper wrapper) return findRipple(wrapper.getDrawable(), depth + 1);
+        Drawable current = d.getCurrent();
+        if (current != d) return findRipple(current, depth + 1);
+        Drawable wrapped = unwrap(d);
+        return wrapped == null || wrapped == d ? null : findRipple(wrapped, depth + 1);
+    }
+
+    // Litho and app drawables may wrap the ripple without extending DrawableWrapper.
+    private static Drawable unwrap(Drawable d) {
+        Class<?> type = d.getClass();
+        java.lang.reflect.Method getter;
+        if (wrappedGetters.containsKey(type)) {
+            getter = wrappedGetters.get(type);
+        } else {
+            getter = null;
+            for (String name : new String[]{"getWrappedDrawable", "getDrawable"}) {
+                try {
+                    java.lang.reflect.Method m = type.getMethod(name);
+                    if (Drawable.class.isAssignableFrom(m.getReturnType())) { getter = m; break; }
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                }
+            }
+            wrappedGetters.put(type, getter);
+        }
+        if (getter == null) return null;
+        try {
+            return (Drawable) getter.invoke(d);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    // RIPPLE_DIAG (V12.12, temporary): which drawable holds the press ripple. Only for a new
+    // combination of drawable classes, at most 6 lines per process. Remove once confirmed.
+    private static int rippleDiagLines;
+    private static final java.util.Set<String> rippleDiagSeen = new java.util.HashSet<>();
+
+    private static void diagRipple(View cell, Drawable background, Drawable foreground, String where) {
+        if (rippleDiagLines >= 6) return;
+        String line = "cell=" + cell.getClass().getSimpleName() + " bg=" + drawableChain(background)
+                + " fg=" + drawableChain(foreground) + " ripple=" + where;
+        if (!rippleDiagSeen.add(line)) return;
+        rippleDiagLines++;
+        android.util.Log.d("LiquidGlassNavigation", "RIPPLE_DIAG " + line);
+    }
+
+    private static String drawableChain(Drawable d) {
+        StringBuilder sb = new StringBuilder();
+        for (int depth = 0; d != null && depth < 4; depth++) {
+            if (depth > 0) sb.append('>');
+            sb.append(d.getClass().getName());
+            if (d instanceof RippleDrawable) break;
+            if (d instanceof LayerDrawable layers) { sb.append("[").append(layers.getNumberOfLayers()).append(']'); break; }
+            Drawable next = d instanceof android.graphics.drawable.DrawableWrapper w ? w.getDrawable() : d.getCurrent();
+            if (next == d) next = unwrap(d);
+            if (next == d) break;
+            d = next;
+        }
+        return sb.length() == 0 ? "null" : sb.toString();
     }
 
     // V12.11 Shorts image posts. Their action buttons are under posts_content_root, outside
@@ -387,6 +514,7 @@ public final class LiquidGlassButtons {
         private final WeakReference<View>[] cells = new WeakReference[MAX], icons = new WeakReference[MAX];
         private final float[] x = new float[MAX], y = new float[MAX], radius = new float[MAX],
                 opacity = new float[MAX], offset = new float[MAX], base = new float[MAX];
+        private final RippleFit[] ripples = new RippleFit[MAX];
         private int count;
         private final int[] hostLocation = new int[2], location = new int[2], cellLocation = new int[2];
         private final List<View> found = new ArrayList<>();
@@ -403,6 +531,7 @@ public final class LiquidGlassButtons {
         PostGlass(ViewGroup root) {
             rootRef = new WeakReference<>(root);
             density = root.getResources().getDisplayMetrics().density;
+            for (int i = 0; i < MAX; i++) ripples[i] = new RippleFit();
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(Math.max(0.8f, 0.85f * density));
             fill.setShader(fillGradient);
@@ -430,6 +559,7 @@ public final class LiquidGlassButtons {
                 float a = !shown || cell == null || icon == null ? 0f : visibleAlpha(icon, root);
                 if (a <= 0.01f || icon.getWidth() <= 0 || icon.getHeight() <= 0) {
                     releaseIcon(i);
+                    ripples[i].release();
                     if (opacity[i] != 0f) { opacity[i] = 0f; changed = true; }
                     base[i] = Float.NaN;
                     continue;
@@ -471,6 +601,7 @@ public final class LiquidGlassButtons {
                     }
                 }
                 if (r < 10f * density) a = 0f;
+                ripples[i].fit(cell, cx + hostLocation[0], cy + hostLocation[1], a > 0f ? r : 0f);
                 if (x[i] != cx || y[i] != cy || radius[i] != r || opacity[i] != a) {
                     x[i] = cx; y[i] = cy; radius[i] = r; opacity[i] = a; changed = true;
                 }
@@ -600,6 +731,7 @@ public final class LiquidGlassButtons {
         private void release() {
             for (int i = 0; i < count; i++) {
                 releaseIcon(i);
+                ripples[i].release();
                 cells[i] = null;
                 icons[i] = null;
             }
