@@ -976,7 +976,7 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // TEMPORARY SHORTS_TOP_DIAG (V12.18.1): twice per process (3s and 8s after the first Shorts
+    // TEMPORARY SHORTS_TOP_DIAG (V12.18.1, V12.18.2 activity window): twice per process (3s and 8s after the first Shorts
     // overlay), dump every visible view that overlaps the top 20% of the window, with depth, so
     // the Shorts top bar structure (Views or Litho mount content) can be identified. V12.18's
     // small-clickable filter found nothing. No pixels, no frames, no listeners. Remove after use.
@@ -988,7 +988,7 @@ public final class LiquidGlassButtons {
             done = true;
             for (long delay : new long[]{3000L, 8000L}) {
                 overlay.postDelayed(() -> {
-                    try { run(overlay.getRootView(), delay); } catch (RuntimeException ignored) {}
+                    try { run(overlay, delay); } catch (RuntimeException ignored) {}
                 }, delay);
             }
         }
@@ -1000,10 +1000,21 @@ public final class LiquidGlassButtons {
             }
             return v.getClass().getSimpleName() + "@" + id;
         }
-        private static void run(View root, long delay) {
+        private static void run(View overlay, long delay) {
             lines = 0;
-            android.util.Log.i("LiquidGlassNavigation", "SHORTS_TOP_DIAG t=" + delay + " window="
-                    + root.getWidth() + "x" + root.getHeight());
+            // V12.18.2: the first overlay's getRootView() was a detached 1080x2045 subtree
+            // (a prefetched Shorts page), so walk the activity window instead.
+            View subtree = overlay.getRootView();
+            View root = null;
+            android.content.Context c = overlay.getContext();
+            for (int i = 0; i < 6 && c instanceof android.content.ContextWrapper; i++) {
+                if (c instanceof android.app.Activity a) { root = a.getWindow().getDecorView(); break; }
+                c = ((android.content.ContextWrapper) c).getBaseContext();
+            }
+            if (root == null) root = subtree;
+            android.util.Log.i("LiquidGlassNavigation", "SHORTS_TOP_DIAG t=" + delay + " root=" + name(root) + " "
+                    + root.getWidth() + "x" + root.getHeight() + " overlayAttached=" + overlay.isAttachedToWindow()
+                    + " overlayRoot=" + name(subtree) + " " + subtree.getWidth() + "x" + subtree.getHeight());
             walk(root, root.getHeight() * 0.20f, 0, delay);
         }
         private static void walk(View v, float limit, int depth, long delay) {
