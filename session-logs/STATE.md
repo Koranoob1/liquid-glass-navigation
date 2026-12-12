@@ -1,18 +1,20 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-11 20:40 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-12 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
-- 내부 개발: V12.14.1(Shorts 영상 유리 설정 토글 "Shorts 영상 유리" 기본 켜짐·재시작 후 적용, 복사 10fps) ← V12.14(Shorts 원 PixelCopy 영상 굴절, VIDEO_DIAG 제거) ← V12.13.1(VIDEO_DIAG 창 전체) ← V12.13(하단바 누름 frosted→clear, 임시 VIDEO_DIAG) ← V12.12.8(진단 제거) ← V12.12.7(원을 자르는 컨테이너 최대 6단계 unclip) ← V12.12.6(LithoView 래퍼 FrameLayout unclip) ← V12.12.5(Litho 하위 클래스 unclip + clip 진단) ← V12.12.4(ripple 부모 unclip) ← V12.12.3(ripple mask 맞춤) ← V12.12.2 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11, 실기기 표시 확인) + 누름 ripple 맞춤 시도(RippleFit, V12.12–V12.12.2, 아직 ripple 못 찾음). RIPPLE_DIAG는 V12.12.8에서 제거됨. 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
-- (최신) Stable 3.0.137(v2.5.0) / 소스 `600e505`, Prerelease 3.0.138-dev.1(공식 v2.6.0-dev.10) / 소스 `a4a36b2` (V12.14.1, Actions #137/#138 성공, Release draft=false·자산 7개, 공개키 동일). 이전 V12.14: Stable 3.0.135(v2.5.0) / 소스 `ea99cf5`, Prerelease 3.0.136-dev.1(공식 v2.6.0-dev.10) / 소스 `45ea414` (V12.14). 이전 V12.13.1: 3.0.133 / 3.0.134-dev.1. 아래는 V12.12.2 기록.
+- 내부 개발: V12.15(하단바 누름 위치 하이라이트, YTXTube식 PLUS 흰 빛 8%+원형 15%, RadialGradient) ← V12.14.1(Shorts 영상 유리 설정 토글 "Shorts 영상 유리" 기본 켜짐·재시작 후 적용, 복사 10fps) ← V12.14(Shorts 원 PixelCopy 영상 굴절, VIDEO_DIAG 제거) ← V12.13.1(VIDEO_DIAG 창 전체) ← V12.13(하단바 누름 frosted→clear, 임시 VIDEO_DIAG) ← V12.12.8(진단 제거) ← V12.12.7(원을 자르는 컨테이너 최대 6단계 unclip) ← V12.12.6(LithoView 래퍼 FrameLayout unclip) ← V12.12.5(Litho 하위 클래스 unclip + clip 진단) ← V12.12.4(ripple 부모 unclip) ← V12.12.3(ripple mask 맞춤) ← V12.12.2 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11, 실기기 표시 확인) + 누름 ripple 맞춤 시도(RippleFit, V12.12–V12.12.2, 아직 ripple 못 찾음). RIPPLE_DIAG는 V12.12.8에서 제거됨. 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
+- (최신) Stable 3.0.139(v2.5.0) / 소스 `42d6721`, Prerelease 3.0.140-dev.1(공식 v2.6.0-dev.11) / 소스 `3e1b704` (V12.15, Actions #139/#140 성공, Release draft=false·자산 7개, 공개키 동일). 이전 V12.14.1: Stable 3.0.137(v2.5.0) / 소스 `600e505`, Prerelease 3.0.138-dev.1(공식 v2.6.0-dev.10) / 소스 `a4a36b2` (V12.14.1, Actions #137/#138 성공, Release draft=false·자산 7개, 공개키 동일). 이전 V12.14: Stable 3.0.135(v2.5.0) / 소스 `ea99cf5`, Prerelease 3.0.136-dev.1(공식 v2.6.0-dev.10) / 소스 `45ea414` (V12.14). 이전 V12.13.1: 3.0.133 / 3.0.134-dev.1. 아래는 V12.12.2 기록.
 - Stable 3.0.117, 공식 v2.5.0, 소스 커밋 `cdd18dd0648ba09b73ca39ccbbf1d2b8b9f3690b`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
 - Prerelease 3.0.118-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `ee770c7b9921e3a83df91789e32a75d3d00efb49`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
 - 확인 근거: Actions #117/#118 성공, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치·실기기는 사용자 테스트 대기.
 
 ## 진행 중인 작업
 
-- **새 채팅 인계(최우선)**: V12.14.1 배포 완료, 실기기 미검증. 사용자에게 요청할 것: 3.0.137 또는 3.0.138-dev.1 설치 → (1) 영상 유리 켜짐/꺼짐 각각 Shorts 10분 시청 후 `dumpsys battery`(temperature), `top -H -n 1`에서 LiquidShortsCopy/RenderThread CPU 비교 (2) Shorts 원 굴절 스크린샷(정렬·멈춤·가독성) (3) 넘김 후 원이 그라데이션으로 오래 남는지(`paused; copy result=3`) → 그렇다면 NO_DATA만 0.5–1초 짧은 재시도로 조정 검토 (4) 이미지 게시물 꾹 누름. 설정 토글은 하단바 Liquid Glass 설정 대화상자 성능 패널에 있음.
+- **V12.15 실기기 확인됨("잘 되네", 2026-12-12)**. 세부 항목 참고: 다크 테마에서 탭 꾹 누름·선택 탭 드래그 → 하이라이트 세기, 손가락 추적, 떼면 깨끗이 사라지는지, 캡슐 밖 누출 없음. 밝은 테마는 약하게 보이는 게 의도. 피드백에 따라 세기 조정.
+
+- **V12.14.1 실기기**: 발열·배터리 소모 체감 거의 없음(2026-12-12 사용자, 수치 아님), 스크린샷상 원 레이아웃 정상. 남은 확인: 굴절이 영상을 따라가는지(화면 녹화), 넘김 후 그라데이션이 오래 남는지(`paused; copy result=3` → 그렇다면 NO_DATA만 0.5–1초 재시도 검토), 이미지 게시물 꾹 누름. 토글은 하단바 Liquid Glass 설정 성능 패널.
 
 - **누름 ripple 맞춤 완료(V12.12.7 실기기 사용자 확인 "괜찮은 듯", V12.12.8 배포)**. 남은 확인: 이미지 게시물 꾹 누름, 장시간 부작용.
 - **V12.13 배포(3.0.131 / 3.0.132-dev.1, 소스 6111118 / 40b5a26, Actions #131/#132 성공)**: 하단바 선택 pill 평소 frosted→누르면 맑아짐·더 커짐 + 임시 VIDEO_DIAG(결정 후 제거). 실기기: 하단바 누름 효과 정상(스크린샷), VIDEO_DIAG는 4단계 안에서 영상 View 못 찾음(video=[]) → V12.13.1(창 전체 탐색, 2초 지연) 배포됨(3.0.133 / 3.0.134-dev.1, Actions #133/#134 성공), VIDEO_DIAG 결과: Shorts 영상은 ReelPlayerView 아래 SurfaceView. → V12.14(Shorts 원 PixelCopy 영상 굴절, 1/4·15fps·백그라운드, 절전/발열/실패 시 중지, VIDEO_DIAG 제거) 배포됨(3.0.135 / 3.0.136-dev.1, 소스 ea99cf5 / 45ea414, Actions #135/#136 성공). 실기기 로그: active(copy 138x678, bitmap 35x170, 셰이더 예외 없음), 30초 뒤 NO_DATA(3)로 5초 일시 중지 1회. 스크린샷·체감 확인 대기. 발열 체감 불분명 → V12.14.1(영상 유리 설정 토글 + 10fps) 배포됨(3.0.137 / 3.0.138-dev.1).
@@ -33,4 +35,4 @@
 
 V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, 개별 상단 버튼, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
 
-자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
+자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), [2026-12-12.md](2026-12-12.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
