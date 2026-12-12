@@ -1,6 +1,6 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-11 20:40 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-12 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
@@ -12,7 +12,7 @@
 
 ## 진행 중인 작업
 
-- **새 채팅 인계(최우선)**: V12.14.1 배포 완료, 실기기 미검증. 사용자에게 요청할 것: 3.0.137 또는 3.0.138-dev.1 설치 → (1) 영상 유리 켜짐/꺼짐 각각 Shorts 10분 시청 후 `dumpsys battery`(temperature), `top -H -n 1`에서 LiquidShortsCopy/RenderThread CPU 비교 (2) Shorts 원 굴절 스크린샷(정렬·멈춤·가독성) (3) 넘김 후 원이 그라데이션으로 오래 남는지(`paused; copy result=3`) → 그렇다면 NO_DATA만 0.5–1초 짧은 재시도로 조정 검토 (4) 이미지 게시물 꾹 누름. 설정 토글은 하단바 Liquid Glass 설정 대화상자 성능 패널에 있음.
+- **V12.14.1 실기기**: 발열·배터리 소모 체감 거의 없음(2026-12-12 사용자, 수치 아님), 스크린샷상 원 레이아웃 정상. 남은 확인: 굴절이 영상을 따라가는지(화면 녹화), 넘김 후 그라데이션이 오래 남는지(`paused; copy result=3` → 그렇다면 NO_DATA만 0.5–1초 재시도 검토), 이미지 게시물 꾹 누름. 토글은 하단바 Liquid Glass 설정 성능 패널.
 
 - **누름 ripple 맞춤 완료(V12.12.7 실기기 사용자 확인 "괜찮은 듯", V12.12.8 배포)**. 남은 확인: 이미지 게시물 꾹 누름, 장시간 부작용.
 - **V12.13 배포(3.0.131 / 3.0.132-dev.1, 소스 6111118 / 40b5a26, Actions #131/#132 성공)**: 하단바 선택 pill 평소 frosted→누르면 맑아짐·더 커짐 + 임시 VIDEO_DIAG(결정 후 제거). 실기기: 하단바 누름 효과 정상(스크린샷), VIDEO_DIAG는 4단계 안에서 영상 View 못 찾음(video=[]) → V12.13.1(창 전체 탐색, 2초 지연) 배포됨(3.0.133 / 3.0.134-dev.1, Actions #133/#134 성공), VIDEO_DIAG 결과: Shorts 영상은 ReelPlayerView 아래 SurfaceView. → V12.14(Shorts 원 PixelCopy 영상 굴절, 1/4·15fps·백그라운드, 절전/발열/실패 시 중지, VIDEO_DIAG 제거) 배포됨(3.0.135 / 3.0.136-dev.1, 소스 ea99cf5 / 45ea414, Actions #135/#136 성공). 실기기 로그: active(copy 138x678, bitmap 35x170, 셰이더 예외 없음), 30초 뒤 NO_DATA(3)로 5초 일시 중지 1회. 스크린샷·체감 확인 대기. 발열 체감 불분명 → V12.14.1(영상 유리 설정 토글 + 10fps) 배포됨(3.0.137 / 3.0.138-dev.1).
@@ -33,4 +33,4 @@
 
 V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, 개별 상단 버튼, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
 
-자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
+자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), [2026-12-12.md](2026-12-12.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
