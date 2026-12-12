@@ -253,16 +253,27 @@ EDITS = [
     private LinearGradient liquidPlayerGradient;
     private final RectF liquidPlayerBounds = new RectF();
     private final android.graphics.Matrix liquidPlayerMatrix = new android.graphics.Matrix();
+    // V12.15: YTXTube-style press glow. A soft additive white spot (radius 1.5x bar height,
+    // smoothstep falloff) at the touch point plus a faint flat lift, faded by the press spring.
+    // Unit radial gradient mapped by matrix; no RuntimeShader, capture or per-frame allocation.
+    private static final int[] LIQUID_GLOW_COLORS = {0xFFFFFFFF,0xFFFFFFFF,0xD7FFFFFF,0x80FFFFFF,0x28FFFFFF,0x00FFFFFF};
+    private static final float[] LIQUID_GLOW_STOPS = {0f,0.5f,0.625f,0.75f,0.875f,1f};
+    private android.graphics.RadialGradient liquidGlowGradient;
+    private final android.graphics.Matrix liquidGlowMatrix = new android.graphics.Matrix();
+    private final Paint liquidGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float liquidGlowX = -1f, liquidGlowMatrixX = Float.NaN, liquidGlowMatrixY, liquidGlowMatrixR;
 
     public void liquidTouchPosition(int action,float x) {
         if (!liquidGlassEnabled || !liquidTouch) return;
         if (action == android.view.MotionEvent.ACTION_DOWN) {
             liquidTracking=false;
+            liquidGlowX=x;
             liquidBeginMotion(android.os.SystemClock.uptimeMillis());
             liquidMotion.press(true);
         } else if (action == android.view.MotionEvent.ACTION_MOVE) {
             liquidTracking=true;
             liquidDragCenter=x;
+            liquidGlowX=x;
         } else if (action == android.view.MotionEvent.ACTION_UP
                 || action == android.view.MotionEvent.ACTION_CANCEL
                 || action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
@@ -388,6 +399,44 @@ EDITS = [
         liquidOpticsBounds.inset(edge/2,edge/2);
         canvas.drawRoundRect(liquidOpticsBounds,Math.max(0,radius-edge/2),Math.max(0,radius-edge/2),liquidOpticsPaint);
         liquidOpticsPaint.setShader(null);
+    }
+
+    private void drawLiquidPressGlow(Canvas canvas) {
+        if (!liquidTouch || android.os.Build.VERSION.SDK_INT < 29 || liquidHighlight <= 0f) return;
+        // Read the spring directly: the pill updates liquidPress later in the same frame.
+        final float progress = liquidMotion.pressValue();
+        if (progress <= 0.01f || capsule.width() <= 0 || capsule.height() <= 0) return;
+        final float strength = progress * Math.min(1.25f, liquidHighlight);
+        final float r = capsule.height() * 1.5f;
+        final float x = Math.max(capsule.left, Math.min(capsule.right,
+                liquidGlowX >= 0f ? liquidGlowX : capsule.centerX()));
+        final float y = capsule.centerY();
+        if (liquidGlowGradient == null) {
+            liquidGlowGradient = new android.graphics.RadialGradient(0f,0f,1f,LIQUID_GLOW_COLORS,LIQUID_GLOW_STOPS,Shader.TileMode.CLAMP);
+            liquidGlowMatrixX = Float.NaN;
+        }
+        if (x != liquidGlowMatrixX || y != liquidGlowMatrixY || r != liquidGlowMatrixR) {
+            liquidGlowMatrixX = x; liquidGlowMatrixY = y; liquidGlowMatrixR = r;
+            liquidGlowMatrix.setScale(r, r);
+            liquidGlowMatrix.postTranslate(x, y);
+            liquidGlowGradient.setLocalMatrix(liquidGlowMatrix);
+        }
+        final int save = canvas.save();
+        try {
+            canvas.clipPath(capsulePath);
+            liquidGlowPaint.setBlendMode(android.graphics.BlendMode.PLUS);
+            liquidGlowPaint.setStyle(Paint.Style.FILL);
+            liquidGlowPaint.setShader(null);
+            liquidGlowPaint.setColor(Color.WHITE);
+            liquidGlowPaint.setAlpha(Math.round(255 * Math.min(1f, 0.08f * strength)));
+            canvas.drawRect(capsule, liquidGlowPaint);
+            liquidGlowPaint.setShader(liquidGlowGradient);
+            liquidGlowPaint.setAlpha(Math.round(255 * Math.min(1f, 0.15f * strength)));
+            canvas.drawRect(capsule, liquidGlowPaint);
+            liquidGlowPaint.setShader(null);
+        } finally {
+            canvas.restoreToCount(save);
+        }
     }
 
     private void drawLiquidTint(Canvas canvas, float radius) {
@@ -607,6 +656,7 @@ EDITS = [
             canvas.drawRoundRect(capsule, radius, radius, sheenPaint);""", """            if (liquidGlassEnabled) {
                 if (style == STYLE_DARK_PLAYER) drawLiquidPlayerGlass(canvas, radius);
                 else drawLiquidTint(canvas, radius);
+                drawLiquidPressGlow(canvas);
                 drawLiquidOptics(canvas, capsule, radius, false);
             } else {
                 if (Color.alpha(fillPaint.getColor()) != 0) {
