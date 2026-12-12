@@ -150,3 +150,6 @@
 
 ## V12.15 press glow (YTXTube-style)
 - Tap and hold each tab in dark and light themes, over feed, video and the Shorts bar: a soft white glow appears at the touch point inside the capsule, follows a horizontal drag of the selected pill, and fades with the press spring after release. Confirm nothing is drawn outside the capsule, no glow remains at rest, the glow is absent with touch lens off or highlight 0, and icons stay readable. Check no idle frame loop after release. Light theme makes the additive glow faint by design.
+
+## V12.16 Manager changelog
+- After a main and a dev build, the branch root `CHANGELOG.md` gains one `## [MPP version](release url) (date)` entry and `patches-bundle.json` and `CHANGELOG.md` are the only main/dev differences. The Release body equals that entry plus the build line with the source SHA. In Morphe Manager the bundle's changelog lists the Liquid Glass bullets (YouTube scope) together with the official New Features / Bug Fixes counts, on Stable and Prerelease. A rebuild with no new Liquid Glass section and the same upstream shows the "Rebuilt on…" note. Locally: run `release_notes.py` twice against copies to see the second run adds no duplicate sections.

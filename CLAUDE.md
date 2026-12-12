@@ -11,7 +11,7 @@
    ```sh
    git fetch origin main dev
    git log --oneline -3 origin/main; git log --oneline -3 origin/dev
-   git diff --stat origin/main origin/dev          # 정상: patches-bundle.json만 다름
+   git diff --stat origin/main origin/dev          # 정상: patches-bundle.json, CHANGELOG.md만 다름
    git show origin/main:patches-bundle.json; git show origin/dev:patches-bundle.json
    gh api "repos/Koranoob1/liquid-glass-navigation/actions/runs?per_page=4" --jq '.workflow_runs[]|[.run_number,.head_branch,.head_sha[0:7],.status,.conclusion]|@tsv'
    ```
@@ -113,6 +113,7 @@
 | `LiquidGlassMenuStyle.java`, `LiquidGlassMenusPatch.kt` | 메뉴 광학 스타일, 공식 Glass menus 연동 |
 | `LiquidGlassButtons.java`, `LiquidGlassButtonsPatch.kt` | toolbar 원형 표면, ShortsLayer, 하트 스타일, 의존성 |
 | `sign_mpp.py` | 서명 프로토콜, signer pin 검증 |
+| `CHANGELOG.md`, `release_notes.py` | 우리 변경 내역 원본, Manager용 루트 CHANGELOG.md 항목·Release 본문 생성 |
 | `TESTING.md`, `THIRD_PARTY.md` | 회귀 테스트, 라이선스 고지 |
 | `.github/workflows/build.yml`, `track-upstream.yml` | 공식 Release 확인, 이식, 빌드, 서명, 배포 및 자동 추적 |
 
@@ -155,6 +156,7 @@ logcat -d -v threadtime -s LiquidGlassNavigation
 - 공식 main/dev의 공개 manifest 및 실제 업로드 완료된 Release tag를 기준으로 빌드한다. 내부 V12.x와 MPP 버전은 다르다. MPP는 main=3.0.RUN_NUMBER, dev=3.0.RUN_NUMBER-dev.1. 숫자 버전 순서에 따른 Manager 동작을 고려한다.
 - build.yml은 Java 21, Android SDK 36, Gradle Wrapper를 사용한다. 기존 인증 변수/Secrets 유지. apply.py를 두 번 실행해 idempotency 검증한다. anchor는 정확히 하나 또는 이미 적용된 결과여야 한다. 오류를 무시하거나 무조건 replace하지 않는다.
 - 컴파일: `./gradlew :patches:buildAndroid -PpatchesName="Liquid Glass Navigation (unofficial)" --no-daemon --warning-mode all`. MPP ZIP/classes.dex, 서명 selftest/검증, Release asset, 대응 소스 아카이브, 라이선스/NOTICE를 확인한다. 새 파일 추가 시 ADDITIONS와 소스 아카이브 포함 여부도 검사한다.
+- Morphe Manager는 manifest 옆(브랜치 루트) `CHANGELOG.md`를 변경 내역으로 읽고, 없을 때만 Release 본문을 쓴다. 루트 `CHANGELOG.md`는 publish 단계가 `release_notes.py`로 MPP 버전 항목을 앞에 추가하며 채널별로 다르다(손으로 수정·cherry-pick 금지). 사용자에게 보이는 변경은 `liquid-glass/CHANGELOG.md`에 `## [V…] (YYYY-MM-DD)`, `### ✨ New Features`/`### 🐛 Bug Fixes`, `* **YouTube - <패치>:** 내용` 형식으로 섹션을 추가한다. 이미 실린 항목은 HTML 주석 표식으로 추적한다.
 - `patches-bundle.json`은 성공적인 서명·배포 이후 Actions가 갱신한다. 수동으로 버전을 올리거나 ZIP의 오래된 manifest로 덮어쓰지 않는다. 기존 공개키를 변경하지 않는다. 빌드 실패 시 이전 정상 배포 유지.
 - track-upstream.yml의 cron은 UTC `17 */3 * * *`. 공식 공개 Release 변경 시 채널별 빌드를 실행하고 중복을 피한다.
 - ZIP 반영 시 무결성, 실제 변경 파일, Git blob 해시, 최신 브랜치 충돌을 확인한다. 사용자가 그대로 반영하라고 하면 기능 코드를 임의 수정하지 않는다.
