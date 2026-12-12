@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.145](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.145) (2026-12-12)
+
+<!-- liquid-glass: V12.18 -->
+<!-- upstream: v2.5.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass menus:** Crisper glass edge: a thin light rim lit from above, brightest along the top edge, with a soft glow just inside
+
 ## [3.0.143](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.143) (2026-12-12)
 
 <!-- liquid-glass: V12.17 -->
