@@ -976,17 +976,21 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // TEMPORARY SHORTS_TOP_DIAG (V12.18): once per process, 2s after the first Shorts overlay,
-    // list small visible views in the top 20% of the window so the Shorts top buttons can be
-    // identified. No pixels, no frames, no listeners. Remove after the structure is known.
+    // TEMPORARY SHORTS_TOP_DIAG (V12.18.1): twice per process (3s and 8s after the first Shorts
+    // overlay), dump every visible view that overlaps the top 20% of the window, with depth, so
+    // the Shorts top bar structure (Views or Litho mount content) can be identified. V12.18's
+    // small-clickable filter found nothing. No pixels, no frames, no listeners. Remove after use.
     private static final class TopDiag {
         private static boolean done;
+        private static int lines;
         static void schedule(View overlay) {
             if (done) return;
             done = true;
-            overlay.postDelayed(() -> {
-                try { run(overlay.getRootView()); } catch (RuntimeException ignored) {}
-            }, 2000L);
+            for (long delay : new long[]{3000L, 8000L}) {
+                overlay.postDelayed(() -> {
+                    try { run(overlay.getRootView(), delay); } catch (RuntimeException ignored) {}
+                }, delay);
+            }
         }
         private static String name(View v) {
             String id = "-";
@@ -996,41 +1000,33 @@ public final class LiquidGlassButtons {
             }
             return v.getClass().getSimpleName() + "@" + id;
         }
-        private static void run(View root) {
-            int h = root.getHeight();
-            float d = root.getResources().getDisplayMetrics().density;
-            java.util.List<View> out = new java.util.ArrayList<>();
-            collect(root, out, h, d, 0);
-            android.util.Log.i("LiquidGlassNavigation", "SHORTS_TOP_DIAG window=" + root.getWidth() + "x" + h
-                    + " n=" + out.size());
-            int[] at = new int[2];
-            for (int i = 0; i < out.size() && i < 20; i++) {
-                View v = out.get(i);
-                v.getLocationInWindow(at);
-                StringBuilder up = new StringBuilder();
-                android.view.ViewParent p = v.getParent();
-                for (int k = 0; k < 4 && p instanceof View pv; k++, p = pv.getParent())
-                    up.append(k == 0 ? "" : ">").append(name(pv));
-                CharSequence cd = v.getContentDescription();
-                String desc = cd == null ? "" : cd.toString();
-                if (desc.length() > 24) desc = desc.substring(0, 24);
-                Drawable bg = v.getBackground();
-                android.util.Log.i("LiquidGlassNavigation", "SHORTS_TOP_DIAG " + i + " " + name(v)
-                        + " at=" + at[0] + "," + at[1] + " " + v.getWidth() + "x" + v.getHeight()
-                        + " click=" + v.isClickable() + " bg=" + (bg == null ? "null" : bg.getClass().getSimpleName())
-                        + " pad=" + v.getPaddingLeft() + "," + v.getPaddingTop()
-                        + " desc=" + desc + " up=" + up);
-            }
+        private static void run(View root, long delay) {
+            lines = 0;
+            android.util.Log.i("LiquidGlassNavigation", "SHORTS_TOP_DIAG t=" + delay + " window="
+                    + root.getWidth() + "x" + root.getHeight());
+            walk(root, root.getHeight() * 0.20f, 0, delay);
         }
-        private static void collect(View v, java.util.List<View> out, int h, float d, int depth) {
-            if (depth > 40 || out.size() >= 40 || !v.isShown()) return;
+        private static void walk(View v, float limit, int depth, long delay) {
+            if (lines >= 90 || depth > 60 || !v.isShown()) return;
             int[] at = new int[2];
             v.getLocationInWindow(at);
-            if (at[1] > h * 0.20f) return;
-            if (v.getWidth() > 0 && v.getHeight() > 0 && v.getWidth() <= 160 * d && v.getHeight() <= 120 * d
-                    && at[1] + v.getHeight() > 0 && (v.isClickable() || v instanceof ImageView)) out.add(v);
+            boolean overlaps = at[1] < limit && at[1] + v.getHeight() > 0 && v.getWidth() > 0 && v.getHeight() > 0;
+            if (!overlaps && !(v instanceof ViewGroup)) return;
+            int children = v instanceof ViewGroup g ? g.getChildCount() : 0;
+            if (overlaps) {
+                lines++;
+                CharSequence cd = v.getContentDescription();
+                String desc = cd == null ? "" : cd.toString();
+                if (desc.length() > 20) desc = desc.substring(0, 20);
+                Drawable bg = v.getBackground();
+                android.util.Log.i("LiquidGlassNavigation", "SHORTS_TOP_DIAG t=" + delay + " d" + depth + " "
+                        + name(v) + " at=" + at[0] + "," + at[1] + " " + v.getWidth() + "x" + v.getHeight()
+                        + " ch=" + children + " click=" + v.isClickable()
+                        + " bg=" + (bg == null ? "-" : bg.getClass().getSimpleName())
+                        + (desc.isEmpty() ? "" : " desc=" + desc));
+            }
             if (v instanceof ViewGroup g)
-                for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out, h, d, depth + 1);
+                for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), limit, depth + 1, delay);
         }
     }
 
