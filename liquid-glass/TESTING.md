@@ -153,3 +153,7 @@
 
 ## V12.16 Manager changelog
 - After a main and a dev build, the branch root `CHANGELOG.md` gains one `## [MPP version](release url) (date)` entry and `patches-bundle.json` and `CHANGELOG.md` are the only main/dev differences. The Release body equals that entry plus the build line with the source SHA. In Morphe Manager the bundle's changelog lists the Liquid Glass bullets (YouTube scope) together with the official New Features / Bug Fixes counts, on Stable and Prerelease. A rebuild with no new Liquid Glass section and the same upstream shows the "Rebuilt on…" note. Locally: run `release_notes.py` twice against copies to see the second run adds no duplicate sections.
+
+## V12.17 menus (Menus V11.3)
+- Menu lens shader adds vibrancy (saturation 1.25 on all lens pixels) and chromatic dispersion only inside the edge refraction band (R/B split = 10% of the local bend, 2 extra samples there, zero at the inner band edge). No new capture, pass, listener or animation; 50ms recording interval unchanged. Log once: `V11.3 menu optics effect created`.
+- Test over a colorful thumbnail and a high-contrast black/white page in dark and light themes: video overflow, playlist dialog, comment sheet, nested menus. Check the fringe is subtle (no colored text halo inside the menu, no color seams at corners/edges), center text stays readable, light-theme menu does not look tinted, and native blur fallback (battery saver, severe thermal, Android 12) is unchanged. Compare scroll/open smoothness with V12.16.

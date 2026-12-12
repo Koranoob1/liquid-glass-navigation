@@ -27,6 +27,7 @@ public final class LiquidGlassMenuStyle {
     @RequiresApi(33)
     static final class Optics {
         // V11.2: shallow diffusion, circular edge refraction and analytic bevel lighting.
+        // V11.3: vibrancy (saturation) and edge-band chromatic dispersion, no extra pass.
         private static final String SHADER="""
             uniform shader content;
             uniform float2 size;
@@ -34,6 +35,13 @@ public final class LiquidGlassMenuStyle {
             uniform float edge;
             uniform float strength;
             uniform float bevel;
+            uniform float saturation;
+            uniform float dispersion;
+            half4 vibrant(half4 c){
+                half l=dot(c.rgb,half3(0.2126,0.7152,0.0722));
+                c.rgb=clamp(mix(half3(l),c.rgb,half(saturation)),half3(0.0),half3(c.a));
+                return c;
+            }
             half4 main(float2 xy){
                 float2 p=xy-size*0.5;
                 float r=min(p.y<0.0?corners.x:corners.y,min(size.x,size.y)*0.5);
@@ -42,7 +50,7 @@ public final class LiquidGlassMenuStyle {
                 if(sd>0.0)return content.eval(xy);
                 // Very subtle central magnification, with the edge band handling refraction.
                 float2 centerSample=xy-p*0.025;
-                if(sd< -edge)return content.eval(centerSample);
+                if(sd< -edge)return vibrant(content.eval(centerSample));
                 float2 n;
                 if(q.x>0.0&&q.y>0.0)n=normalize(max(q,float2(0.0)))*sign(p);
                 else n=q.x>q.y?float2(sign(p.x),0.0):float2(0.0,sign(p.y));
@@ -52,8 +60,16 @@ public final class LiquidGlassMenuStyle {
                 float circular=1.0-sqrt(max(0.0,1.0-t*t));
                 float shoulder=t*t*(3.0-2.0*t);
                 float bend=mix(shoulder,circular,0.55)*strength;
-                float2 sampleAt=clamp(centerSample-n*bend,float2(0.5),max(float2(0.5),size-float2(0.5)));
+                float2 lo=float2(0.5),hi=max(float2(0.5),size-float2(0.5));
+                float2 sampleAt=clamp(centerSample-n*bend,lo,hi);
                 half4 c=content.eval(sampleAt);
+                // Dispersion follows the bend, so it fades to zero at the inner band edge.
+                float2 split=n*bend*dispersion;
+                if(dispersion>0.0&&bend>0.5){
+                    c.r=min(content.eval(clamp(sampleAt+split,lo,hi)).r,c.a);
+                    c.b=min(content.eval(clamp(sampleAt-split,lo,hi)).b,c.a);
+                }
+                c=vibrant(c);
                 // Analytic bevel: no extra backdrop sample or render pass.
                 float band=1.0-smoothstep(0.0,bevel,-sd);
                 float direction=dot(n,float2(-0.70710678,-0.70710678));
@@ -73,6 +89,8 @@ public final class LiquidGlassMenuStyle {
             shader.setFloatUniform("edge",Math.max(1f,Math.min(32f*density,Math.min(w,h)*0.34f)));
             shader.setFloatUniform("strength",Math.min(26f*density,Math.min(w,h)*0.22f));
             shader.setFloatUniform("bevel",Math.max(1f,Math.min(5f*density,Math.min(w,h)*0.12f)));
+            shader.setFloatUniform("saturation",1.25f);
+            shader.setFloatUniform("dispersion",0.10f);
             RenderEffect lens=RenderEffect.createRuntimeShaderEffect(shader,"content");
             return blur==null?lens:RenderEffect.createChainEffect(lens,blur);
         }
