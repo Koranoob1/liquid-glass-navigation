@@ -28,6 +28,8 @@ public final class LiquidGlassMenuStyle {
     static final class Optics {
         // V11.2: shallow diffusion, circular edge refraction and analytic bevel lighting.
         // V11.3: vibrancy (saturation) and edge-band chromatic dispersion, no extra pass.
+        // V11.4: two-layer specular highlight (thin bright rim + soft inner glow) lit from
+        // the top, brightest along the top edge and faint on the opposite edge.
         private static final String SHADER="""
             uniform shader content;
             uniform float2 size;
@@ -37,6 +39,7 @@ public final class LiquidGlassMenuStyle {
             uniform float bevel;
             uniform float saturation;
             uniform float dispersion;
+            uniform float rimWidth;
             half4 vibrant(half4 c){
                 half l=dot(c.rgb,half3(0.2126,0.7152,0.0722));
                 c.rgb=clamp(mix(half3(l),c.rgb,half(saturation)),half3(0.0),half3(c.a));
@@ -70,13 +73,16 @@ public final class LiquidGlassMenuStyle {
                     c.b=min(content.eval(clamp(sampleAt-split,lo,hi)).b,c.a);
                 }
                 c=vibrant(c);
-                // Analytic bevel: no extra backdrop sample or render pass.
+                // Analytic highlight: no extra backdrop sample or render pass.
                 float band=1.0-smoothstep(0.0,bevel,-sd);
-                float direction=dot(n,float2(-0.70710678,-0.70710678));
+                float rim=1.0-smoothstep(0.0,rimWidth,-sd);
+                float direction=dot(n,float2(-0.4472136,-0.8944272));
                 float front=max(direction,0.0);
                 float back=max(-direction,0.0);
-                float glint=band*(0.035+0.17*front*front+0.065*back*back);
-                float shade=band*(1.0-band)*0.20*back;
+                float f2=front*front;
+                float glint=rim*(0.05+0.32*f2*front+0.12*back*back)
+                        +band*(0.02+0.11*f2+0.035*back*back);
+                float shade=band*(1.0-band)*0.16*back;
                 c.rgb=mix(c.rgb,half3(c.a),half(glint));
                 c.rgb*=half(1.0-shade);
                 return c;
@@ -91,6 +97,7 @@ public final class LiquidGlassMenuStyle {
             shader.setFloatUniform("bevel",Math.max(1f,Math.min(5f*density,Math.min(w,h)*0.12f)));
             shader.setFloatUniform("saturation",1.25f);
             shader.setFloatUniform("dispersion",0.10f);
+            shader.setFloatUniform("rimWidth",Math.max(1f,Math.min(1.4f*density,Math.min(w,h)*0.04f)));
             RenderEffect lens=RenderEffect.createRuntimeShaderEffect(shader,"content");
             return blur==null?lens:RenderEffect.createChainEffect(lens,blur);
         }
