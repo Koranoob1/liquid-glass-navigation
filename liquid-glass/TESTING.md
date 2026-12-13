@@ -167,3 +167,4 @@
 ## V12.19 Shorts top bar glass
 - Shorts header search and "more" (Toolbar@toolbar > Litho host > clickable ComponentHost 40dp with one 24dp ImageView) get the toolbar glass circle (dark style, ~37dp) as the cell background on the existing Shorts button scan; the surface draws only while the cell keeps the content description it was installed with. `SHORTS_TOP_DIAG` removed.
 - Test: Shorts tab and Shorts opened from Home/channel, swipe several Shorts, image posts (top bar), open/close Shorts search and the more menu, tap/long-press ripple, then go Home/Subscriptions/You: no stray circles on other toolbar items (logo, avatar), no double circle on Home search/notifications/cast, toolbar layout unchanged. Light theme, rotation, Liquid Glass buttons deselected (no circles).
+- V12.19.1: Shorts top bar circles capped at 38dp (was the 44dp toolbar cap); ordinary toolbar circles unchanged. Compare with the right-side action circles.
