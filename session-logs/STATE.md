@@ -12,7 +12,7 @@
 
 ## 진행 중인 작업
 
-- **V12.19 배포(Stable 3.0.151 / 소스 `c313d42`, Prerelease 3.0.152-dev.1 / 소스 `79cde9a`, Actions #151/#152 성공)**: Shorts 상단 검색·추가 작업 유리 원(Litho ComponentHost background, contentDescription 바인딩), SHORTS_TOP_DIAG 제거. 실기기 확인 대기: 원 위치/크기, Home 상단 이중 원·엉뚱한 원 없음. 메뉴 반사광(V11.4) 스크린샷도 대기.
+- **V12.19 배포(Stable 3.0.151 / 소스 `c313d42`, Prerelease 3.0.152-dev.1 / 소스 `79cde9a`, Actions #151/#152 성공)**: Shorts 상단 검색·추가 작업 유리 원(Litho ComponentHost background, contentDescription 바인딩), SHORTS_TOP_DIAG 제거. 실기기: Shorts 상단 소리·검색·추가 작업 3개 원 표시·중심 일치(스크린샷), 지름 약 44dp로 액션 원(38dp)보다 큼. 대기: Home 상단 이중 원·엉뚱한 원, 크기 조정 의견. 메뉴 반사광(V11.4) 스크린샷도 대기.
 
 - **V12.18.2 배포(Stable 3.0.149 / 소스 `22c829f`, Prerelease 3.0.150-dev.1 / 소스 `45c82a7`, Actions #149/#150 성공)**: V12.18(메뉴 반사광 두 겹, Menus V11.4, 실기기 셰이더 생성 확인·스크린샷 대기) + 임시 `SHORTS_TOP_DIAG`(V12.18 n=0, V12.18.1 분리 subtree라 0줄 → Activity decor 탐색으로 수정, 결론 후 제거). 다음: 사용자 logcat → Shorts 상단 버튼 유리 구현.
 
