@@ -1566,7 +1566,8 @@ public final class LiquidGlassButtons {
                 shape.setEmpty();
                 return;
             }
-            float diameter = Math.min(Math.min(w,h)-3f*density,(shorts ? 48f : 44f)*density);
+            // V12.19.1: Shorts top bar cells (bound) match the 38dp Shorts action circles.
+            float diameter = Math.min(Math.min(w,h)-3f*density,(shorts ? 48f : boundDesc != null ? 38f : 44f)*density);
             if (shorts) diameter = Math.min(diameter,Math.min(icon.getWidth(),icon.getHeight())+16f*density);
             if (diameter <= 0f) { shape.setEmpty(); return; }
             float r = diameter/2f;
