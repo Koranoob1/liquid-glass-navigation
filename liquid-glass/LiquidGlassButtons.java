@@ -164,10 +164,10 @@ public final class LiquidGlassButtons {
             rim.setShader(rimGradient);
             overlay.addView(this, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            TopDiag.schedule(overlay);
         }
 
         public void setTargets(List<View> cells, List<View> icons) {
+            try { scanShortsToolbar(this); } catch (RuntimeException ignored) {}
             // Preserve the same target objects on ordinary 250ms scans.
             boolean same = cells.size() == targets.size();
             for (int i=0; same && i<cells.size(); i++)
@@ -976,68 +976,42 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // TEMPORARY SHORTS_TOP_DIAG (V12.18.1, V12.18.2 activity window): twice per process (3s and 8s after the first Shorts
-    // overlay), dump every visible view that overlaps the top 20% of the window, with depth, so
-    // the Shorts top bar structure (Views or Litho mount content) can be identified. V12.18's
-    // small-clickable filter found nothing. No pixels, no frames, no listeners. Remove after use.
-    private static final class TopDiag {
-        private static boolean done;
-        private static int lines;
-        static void schedule(View overlay) {
-            if (done) return;
-            done = true;
-            for (long delay : new long[]{3000L, 8000L}) {
-                overlay.postDelayed(() -> {
-                    try { run(overlay, delay); } catch (RuntimeException ignored) {}
-                }, delay);
-            }
+    // V12.18.3: Shorts top bar. Device diagnostics (V12.18–V12.18.2) showed the Shorts header
+    // is Toolbar@toolbar > FrameLayout > FrameLayout > Litho host, with search and "more" as
+    // clickable ComponentHost cells (40dp) that each hold one 24dp ImageView. The app toolbar
+    // hook never sees them. Style them on the existing Shorts button scan: cached toolbar,
+    // a walk of a few toolbar views, no frame requests. Each surface is bound to the cell's
+    // content description so a recycled Litho host never keeps a circle for other content.
+    private static WeakReference<View> shortsToolbar = new WeakReference<>(null);
+    private static int toolbarId = -1;
+
+    static void scanShortsToolbar(View from) {
+        if (from == null || !from.isAttachedToWindow()) return;
+        View toolbar = shortsToolbar.get();
+        if (toolbar == null || !toolbar.isAttachedToWindow()) {
+            if (toolbarId == -1)
+                toolbarId = from.getResources().getIdentifier("toolbar", "id", from.getContext().getPackageName());
+            if (toolbarId == 0) return;
+            toolbar = from.getRootView().findViewById(toolbarId);
+            shortsToolbar = new WeakReference<>(toolbar);
+            if (toolbar == null) return;
         }
-        private static String name(View v) {
-            String id = "-";
-            int value = v.getId();
-            if (value != View.NO_ID) {
-                try { id = v.getResources().getResourceEntryName(value); } catch (RuntimeException e) { id = "#"; }
+        if (toolbar.isShown()) visitShortsToolbar(toolbar, 0, from.getResources().getDisplayMetrics().density);
+    }
+
+    private static void visitShortsToolbar(View v, int depth, float density) {
+        if (!(v instanceof ViewGroup group) || depth > 6) return;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            CharSequence desc = child.getContentDescription();
+            if (child.isClickable() && lithoLike(child) && child instanceof ViewGroup cell && cell.getChildCount() == 1
+                    && cell.getChildAt(0) instanceof ImageView icon && desc != null && desc.length() > 0
+                    && icon.getWidth() > 0 && icon.getWidth() <= 32f * density) {
+                installBound(cell, icon, desc.toString());
+            } else {
+                visitShortsToolbar(child, depth + 1, density);
             }
-            return v.getClass().getSimpleName() + "@" + id;
-        }
-        private static void run(View overlay, long delay) {
-            lines = 0;
-            // V12.18.2: the first overlay's getRootView() was a detached 1080x2045 subtree
-            // (a prefetched Shorts page), so walk the activity window instead.
-            View subtree = overlay.getRootView();
-            View root = null;
-            android.content.Context c = overlay.getContext();
-            for (int i = 0; i < 6 && c instanceof android.content.ContextWrapper; i++) {
-                if (c instanceof android.app.Activity a) { root = a.getWindow().getDecorView(); break; }
-                c = ((android.content.ContextWrapper) c).getBaseContext();
-            }
-            if (root == null) root = subtree;
-            android.util.Log.i("LiquidGlassNavigation", "SHORTS_TOP_DIAG t=" + delay + " root=" + name(root) + " "
-                    + root.getWidth() + "x" + root.getHeight() + " overlayAttached=" + overlay.isAttachedToWindow()
-                    + " overlayRoot=" + name(subtree) + " " + subtree.getWidth() + "x" + subtree.getHeight());
-            walk(root, root.getHeight() * 0.20f, 0, delay);
-        }
-        private static void walk(View v, float limit, int depth, long delay) {
-            if (lines >= 90 || depth > 60 || !v.isShown()) return;
-            int[] at = new int[2];
-            v.getLocationInWindow(at);
-            boolean overlaps = at[1] < limit && at[1] + v.getHeight() > 0 && v.getWidth() > 0 && v.getHeight() > 0;
-            if (!overlaps && !(v instanceof ViewGroup)) return;
-            int children = v instanceof ViewGroup g ? g.getChildCount() : 0;
-            if (overlaps) {
-                lines++;
-                CharSequence cd = v.getContentDescription();
-                String desc = cd == null ? "" : cd.toString();
-                if (desc.length() > 20) desc = desc.substring(0, 20);
-                Drawable bg = v.getBackground();
-                android.util.Log.i("LiquidGlassNavigation", "SHORTS_TOP_DIAG t=" + delay + " d" + depth + " "
-                        + name(v) + " at=" + at[0] + "," + at[1] + " " + v.getWidth() + "x" + v.getHeight()
-                        + " ch=" + children + " click=" + v.isClickable()
-                        + " bg=" + (bg == null ? "-" : bg.getClass().getSimpleName())
-                        + (desc.isEmpty() ? "" : " desc=" + desc));
-            }
-            if (v instanceof ViewGroup g)
-                for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), limit, depth + 1, delay);
         }
     }
 
@@ -1331,6 +1305,20 @@ public final class LiquidGlassButtons {
     }
 
     private static void install(View view, View icon, boolean shorts) {
+        install(view, icon, shorts, shorts || Utils.isDarkModeEnabled(), null);
+    }
+
+    /** Shorts top bar cell: dark style over video, bound to its content description. */
+    private static void installBound(View view, View icon, String desc) {
+        if (view.getBackground() instanceof ButtonBackground current) {
+            current.surface.setAnchor(icon);
+            current.surface.bind(desc);
+            return;
+        }
+        install(view, icon, false, true, desc);
+    }
+
+    private static void install(View view, View icon, boolean shorts, boolean dark, String desc) {
         if (!isPatchIncluded() || view == null) return;
         try {
             Drawable original = view.getBackground();
@@ -1349,7 +1337,8 @@ public final class LiquidGlassButtons {
             int right = relative ? view.getPaddingEnd() : view.getPaddingRight();
             int top = view.getPaddingTop(), bottom = view.getPaddingBottom();
             GlassSurface glass = new GlassSurface(view.getResources().getDisplayMetrics().density,
-                    shorts, shorts || Utils.isDarkModeEnabled(), view, icon);
+                    shorts, dark, view, icon);
+            glass.bind(desc);
             ButtonBackground background = new ButtonBackground(glass, original, safe);
             view.setBackground(background);
             // View.setBackground detaches the old callback; it is now the ripple layer's callback.
@@ -1390,6 +1379,9 @@ public final class LiquidGlassButtons {
         private int labelCount;
         private float iconOffset, labelOffset;
         private float labelBottom;
+        private String boundDesc;
+
+        void bind(String desc) { boundDesc = desc; }
 
         GlassSurface(float density, boolean shorts, boolean dark, View owner, View icon) {
             this.density = density;
@@ -1552,6 +1544,11 @@ public final class LiquidGlassButtons {
         private void updateShape(Rect b) {
             float w = b.width(), h = b.height();
             View host = owner.get(), icon = anchor.get();
+            if (host != null && boundDesc != null && (host.getContentDescription() == null
+                    || !boundDesc.contentEquals(host.getContentDescription()))) {
+                shape.setEmpty();
+                return;
+            }
             if (host == null || icon == null || w < 24f*density || h < 24f*density
                     || w > 100f*density || h > 130f*density) {
                 shape.setEmpty();

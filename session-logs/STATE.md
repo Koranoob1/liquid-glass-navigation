@@ -12,6 +12,8 @@
 
 ## 진행 중인 작업
 
+- **V12.19 준비(작업 브랜치, 배포 승인 대기)**: Shorts 상단 검색·추가 작업 버튼 유리 원(Toolbar 안 Litho ComponentHost background, contentDescription 바인딩), SHORTS_TOP_DIAG 제거. 확인할 것: Home 상단 이중 원/엉뚱한 원 없음.
+
 - **V12.18.2 배포(Stable 3.0.149 / 소스 `22c829f`, Prerelease 3.0.150-dev.1 / 소스 `45c82a7`, Actions #149/#150 성공)**: V12.18(메뉴 반사광 두 겹, Menus V11.4, 실기기 셰이더 생성 확인·스크린샷 대기) + 임시 `SHORTS_TOP_DIAG`(V12.18 n=0, V12.18.1 분리 subtree라 0줄 → Activity decor 탐색으로 수정, 결론 후 제거). 다음: 사용자 logcat → Shorts 상단 버튼 유리 구현.
 
 - **V12.17 배포 완료(Stable 3.0.143 / 소스 `77d521d`, Prerelease 3.0.144-dev.1 / 소스 `24cf717`, Actions #143/#144 성공, Release draft=false·자산 7개, 공개키 동일)**: 메뉴 채도 1.25 + 가장자리 색 분산(Menus V11.3). 실기기: logcat `V11.3 menu optics effect created`·fallback 경고 없음, 다크 스크린샷 글자 번짐 없음 확인. 사용자 "괜찮은데?"(2026-12-12) → 현재 값 유지로 완료. V12.16 Manager 변경 내역 실기기 정상, 다음 빌드 중복 없음 확인.
@@ -39,4 +41,4 @@
 
 V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, 개별 상단 버튼, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
 
-자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), [2026-12-12.md](2026-12-12.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
+자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), [2026-12-12.md](2026-12-12.md), [2026-12-13.md](2026-12-13.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
