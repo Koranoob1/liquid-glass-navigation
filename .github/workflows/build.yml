@@ -157,6 +157,8 @@ jobs:
           name: liquid-glass-bundle
           path: output/
           if-no-files-found: error
+          # Only passed from build to publish; the Release keeps the output.
+          retention-days: 1
 
   publish:
     name: Publish Manager update
