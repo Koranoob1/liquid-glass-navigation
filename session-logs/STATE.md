@@ -12,6 +12,8 @@
 
 ## 진행 중인 작업
 
+- **번들 변경 없으면 배포 생략(작업 브랜치, 승인 대기)**: same_bundle.py + build.yml force 입력 + manifest source_commit. 반영 push 자체가 생략되는지 Actions로 확인 예정.
+
 - **Actions 저장 용량 정리 완료(2026-12-16)**: 기존 artifact 175개(약 6GB) 삭제, build.yml `retention-days: 1`(Actions #159/#160 성공, 새 artifact 1일 만료 확인). 최신: Stable 3.0.159(v2.6.0, 소스 `de396cb`), Prerelease 3.0.160-dev.1(v2.7.0-dev.3, 소스 `d88f9ff`). #156 dev 실패 원인 미확인. V12.19.1 실기기(38dp, Home 이중 원, 메뉴 반사광) 확인 대기.
 
 - **V12.19.1 배포(Stable 3.0.153 / 소스 `c94336e`, Prerelease 3.0.154-dev.1 / 소스 `de744e6`, Actions #153/#154 성공)**: Shorts 상단 소리·검색·추가 작업 유리 원(V12.19, 실기기 표시 확인) 지름 38dp로 축소. 대기: 38dp 확인, Home 상단 이중 원·엉뚱한 원 없음, 메뉴 반사광(V11.4) 스크린샷.
