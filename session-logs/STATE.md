@@ -12,7 +12,7 @@
 
 ## 진행 중인 작업
 
-- **Actions 저장 용량 100%(2026-12-16 알림)**: artifact 175개 약 6GB, 90일 기본 보관이 원인. 제안: 기존 artifact 삭제 + build.yml `retention-days: 1` + 사용자 budget \$0. 사용자 승인 대기. 자동 추적 배포: Stable 3.0.157(v2.6.0), Prerelease 3.0.158-dev.1(v2.7.0-dev.1), #156 dev 실패 원인 미확인.
+- **Actions 저장 용량 정리 완료(2026-12-16)**: 기존 artifact 175개(약 6GB) 삭제, build.yml `retention-days: 1`(Actions #159/#160 성공, 새 artifact 1일 만료 확인). 최신: Stable 3.0.159(v2.6.0, 소스 `de396cb`), Prerelease 3.0.160-dev.1(v2.7.0-dev.3, 소스 `d88f9ff`). #156 dev 실패 원인 미확인. V12.19.1 실기기(38dp, Home 이중 원, 메뉴 반사광) 확인 대기.
 
 - **V12.19.1 배포(Stable 3.0.153 / 소스 `c94336e`, Prerelease 3.0.154-dev.1 / 소스 `de744e6`, Actions #153/#154 성공)**: Shorts 상단 소리·검색·추가 작업 유리 원(V12.19, 실기기 표시 확인) 지름 38dp로 축소. 대기: 38dp 확인, Home 상단 이중 원·엉뚱한 원 없음, 메뉴 반사광(V11.4) 스크린샷.
 
