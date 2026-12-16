@@ -12,7 +12,7 @@
 
 ## 진행 중인 작업
 
-- **번들 변경 없으면 배포 생략(작업 브랜치, 승인 대기)**: same_bundle.py + build.yml force 입력 + manifest source_commit. 반영 push 자체가 생략되는지 Actions로 확인 예정.
+- **번들 변경 없으면 배포 생략(완료, 2026-12-16)**: same_bundle.py + build.yml(force 입력, source_commit). #161/#162에서 새 Release·manifest 없이 끝남 확인. 최신 배포는 여전히 Stable 3.0.159 / Prerelease 3.0.160-dev.1.
 
 - **Actions 저장 용량 정리 완료(2026-12-16)**: 기존 artifact 175개(약 6GB) 삭제, build.yml `retention-days: 1`(Actions #159/#160 성공, 새 artifact 1일 만료 확인). 최신: Stable 3.0.159(v2.6.0, 소스 `de396cb`), Prerelease 3.0.160-dev.1(v2.7.0-dev.3, 소스 `d88f9ff`). #156 dev 실패 원인 미확인. V12.19.1 실기기(38dp, Home 이중 원, 메뉴 반사광) 확인 대기.
 
