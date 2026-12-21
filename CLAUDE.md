@@ -131,6 +131,7 @@
 - 메뉴 V11.2는 과도한 frosted glass를 줄였으며, 사용자 설정 블러의 약 40%, 32dp 굴절 영역, 26dp 변위, analytic bevel, 50ms 캐시, 단일 배경 샘플링이 주요 기준이다.
 - 작은 버튼은 현재 실제 영상 굴절이 아닌 경량 LinearGradient fill/rim 방식이다. 실제 굴절이라고 과장하지 않는다. 기존 네이티브 클릭, ripple, padding, 배지 및 아이콘을 보존한다. 전체 상단바를 감싸지 않는다.
 - 하단바 가장자리 굴절(V12.20): refractionAmount = min(42dp×bend, 캡슐 높이), refractionHeight는 22dp×bend(≤높이×0.49) 유지 — 바깥 몇 dp가 안쪽 내용을 뒤집어 보여주는 두꺼운 유리 테두리 효과. 샘플 수는 그대로.
+- 하단바 iOS식 외형(V12.21, 사용자 참고 사진 기준): 셰이더 `frost`/`frostLevel`(몸통 회색 frosted, 다크 0.36→0.30 / 라이트 0.30→0.82), `outline`(바깥 1.6dp 어둡게, 반사광은 그 안쪽), Raw 경로 블러 최소 5dp. 선택 pill은 frost 0.42→0.58(누르면 70% 감소), edgeLight 최대 0.85, outline 0. 사용자 요청 없이 맑은 몸통으로 되돌리지 않는다.
 
 ## 5. Shorts 버튼 규칙
 

@@ -42,6 +42,9 @@ final class LiquidGlassRenderer {
         uniform float darkTheme;
         uniform float tintStrength;
         uniform float magnification;
+        uniform float frost;
+        uniform float frostLevel;
+        uniform float outline;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -119,6 +122,19 @@ final class LiquidGlassRenderer {
                 half low = min(color.r,min(color.g,color.b));
                 half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.20)*a-low);
                 color.rgb = min(color.rgb+lift,half3(a));
+            }
+            // V12.21: even grey frosted body (iOS-style). Desaturate, then pull toward one
+            // grey level so the bar reads the same over any content.
+            if (frost > 0.001) {
+                half luma = dot(color.rgb, half3(0.299,0.587,0.114));
+                half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.6)));
+                color.rgb = mix(color.rgb, grey, half(frost));
+            }
+            // V12.21: thin dark outer outline; the specular rim stays just inside it.
+            if (outline > 0.001) {
+                float ow = max(1.0, outline);
+                half edge = half(1.0 - smoothstep(0.35*ow, ow, depth));
+                color.rgb *= half(1.0) - half(darkTheme > 0.5 ? 0.62 : 0.30)*edge;
             }
             return color;
         }
@@ -361,8 +377,14 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("tintStrength",tint);
             shader.setFloatUniform("darkTheme",dark?1f:0f);
             shader.setFloatUniform("magnification",0f);
+            // V12.21: frosted grey body + dark outline (reference: iOS YouTube bar).
+            shader.setFloatUniform("frost",dark?0.36f:0.30f);
+            shader.setFloatUniform("frostLevel",dark?0.30f:0.82f);
+            shader.setFloatUniform("outline",1.6f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
             float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
+            // V12.21: frosted body needs a visible blur; floor it on the raw path.
+            if(raw) blurDpActual=Math.max(blurDpActual,5f);
             if(blurDpActual>0.01f) {
                 if(cachedBlur==null||cachedDensity!=density||rawSources!=raw) {
                     float blur=Math.max(0.5f,blurDpActual*density);
@@ -420,7 +442,11 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("refractionAmount",(13f+9f*progress)*density*bend);
             selectionShader.setFloatUniform("chromaticAberration",bend>0f?(quality==2?0.20f+0.12f*progress:0.12f*progress):0f);
             selectionShader.setFloatUniform("magnification",Math.min(0.32f,(0.16f+0.08f*progress)*bend));
-            selectionShader.setFloatUniform("edgeLight",Math.min(0.52f,(0.26f+0.12f*progress)*shine));
+            // V12.21: brighter, separate lens: lighter grey at rest, clearer when held, strong rim.
+            selectionShader.setFloatUniform("edgeLight",Math.min(0.85f,(0.50f+0.15f*progress)*shine));
+            selectionShader.setFloatUniform("frost",(lastDark?0.42f:0.30f)*(1f-0.7f*progress));
+            selectionShader.setFloatUniform("frostLevel",lastDark?0.58f:0.95f);
+            selectionShader.setFloatUniform("outline",0f);
             selectionShader.setFloatUniform("tintStrength",tint);
             selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
             selectionDark=lastDark;
