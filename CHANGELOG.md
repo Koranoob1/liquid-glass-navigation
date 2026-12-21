@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.191](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.191) (2026-12-21)
+
+<!-- liquid-glass: V12.22.1 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** The selected tab lens no longer shows sharp, oversaturated content that looked like a sticker over the bar; it is now blurred like the bar and only slightly lighter
+
 ## [3.0.189](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.189) (2026-12-21)
 
 <!-- liquid-glass: V12.22 -->
