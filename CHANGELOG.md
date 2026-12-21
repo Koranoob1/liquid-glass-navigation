@@ -2,6 +2,16 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.179](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.179) (2026-12-21)
+
+<!-- liquid-glass: V12.19.2 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** Works with the Shorts view count added in official Morphe Patches 2.7.0-dev.10 (the view count cell gets no glass circle)
+* **YouTube - Liquid Glass navigation:** Works with the new navigation bar touch hook of official Morphe Patches 2.7.0-dev.10
+
 ## [3.0.159](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.159) (2026-12-16)
 
 <!-- upstream: v2.6.0 -->
