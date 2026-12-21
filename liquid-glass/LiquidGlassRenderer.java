@@ -127,7 +127,7 @@ final class LiquidGlassRenderer {
             // grey level so the bar reads the same over any content.
             if (frost > 0.001) {
                 half luma = dot(color.rgb, half3(0.299,0.587,0.114));
-                half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.6)));
+                half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.8)));
                 color.rgb = mix(color.rgb, grey, half(frost));
             }
             // V12.21: thin dark outer outline; the specular rim stays just inside it.
@@ -378,8 +378,9 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("darkTheme",dark?1f:0f);
             shader.setFloatUniform("magnification",0f);
             // V12.21: frosted grey body + dark outline (reference: iOS YouTube bar).
-            shader.setFloatUniform("frost",dark?0.36f:0.30f);
-            shader.setFloatUniform("frostLevel",dark?0.30f:0.82f);
+            // V12.21.1: more neutral and darker grey (user feedback: body followed content colour).
+            shader.setFloatUniform("frost",dark?0.60f:0.48f);
+            shader.setFloatUniform("frostLevel",dark?0.24f:0.78f);
             shader.setFloatUniform("outline",1.6f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
             float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
