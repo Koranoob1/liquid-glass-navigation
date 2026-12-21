@@ -308,7 +308,11 @@ final class LiquidGlassRenderer {
                 rescanned=true;
             }
             raw=!sources.isEmpty();
-        } else {sources.clear();sourceParents.clear();lastScan=-10000L;}
+            if(!raw && !rescanned) diagReason="cachedEmpty";
+        } else {
+            sources.clear();sourceParents.clear();lastScan=-10000L;
+            diagReason=preferRaw?"retryWait":"nativeOnly";
+        }
         final boolean refreshRaw=raw && (!sourceWasRaw||!capture.hasDisplayList()
                 ||geometryChanged||rescanned||now-lastRawRecord>=interval);
         if(refreshRaw) {
@@ -336,7 +340,7 @@ final class LiquidGlassRenderer {
             if(success) {
                 lastRawRecord=now; lastRawX=targetLocation[0];lastRawY=targetLocation[1];
                 rawBounds.set(capsule);
-            } else {raw=false;sources.clear();sourceParents.clear();lastScan=-10000L;nativeDirty=true;}
+            } else {raw=false;sources.clear();sourceParents.clear();lastScan=-10000L;nativeDirty=true;diagReason="captureFail";}
         }
         if(!raw) {
             if(background==null) return false;
@@ -361,6 +365,7 @@ final class LiquidGlassRenderer {
                 lastNativeBounds.set(bounds);lastNativeCapsule.set(capsule);
             }
         } else {lastNativeBackground=null;nativeDirty=true;}
+        diagTransition(target,raw);
         sourceWasRaw=raw;
         if(captureW!=w||captureH!=h||!node.hasDisplayList()) {
             capture.setPosition(0,0,w,h);
@@ -529,7 +534,10 @@ final class LiquidGlassRenderer {
     private void collectSources(View target) {
         sources.clear();
         sourceParents.clear();
+        diagSkipSurface=diagSkipHidden=diagSkipZ=diagSkipOutside=0;
+        diagSkipped.setLength(0);
         if (!targetRect(target)) {
+            diagReason="noTargetRect";
             staleOffscreen = true;
             frameStale = true;
             return;
@@ -538,8 +546,41 @@ final class LiquidGlassRenderer {
         // intersecting the target's visible area are considered; never record an ancestor.
         coverage.setEmpty();
         collectEarlierSiblings(target, 0);
-        if((long)coverage.width()*coverage.height()<Math.max(1L,(long)targetVisible.width()*targetVisible.height())*0.55f) {
+        final long targetArea=Math.max(1L,(long)targetVisible.width()*targetVisible.height());
+        diagCoverage=(int)(100L*coverage.width()*coverage.height()/targetArea);
+        diagSources=sources.size();
+        if((long)coverage.width()*coverage.height()<targetArea*0.55f) {
+            diagReason=sources.isEmpty()?"noSources":"lowCoverage";
             sources.clear();sourceParents.clear();
+        } else diagReason="ok";
+    }
+
+    // TEMP V12.22.2 RAW_DIAG: why the bar falls back from raw (real content) to native
+    // (app background only). Logged only on a raw<->native change, at most 16 lines per
+    // process. No pixel reads, no extra frames. Remove once the cause is known.
+    private static int diagLines;
+    private String diagReason="init";
+    private int diagCoverage, diagSources, diagSkipSurface, diagSkipHidden, diagSkipZ, diagSkipOutside;
+    private final StringBuilder diagSkipped = new StringBuilder();
+    private boolean diagHasState, diagLastRaw;
+    private void diagTransition(View target, boolean raw) {
+        if (diagHasState && diagLastRaw == raw) return;
+        diagHasState = true;
+        diagLastRaw = raw;
+        if (diagLines >= 16) return;
+        diagLines++;
+        android.util.Log.i("LiquidGlassNavigation", "RAW_DIAG " + (raw ? "raw" : "native")
+                + " reason=" + diagReason + " q=" + quality
+                + " cover=" + diagCoverage + "% n=" + diagSources
+                + " skip[surface=" + diagSkipSurface + " hidden=" + diagSkipHidden
+                + " z=" + diagSkipZ + " outside=" + diagSkipOutside + "]"
+                + " target=" + targetVisible.toShortString() + " displaced=" + displaced
+                + " bg=" + (target.getBackground() != null)
+                + (diagSkipped.length() > 0 ? " skipped=" + diagSkipped : ""));
+    }
+    private void diagSkip(View child, String why) {
+        if (diagSkipped.length() < 200) {
+            diagSkipped.append(child.getClass().getSimpleName()).append('@').append(why).append(',');
         }
     }
 
@@ -550,11 +591,17 @@ final class LiquidGlassRenderer {
             View child = group.getChildAt(i);
             if (child == branch) break;
             if (sources.size() >= 12) break;
-            if (child instanceof SurfaceView || child instanceof TextureView
-                    || !child.isShown() || child.getAlpha() <= 0
-                    || child.getZ() > branch.getZ()
-                    || !child.getGlobalVisibleRect(visible)
-                    || !Rect.intersects(visible, targetVisible)) continue;
+            if (child instanceof SurfaceView || child instanceof TextureView) {
+                if (child.getGlobalVisibleRect(visible) && Rect.intersects(visible, targetVisible)) {
+                    diagSkipSurface++; diagSkip(child, "surface");
+                }
+                continue;
+            }
+            if (!child.isShown() || child.getAlpha() <= 0) { diagSkipHidden++; continue; }
+            if (!child.getGlobalVisibleRect(visible) || !Rect.intersects(visible, targetVisible)) {
+                diagSkipOutside++; continue;
+            }
+            if (child.getZ() > branch.getZ()) { diagSkipZ++; diagSkip(child, "z"); continue; }
             sources.add(child);
             sourceParents.add(group);
             if(visible.intersect(targetVisible)) coverage.union(visible);
