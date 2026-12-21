@@ -1,10 +1,11 @@
 {
-  "version": "3.0.159",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.159/patches-3.0.159.mpp",
-  "created_at": "2026-12-16T04:05:59+00:00",
-  "description": "Rebuilt on official Morphe Patches v2.6.0 with no Liquid Glass changes.\n\n---\n\nUnofficial Liquid Glass Navigation build from de396cb2989cf900229643dd007666799bebc3c5; upstream v2.6.0 (38d767448dfaec76a5d4d8ef1a007f958bdcb8d9). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.179",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.179/patches-3.0.179.mpp",
+  "created_at": "2026-12-21T11:29:57+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass buttons:** Works with the Shorts view count added in official Morphe Patches 2.7.0-dev.10 (the view count cell gets no glass circle)\n* **YouTube - Liquid Glass navigation:** Works with the new navigation bar touch hook of official Morphe Patches 2.7.0-dev.10\n\n---\n\nUnofficial Liquid Glass Navigation build from eb41b37ab3818784ab4f24a4b6d32b185c11b58d; upstream v2.6.0 (38d767448dfaec76a5d4d8ef1a007f958bdcb8d9). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.6.0",
-  "upstream_commit": "38d767448dfaec76a5d4d8ef1a007f958bdcb8d9"
+  "upstream_commit": "38d767448dfaec76a5d4d8ef1a007f958bdcb8d9",
+  "source_commit": "eb41b37ab3818784ab4f24a4b6d32b185c11b58d"
 }
