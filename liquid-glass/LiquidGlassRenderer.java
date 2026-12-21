@@ -45,6 +45,7 @@ final class LiquidGlassRenderer {
         uniform float frost;
         uniform float frostLevel;
         uniform float outline;
+        uniform float sheen;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -129,6 +130,12 @@ final class LiquidGlassRenderer {
                 half luma = dot(color.rgb, half3(0.299,0.587,0.114));
                 half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.8)));
                 color.rgb = mix(color.rgb, grey, half(frost));
+            }
+            // V12.21.2: soft light sheen in the upper part, so the grey reads as glass, not plastic.
+            if (sheen > 0.001) {
+                float hgt = max(1.0, capsule.w - capsule.y);
+                half glow = half(sheen * (1.0 - smoothstep(0.0, 0.55*hgt, coord.y - capsule.y)));
+                color.rgb = min(color.rgb + half3(glow*a), half3(a));
             }
             // V12.21: thin dark outer outline; the specular rim stays just inside it.
             if (outline > 0.001) {
@@ -379,8 +386,10 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("magnification",0f);
             // V12.21: frosted grey body + dark outline (reference: iOS YouTube bar).
             // V12.21.1: more neutral and darker grey (user feedback: body followed content colour).
-            shader.setFloatUniform("frost",dark?0.60f:0.48f);
-            shader.setFloatUniform("frostLevel",dark?0.24f:0.78f);
+            // V12.21.2: between V12.21 and V12.21.1 (user: V12.21.1 looked like flat plastic).
+            shader.setFloatUniform("frost",dark?0.48f:0.40f);
+            shader.setFloatUniform("frostLevel",dark?0.27f:0.80f);
+            shader.setFloatUniform("sheen",dark?0.07f:0.04f);
             shader.setFloatUniform("outline",1.6f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
             float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
@@ -448,6 +457,7 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("frost",(lastDark?0.42f:0.30f)*(1f-0.7f*progress));
             selectionShader.setFloatUniform("frostLevel",lastDark?0.58f:0.95f);
             selectionShader.setFloatUniform("outline",0f);
+            selectionShader.setFloatUniform("sheen",lastDark?0.05f:0.03f);
             selectionShader.setFloatUniform("tintStrength",tint);
             selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
             selectionDark=lastDark;
