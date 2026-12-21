@@ -2,6 +2,19 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.182-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.182-dev.1) (2026-12-21)
+
+<!-- liquid-glass: V12.20 -->
+<!-- upstream: v2.7.0-dev.10 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** Stronger refraction at the edges of the navigation bar glass, like a thick glass rim
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** Removed the glass circles behind the app top bar buttons (notifications, search, settings). Shorts button circles are unchanged
+
 ## [3.0.180-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.180-dev.1) (2026-12-21)
 
 <!-- liquid-glass: V12.19.2 -->
