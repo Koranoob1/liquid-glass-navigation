@@ -215,6 +215,13 @@ final class LiquidGlassRenderer {
         return true;
     }
     private boolean rawSources;
+    // V12.22.4: a playing feed video (SurfaceView/TextureView) is never captured, so the raw
+    // copy shows the still thumbnail left below it. With the clear V12.22 glass that reads as
+    // a wrong picture inside the bar and lens. While such a surface is under the bar, blur
+    // more so only its colours remain. Updated at discovery cadence only.
+    private static final float SURFACE_BLUR_DP = 14f;
+    private boolean surfaceUnderBar, blurSurface, selectionSurface;
+    private final Rect surfaceRect = new Rect();
     private float density = 1f, cachedDensity = -1f, previousProgress = -1f;
     private RenderEffect cachedBlur;
     private boolean lastDark, selectionDark;
@@ -371,7 +378,9 @@ final class LiquidGlassRenderer {
         }
         final float l=capsule.left-bounds.left,t=capsule.top-bounds.top;
         final float rr=capsule.right-bounds.left,b=capsule.bottom-bounds.top;
+        final boolean surfaceBlur=raw&&surfaceUnderBar;
         if(w!=lastWidth||h!=lastHeight||radius!=lastRadius||rawSources!=raw
+                ||blurSurface!=surfaceBlur
                 ||cachedDensity!=density||lastDark!=dark
                 ||lastCapsule.left!=l||lastCapsule.top!=t||lastCapsule.right!=rr||lastCapsule.bottom!=b) {
             shader.setFloatUniform("size",(float)w,(float)h);
@@ -400,15 +409,16 @@ final class LiquidGlassRenderer {
             float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
             // V12.22: light blur floor on the raw path (reference: shapes stay readable).
             if(raw) blurDpActual=Math.max(blurDpActual,3f);
+            if(surfaceBlur) blurDpActual=Math.max(blurDpActual,SURFACE_BLUR_DP);
             if(blurDpActual>0.01f) {
-                if(cachedBlur==null||cachedDensity!=density||rawSources!=raw) {
+                if(cachedBlur==null||cachedDensity!=density||rawSources!=raw||blurSurface!=surfaceBlur) {
                     float blur=Math.max(0.5f,blurDpActual*density);
                     cachedBlur=RenderEffect.createBlurEffect(blur,blur,Shader.TileMode.CLAMP);
                 }
                 effect=RenderEffect.createChainEffect(effect,cachedBlur);
             }
             node.setRenderEffect(effect);
-            rawSources=raw;cachedDensity=density;lastDark=dark;
+            rawSources=raw;blurSurface=surfaceBlur;cachedDensity=density;lastDark=dark;
             lastWidth=w;lastHeight=h;lastRadius=radius;lastCapsule.set(l,t,rr,b);
         }
         int save=canvas.save();
@@ -447,7 +457,8 @@ final class LiquidGlassRenderer {
         final boolean cropChanged=!previousCrop.equals(selectionCrop);
         final boolean shapeChanged=!previousSelection.equals(rect)||radius!=previousSelectionRadius;
         if (cropChanged || shapeChanged
-                || previousProgress != progress || selectionDark != lastDark || selectionDensity != density) {
+                || previousProgress != progress || selectionDark != lastDark || selectionDensity != density
+                || selectionSurface != blurSurface) {
             selectionShader.setFloatUniform("size",(float)w,(float)h);
             selectionShader.setFloatUniform("capsule",
                     rect.left-bounds.left-selectionCrop.left, rect.top-bounds.top-selectionCrop.top,
@@ -479,6 +490,9 @@ final class LiquidGlassRenderer {
             RenderEffect selectionEffect=RenderEffect.createRuntimeShaderEffect(selectionShader,"content");
             // V12.22.1: at rest blur at least as much as the body (raw floor 3dp).
             float frost=Math.max(3f,Math.min(6f,Math.max(2f,blurDp*0.5f)))*density*(1f-progress);
+            // V12.22.4: over a playing video keep the lens blurred (less while held).
+            if(blurSurface) frost=Math.max(frost,SURFACE_BLUR_DP*density*(1f-0.5f*progress));
+            selectionSurface=blurSurface;
             if(frost>0.5f) selectionEffect=RenderEffect.createChainEffect(selectionEffect,
                     RenderEffect.createBlurEffect(frost,frost,Shader.TileMode.CLAMP));
             selectionNode.setRenderEffect(selectionEffect);
@@ -529,6 +543,7 @@ final class LiquidGlassRenderer {
     private void collectSources(View target) {
         sources.clear();
         sourceParents.clear();
+        surfaceUnderBar = false;
         if (!targetRect(target)) {
             staleOffscreen = true;
             frameStale = true;
@@ -541,6 +556,20 @@ final class LiquidGlassRenderer {
         if((long)coverage.width()*coverage.height()<Math.max(1L,(long)targetVisible.width()*targetVisible.height())*0.55f) {
             sources.clear();sourceParents.clear();
         }
+        for (int i = 0; i < sources.size() && !surfaceUnderBar; i++) findSurface(sources.get(i), 0);
+    }
+
+    // Only descends into children whose visible area meets the bar; depth bounded.
+    private void findSurface(View view, int depth) {
+        if (surfaceUnderBar || depth > 10 || !(view instanceof ViewGroup group)) return;
+        for (int i = 0; i < group.getChildCount() && !surfaceUnderBar; i++) {
+            View child = group.getChildAt(i);
+            if (!child.isShown() || child.getAlpha() <= 0f
+                    || !child.getGlobalVisibleRect(surfaceRect)
+                    || !Rect.intersects(surfaceRect, targetVisible)) continue;
+            if (child instanceof SurfaceView || child instanceof TextureView) surfaceUnderBar = true;
+            else findSurface(child, depth + 1);
+        }
     }
 
     private void collectEarlierSiblings(View branch, int depth) {
@@ -550,6 +579,9 @@ final class LiquidGlassRenderer {
             View child = group.getChildAt(i);
             if (child == branch) break;
             if (sources.size() >= 12) break;
+            if ((child instanceof SurfaceView || child instanceof TextureView)
+                    && child.isShown() && child.getGlobalVisibleRect(surfaceRect)
+                    && Rect.intersects(surfaceRect, targetVisible)) surfaceUnderBar = true;
             if (child instanceof SurfaceView || child instanceof TextureView
                     || !child.isShown() || child.getAlpha() <= 0
                     || child.getZ() > branch.getZ()
