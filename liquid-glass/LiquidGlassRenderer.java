@@ -352,7 +352,10 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("capsule",l,t,rr,b);
             shader.setFloatUniform("radius",Math.max(1f,Math.min(radius,Math.min(rr-l,b-t)/2)));
             shader.setFloatUniform("refractionHeight",Math.min(22f*density*bend,(b-t)*0.49f));
-            shader.setFloatUniform("refractionAmount",Math.min(29f*density*bend,(b-t)*0.72f));
+            // V12.20: stronger edge refraction. A larger pull than the band width makes the
+            // outer few dp show content from deeper inside, flipped, like a thick glass rim.
+            // Same sample count; only the displacement changes.
+            shader.setFloatUniform("refractionAmount",Math.min(42f*density*bend,(b-t)*1.0f));
             shader.setFloatUniform("chromaticAberration",quality==2&&bend>0f?0.10f:0f);
             shader.setFloatUniform("edgeLight",Math.min(0.48f,0.25f*shine));
             shader.setFloatUniform("tintStrength",tint);
