@@ -1,11 +1,11 @@
 {
-  "version": "3.0.181",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.181/patches-3.0.181.mpp",
-  "created_at": "2026-12-21T11:54:46+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass navigation:** Stronger refraction at the edges of the navigation bar glass, like a thick glass rim\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass buttons:** Removed the glass circles behind the app top bar buttons (notifications, search, settings). Shorts button circles are unchanged\n\n---\n\nUnofficial Liquid Glass Navigation build from bf4c8747acbc8ebf82a9016a28f7c852b7a82ab8; upstream v2.6.0 (38d767448dfaec76a5d4d8ef1a007f958bdcb8d9). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.183",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.183/patches-3.0.183.mpp",
+  "created_at": "2026-12-21T12:09:31+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass navigation:** Navigation bar looks closer to iOS Liquid Glass: an even grey frosted body, a brighter separate selected-tab lens with a stronger rim, and a thin dark outline around the bar\n\n---\n\nUnofficial Liquid Glass Navigation build from 418d1df0caea9f3a67b5ba955387038106e4216b; upstream v2.6.0 (38d767448dfaec76a5d4d8ef1a007f958bdcb8d9). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.6.0",
   "upstream_commit": "38d767448dfaec76a5d4d8ef1a007f958bdcb8d9",
-  "source_commit": "bf4c8747acbc8ebf82a9016a28f7c852b7a82ab8"
+  "source_commit": "418d1df0caea9f3a67b5ba955387038106e4216b"
 }
