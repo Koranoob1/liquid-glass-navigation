@@ -9,6 +9,16 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.20] (2026-12-21)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** Stronger refraction at the edges of the navigation bar glass, like a thick glass rim
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** Removed the glass circles behind the app top bar buttons (notifications, search, settings). Shorts button circles are unchanged
+
 ## [V12.19.2] (2026-12-21)
 
 ### 🐛 Bug Fixes
