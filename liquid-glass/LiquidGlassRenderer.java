@@ -459,13 +459,15 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("magnification",Math.min(0.32f,(0.16f+0.08f*progress)*bend));
             // V12.21: brighter, separate lens: lighter grey at rest, clearer when held, strong rim.
             selectionShader.setFloatUniform("edgeLight",Math.min(0.85f,(0.50f+0.15f*progress)*shine));
-            selectionShader.setFloatUniform("frost",(lastDark?0.18f:0.20f)*(1f-0.7f*progress));
+            selectionShader.setFloatUniform("frost",(lastDark?0.30f:0.20f)*(1f-0.7f*progress));
             selectionShader.setFloatUniform("frostLevel",lastDark?0.62f:0.95f);
             selectionShader.setFloatUniform("dim",0f);
             selectionShader.setFloatUniform("outline",0f);
             selectionShader.setFloatUniform("sheen",lastDark?0.05f:0.03f);
             // V12.22: brighter clear lens than the body (less dark-theme compression).
-            selectionShader.setFloatUniform("tintStrength",lastDark?tint-0.6f:tint);
+            // V12.22.1: -0.6 left the lens as vivid, sharp raw content next to the dimmed body
+            // (looked like a sticker/glitch). Keep it lighter than the body, not unprocessed.
+            selectionShader.setFloatUniform("tintStrength",lastDark?tint-0.3f:tint);
             selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
             selectionDark=lastDark;
             selectionDensity=density;
@@ -475,7 +477,8 @@ final class LiquidGlassRenderer {
             // the press lens reads sharp (LiquidBottomTabs/YTXTube). Progress is quantised
             // to 1/20, so effects are rebuilt at most 20 times per press.
             RenderEffect selectionEffect=RenderEffect.createRuntimeShaderEffect(selectionShader,"content");
-            float frost=Math.min(6f,Math.max(2f,blurDp*0.5f))*density*(1f-progress);
+            // V12.22.1: at rest blur at least as much as the body (raw floor 3dp).
+            float frost=Math.max(3f,Math.min(6f,Math.max(2f,blurDp*0.5f)))*density*(1f-progress);
             if(frost>0.5f) selectionEffect=RenderEffect.createChainEffect(selectionEffect,
                     RenderEffect.createBlurEffect(frost,frost,Shader.TileMode.CLAMP));
             selectionNode.setRenderEffect(selectionEffect);
