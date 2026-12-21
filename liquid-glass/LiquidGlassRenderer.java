@@ -557,6 +557,73 @@ final class LiquidGlassRenderer {
             sources.clear();sourceParents.clear();
         }
         for (int i = 0; i < sources.size() && !surfaceUnderBar; i++) findSurface(sources.get(i), 0);
+        surfDiag(target);
+    }
+
+    // TEMP SURF_DIAG (V12.22.5): why V12.22.4 does not see the feed video. At most once per
+    // 2s, walk the window for SurfaceView/TextureView and log only when the summary changes;
+    // at most 20 lines per process. No pixel reads, no extra frames. Remove after diagnosis.
+    private static int surfDiagLines;
+    private long surfDiagAt = Long.MIN_VALUE;
+    private String surfDiagLast;
+    private final List<View> surfDiagFound = new ArrayList<>();
+    private int surfDiagVisited;
+    private void surfDiag(View target) {
+        if (surfDiagLines >= 20) return;
+        final long now = SystemClock.uptimeMillis();
+        if (now - surfDiagAt < 2000L) return;
+        surfDiagAt = now;
+        try {
+            surfDiagFound.clear(); surfDiagVisited = 0;
+            surfDiagWalk(target.getRootView(), 0);
+            int hit = 0;
+            final StringBuilder d = new StringBuilder();
+            for (int i = 0; i < surfDiagFound.size() && i < 4; i++) {
+                View v = surfDiagFound.get(i);
+                Rect r = new Rect();
+                boolean vis = v.getGlobalVisibleRect(r);
+                boolean meets = vis && Rect.intersects(r, targetVisible);
+                if (meets) hit++;
+                d.append(" s").append(i).append('=').append(v.getClass().getName())
+                        .append(vis ? r.toShortString() : "[novis]")
+                        .append(" shown=").append(v.isShown()).append(" a=").append(v.getAlpha())
+                        .append(" meets=").append(meets).append(" up=[");
+                View c = v;
+                for (int k = 0; k < 8 && c.getParent() instanceof View p; k++) {
+                    c = p;
+                    if (k > 0) d.append(',');
+                    d.append(c.getClass().getSimpleName());
+                    int id = c.getId();
+                    if (id != View.NO_ID) {
+                        try { d.append('@').append(c.getResources().getResourceEntryName(id)); }
+                        catch (RuntimeException ignored) { }
+                    }
+                    if (sources.contains(c)) d.append("*SRC");
+                    if (c == target.getParent()) d.append("*BARPARENT");
+                }
+                d.append(']');
+            }
+            final StringBuilder src = new StringBuilder();
+            for (int i = 0; i < sources.size() && i < 4; i++) {
+                if (i > 0) src.append(',');
+                src.append(sources.get(i).getClass().getSimpleName());
+            }
+            final String sig = surfaceUnderBar + "/" + sources.size() + "/" + surfDiagFound.size() + "/" + hit;
+            if (sig.equals(surfDiagLast)) return;
+            surfDiagLast = sig;
+            surfDiagLines++;
+            android.util.Log.i("LiquidGlassNavigation", "SURF_DIAG under=" + surfaceUnderBar
+                    + " n=" + sources.size() + " src=[" + src + "] bar=" + targetVisible.toShortString()
+                    + " surfaces=" + surfDiagFound.size() + " meets=" + hit + " visited=" + surfDiagVisited + d);
+        } catch (RuntimeException ex) {
+            surfDiagLines = 20;
+        }
+    }
+    private void surfDiagWalk(View v, int depth) {
+        if (depth > 40 || surfDiagVisited > 4000 || surfDiagFound.size() >= 8) return;
+        surfDiagVisited++;
+        if (v instanceof SurfaceView || v instanceof TextureView) { surfDiagFound.add(v); return; }
+        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) surfDiagWalk(g.getChildAt(i), depth + 1);
     }
 
     // Only descends into children whose visible area meets the bar; depth bounded.
