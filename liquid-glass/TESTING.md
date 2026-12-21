@@ -175,3 +175,7 @@
 ## V12.19.2 upstream 2.7.0-dev.10 anchors
 - apply.py entries may carry a 4th element: an upstream-shape marker (`"text"` must be present, `"!text"` absent). Old shapes (v2.6.0, v2.7.0-dev.4) must produce byte-identical output to the previous apply.py; new shape (v2.7.0-dev.10: `isViewCountShown()`, `createButtonCell`, `navigationBarTouched(View, MotionEvent)`) must apply twice cleanly and pass javac syntax check.
 - Device (Prerelease): Shorts action circles, added buttons (clear screen/download) glass circle and ripple, view count cell (Settings → Shorts view count on) shows with no circle and updates; fast path still skips column.update only when no buttons and no view count. Navigation bar drag/long-press (You tab account switcher) still works.
+
+## V12.20 toolbar circles off + stronger nav edge refraction
+- Home/You/Subscriptions top bar: bell/search/settings/cast show no glass circle; click, ripple, badge unchanged. Shorts action circles and Shorts top bar circles still present.
+- Navigation bar over bright/high-contrast content (thumbnails, text): edges show stronger pull with a thin flipped band; icons readable; no seams at caps; selection pill unchanged. Check all three presets and Eco quality; no new frame drops while scrolling.
