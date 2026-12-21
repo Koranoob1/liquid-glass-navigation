@@ -46,6 +46,7 @@ final class LiquidGlassRenderer {
         uniform float frostLevel;
         uniform float outline;
         uniform float sheen;
+        uniform float dim;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -131,6 +132,8 @@ final class LiquidGlassRenderer {
                 half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.8)));
                 color.rgb = mix(color.rgb, grey, half(frost));
             }
+            // V12.22: darkened clear glass (reference photos): content keeps its colour and shape.
+            if (dim > 0.001) color.rgb *= half(1.0 - dim);
             // V12.21.2: soft light sheen in the upper part, so the grey reads as glass, not plastic.
             if (sheen > 0.001) {
                 float hgt = max(1.0, capsule.w - capsule.y);
@@ -141,7 +144,7 @@ final class LiquidGlassRenderer {
             if (outline > 0.001) {
                 float ow = max(1.0, outline);
                 half edge = half(1.0 - smoothstep(0.35*ow, ow, depth));
-                color.rgb *= half(1.0) - half(darkTheme > 0.5 ? 0.62 : 0.30)*edge;
+                color.rgb *= half(1.0) - half(darkTheme > 0.5 ? 0.75 : 0.30)*edge;
             }
             return color;
         }
@@ -386,15 +389,17 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("magnification",0f);
             // V12.21: frosted grey body + dark outline (reference: iOS YouTube bar).
             // V12.21.1: more neutral and darker grey (user feedback: body followed content colour).
-            // V12.21.2: between V12.21 and V12.21.1 (user: V12.21.1 looked like flat plastic).
-            shader.setFloatUniform("frost",dark?0.48f:0.40f);
+            // V12.22: the reference bar is darkened clear glass, not grey frost: over white it is
+            // grey, over a face it is a darker face. No grey mix; dim instead; light blur.
+            shader.setFloatUniform("frost",dark?0f:0.12f);
             shader.setFloatUniform("frostLevel",dark?0.27f:0.80f);
-            shader.setFloatUniform("sheen",dark?0.07f:0.04f);
-            shader.setFloatUniform("outline",1.6f*density);
+            shader.setFloatUniform("sheen",dark?0.03f:0.02f);
+            shader.setFloatUniform("dim",dark?0.15f:0f);
+            shader.setFloatUniform("outline",2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
             float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
-            // V12.21: frosted body needs a visible blur; floor it on the raw path.
-            if(raw) blurDpActual=Math.max(blurDpActual,5f);
+            // V12.22: light blur floor on the raw path (reference: shapes stay readable).
+            if(raw) blurDpActual=Math.max(blurDpActual,3f);
             if(blurDpActual>0.01f) {
                 if(cachedBlur==null||cachedDensity!=density||rawSources!=raw) {
                     float blur=Math.max(0.5f,blurDpActual*density);
@@ -454,11 +459,13 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("magnification",Math.min(0.32f,(0.16f+0.08f*progress)*bend));
             // V12.21: brighter, separate lens: lighter grey at rest, clearer when held, strong rim.
             selectionShader.setFloatUniform("edgeLight",Math.min(0.85f,(0.50f+0.15f*progress)*shine));
-            selectionShader.setFloatUniform("frost",(lastDark?0.42f:0.30f)*(1f-0.7f*progress));
-            selectionShader.setFloatUniform("frostLevel",lastDark?0.58f:0.95f);
+            selectionShader.setFloatUniform("frost",(lastDark?0.18f:0.20f)*(1f-0.7f*progress));
+            selectionShader.setFloatUniform("frostLevel",lastDark?0.62f:0.95f);
+            selectionShader.setFloatUniform("dim",0f);
             selectionShader.setFloatUniform("outline",0f);
             selectionShader.setFloatUniform("sheen",lastDark?0.05f:0.03f);
-            selectionShader.setFloatUniform("tintStrength",tint);
+            // V12.22: brighter clear lens than the body (less dark-theme compression).
+            selectionShader.setFloatUniform("tintStrength",lastDark?tint-0.6f:tint);
             selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
             selectionDark=lastDark;
             selectionDensity=density;
