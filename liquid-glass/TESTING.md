@@ -183,3 +183,6 @@
 ## V12.21 iOS-style bar (frosted body, bright selected lens, dark outline)
 - Over bright, dark and colourful content (search results, Home thumbnails, You tab): body reads as an even grey glass, content still faintly visible; icons readable. Selected pill visibly lighter than the body with a bright rim; press still clears and magnifies it. Thin dark outline visible on bright backgrounds, specular rim just inside. Light theme: light grey body, readable dark icons.
 - No `Backdrop lens fallback` warning in logcat (AGSL compile). Scroll smoothness with the 5dp blur floor (raw path) — report any frame drops.
+
+## V12.22 reference-matched bar (darkened clear glass)
+- Compare side by side with the reference photos: over white (logos) the bar is mid grey with blurred but readable shapes; over a face/photo it is the same image darker, colours kept; selected pill a brighter clear lens; dark ~2dp outline; no grey haze. Light theme still readable.
