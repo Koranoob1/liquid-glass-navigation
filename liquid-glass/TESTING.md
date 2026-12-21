@@ -179,3 +179,7 @@
 ## V12.20 toolbar circles off + stronger nav edge refraction
 - Home/You/Subscriptions top bar: bell/search/settings/cast show no glass circle; click, ripple, badge unchanged. Shorts action circles and Shorts top bar circles still present.
 - Navigation bar over bright/high-contrast content (thumbnails, text): edges show stronger pull with a thin flipped band; icons readable; no seams at caps; selection pill unchanged. Check all three presets and Eco quality; no new frame drops while scrolling.
+
+## V12.21 iOS-style bar (frosted body, bright selected lens, dark outline)
+- Over bright, dark and colourful content (search results, Home thumbnails, You tab): body reads as an even grey glass, content still faintly visible; icons readable. Selected pill visibly lighter than the body with a bright rim; press still clears and magnifies it. Thin dark outline visible on bright backgrounds, specular rim just inside. Light theme: light grey body, readable dark icons.
+- No `Backdrop lens fallback` warning in logcat (AGSL compile). Scroll smoothness with the 5dp blur floor (raw path) — report any frame drops.
