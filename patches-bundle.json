@@ -1,11 +1,11 @@
 {
-  "version": "3.0.190-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.190-dev.1/patches-3.0.190-dev.1.mpp",
-  "created_at": "2026-12-21T12:52:08+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Navigation bar now matches the iOS reference look: darkened clear glass that keeps the colours and shapes behind it (no grey haze), lighter blur, a brighter clear selected-tab lens and a stronger dark outline\n\n---\n\nUnofficial Liquid Glass Navigation build from f19f95077e4a42550382ddfcf0875579b4dab1d0; upstream v2.7.0-dev.10 (783e955f1c80d38cf3a2a97f2276ac0d0b43f390). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.192-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.192-dev.1/patches-3.0.192-dev.1.mpp",
+  "created_at": "2026-12-21T13:15:07+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** The selected tab lens no longer shows sharp, oversaturated content that looked like a sticker over the bar; it is now blurred like the bar and only slightly lighter\n\n---\n\nUnofficial Liquid Glass Navigation build from 1b46b72218125ffb181390b8a39ae7f7dfd0a216; upstream v2.7.0-dev.10 (783e955f1c80d38cf3a2a97f2276ac0d0b43f390). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.7.0-dev.10",
   "upstream_commit": "783e955f1c80d38cf3a2a97f2276ac0d0b43f390",
-  "source_commit": "f19f95077e4a42550382ddfcf0875579b4dab1d0"
+  "source_commit": "1b46b72218125ffb181390b8a39ae7f7dfd0a216"
 }
