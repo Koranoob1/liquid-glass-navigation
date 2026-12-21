@@ -171,3 +171,7 @@
 
 ## Workflow: skip unchanged bundles
 - Push a workflow-only or Markdown-only change to main/dev: build compiles, publish logs `Same official upstream and bundle sources as …; skip publishing.` and creates no Release or manifest commit. A change to a .java/.kt/apply.py/sign_mpp.py file, or a new official upstream release, still publishes. `workflow_dispatch` with `force: true` publishes regardless. New manifests carry `source_commit`.
+
+## V12.19.2 upstream 2.7.0-dev.10 anchors
+- apply.py entries may carry a 4th element: an upstream-shape marker (`"text"` must be present, `"!text"` absent). Old shapes (v2.6.0, v2.7.0-dev.4) must produce byte-identical output to the previous apply.py; new shape (v2.7.0-dev.10: `isViewCountShown()`, `createButtonCell`, `navigationBarTouched(View, MotionEvent)`) must apply twice cleanly and pass javac syntax check.
+- Device (Prerelease): Shorts action circles, added buttons (clear screen/download) glass circle and ripple, view count cell (Settings → Shorts view count on) shows with no circle and updates; fast path still skips column.update only when no buttons and no view count. Navigation bar drag/long-press (You tab account switcher) still works.
