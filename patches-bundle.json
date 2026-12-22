@@ -1,11 +1,11 @@
 {
-  "version": "3.0.217-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.217-dev.1/patches-3.0.217-dev.1.mpp",
-  "created_at": "2026-12-22T10:37:11+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass navigation:** When scrolling hides the bottom bar, it now shrinks and fades away, and grows back when it returns, instead of staying on screen at a smaller size. Turn off \"Shrink away on scroll\" in the Liquid Glass settings to slide it out as before\n\n---\n\nUnofficial Liquid Glass Navigation build from 9d739347e9f55899165e9ef0770a311d7a40a07b; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.220-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.220-dev.1/patches-3.0.220-dev.1.mpp",
+  "created_at": "2026-12-22T10:56:17+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Hiding and showing the bar on scroll does less work: the page is not laid out again, the bar is not redrawn on every frame of the animation, and nothing is updated while the bar is hidden\n\n---\n\nUnofficial Liquid Glass Navigation build from c6560dec8d886edc8eb3182bdffc6b232b7b6107; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.7.0",
   "upstream_commit": "49148694a883212f597255b7a197e8794e6908b0",
-  "source_commit": "9d739347e9f55899165e9ef0770a311d7a40a07b"
+  "source_commit": "c6560dec8d886edc8eb3182bdffc6b232b7b6107"
 }
