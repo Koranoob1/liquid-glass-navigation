@@ -20,9 +20,9 @@
 
 ## 진행 중인 작업
 
-- **배포 채널 결정(2026-12-22 사용자)**: 공식에 새 Prerelease가 없으면 Stable만 배포하고 dev는 소스만 동기화(CLAUDE.md 0장). 기존 3.0.222-dev.1은 그대로 둠. 자동 추적(track-upstream.yml)도 공식 dev가 `-dev.N`일 때만 dev를 빌드한다. dev에 일반 push하면 build.yml은 여전히 배포하므로 소스 동기화에는 `[skip ci]`가 필요하다.
+- **배포 채널 결정(2026-12-22 사용자)**: 공식에 새 Prerelease가 없으면 Stable만 배포하고 dev는 소스만 동기화(CLAUDE.md 0장). 3.0.222-dev.1은 사용자 요청으로 삭제했고 dev manifest는 Stable 3.0.221을 가리킨다. 자동 추적(track-upstream.yml)도 공식 dev가 `-dev.N`일 때만 dev를 빌드한다. dev에 일반 push하면 build.yml은 여전히 배포하므로 소스 동기화에는 `[skip ci]`가 필요하다.
 
-- **V12.25.2 배포(Stable 3.0.221 / 소스 355cba9, Prerelease 3.0.222-dev.1 / 소스 f10008a, 공식 v2.7.0, Actions #221/#222 성공)**: Shorts 일시정지 중 영상 복사 중단, 바 버튼 측정을 레이아웃 변경 시/250ms로 축소. 실기기·성능 미검증. 보류: 빠른 스크롤 중 배경 재기록 축소(gfxinfo 결과 후).
+- **V12.25.2 배포(Stable 3.0.221 / 소스 355cba9, Prerelease 3.0.222-dev.1은 삭제됨, 공식 v2.7.0, Actions #221/#222 성공)**: Shorts 일시정지 중 영상 복사 중단, 바 버튼 측정을 레이아웃 변경 시/250ms로 축소. 실기기·성능 미검증. 보류: 빠른 스크롤 중 배경 재기록 축소(gfxinfo 결과 후).
 
 - **V12.25.1 배포(Stable 3.0.219 / 소스 3485de3, Prerelease 3.0.220-dev.1 / 소스 c6560de, 공식 v2.7.0, Actions #219/#220 성공)**: 스크롤 숨김 애니메이션 비용 감소. 사용자 렉·배터리 체감 보고 후속, 수치 미측정. 확인 대기: 렉 변화, 숨김 시 아래 빈 띠 없음, `gfxinfo` 비교.
 
