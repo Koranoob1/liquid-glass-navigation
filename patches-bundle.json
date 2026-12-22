@@ -1,11 +1,11 @@
 {
-  "version": "3.0.205-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.205-dev.1/patches-3.0.205-dev.1.mpp",
-  "created_at": "2026-12-22T07:40:58+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Removed the temporary diagnostic log (no visual change)\n\n---\n\nUnofficial Liquid Glass Navigation build from 8fac44101b46292ced9559a42f866b22694dbc8f; upstream v2.7.0-dev.14 (a852efa204385280082a4742e55f53e2e2520bdb). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.207-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.207-dev.1/patches-3.0.207-dev.1.mpp",
+  "created_at": "2026-12-22T07:46:19+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass navigation:** Dark theme bar matched to the iOS reference photos: evenly darkened clear glass that keeps the detail and colors of the content below, a flat light highlight on the selected tab instead of a separate lens, a softer edge without the thick black outline\n\n---\n\nUnofficial Liquid Glass Navigation build from df10f6c359510f0d19b971fda6f21095e88c81d9; upstream v2.7.0-dev.14 (a852efa204385280082a4742e55f53e2e2520bdb). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.7.0-dev.14",
   "upstream_commit": "a852efa204385280082a4742e55f53e2e2520bdb",
-  "source_commit": "8fac44101b46292ced9559a42f866b22694dbc8f"
+  "source_commit": "df10f6c359510f0d19b971fda6f21095e88c81d9"
 }
