@@ -1,11 +1,11 @@
 {
-  "version": "3.0.210-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.210-dev.1/patches-3.0.210-dev.1.mpp",
-  "created_at": "2026-12-22T09:34:58+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Holding the selected tab no longer shows a second, smaller highlight inside the enlarged one, and the press glow is softer in the dark theme so the icon stays readable\n\n---\n\nUnofficial Liquid Glass Navigation build from 7d1dfa4e84c3a0acaa6e971894784f8c7c0e7d7a; upstream v2.7.0-dev.15 (0609d384e567c2e7f7b6a82b59f774b11d05e356). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.212-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.212-dev.1/patches-3.0.212-dev.1.mpp",
+  "created_at": "2026-12-22T09:54:11+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass navigation:** The bottom bar shrinks when scrolling down and grows back when scrolling up, touching the bar, or opening another tab or a video, instead of being hidden on scroll. Turn it off with \"Shrink on scroll\" in the Liquid Glass settings to hide the bar as before\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Pressing another tab moves the highlight to it, instead of showing a highlight on both tabs\n\n---\n\nUnofficial Liquid Glass Navigation build from 08142cb8b507fa02c4ff59b36ec97777e4a23692; upstream v2.7.0-dev.15 (0609d384e567c2e7f7b6a82b59f774b11d05e356). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.7.0-dev.15",
   "upstream_commit": "0609d384e567c2e7f7b6a82b59f774b11d05e356",
-  "source_commit": "7d1dfa4e84c3a0acaa6e971894784f8c7c0e7d7a"
+  "source_commit": "08142cb8b507fa02c4ff59b36ec97777e4a23692"
 }

@@ -2,6 +2,19 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.212-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.212-dev.1) (2026-12-22)
+
+<!-- liquid-glass: V12.24 -->
+<!-- upstream: v2.7.0-dev.15 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** The bottom bar shrinks when scrolling down and grows back when scrolling up, touching the bar, or opening another tab or a video, instead of being hidden on scroll. Turn it off with "Shrink on scroll" in the Liquid Glass settings to hide the bar as before
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Pressing another tab moves the highlight to it, instead of showing a highlight on both tabs
+
 ## [3.0.210-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.210-dev.1) (2026-12-22)
 
 <!-- liquid-glass: V12.23.1 -->
