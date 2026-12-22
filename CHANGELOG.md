@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.209](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.209) (2026-12-22)
+
+<!-- liquid-glass: V12.23.1 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Holding the selected tab no longer shows a second, smaller highlight inside the enlarged one, and the press glow is softer in the dark theme so the icon stays readable
+
 ## [3.0.206](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.206) (2026-12-22)
 
 <!-- liquid-glass: V12.23 -->
