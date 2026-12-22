@@ -411,7 +411,9 @@ EDITS = [
         // Read the spring directly: the pill updates liquidPress later in the same frame.
         final float progress = liquidMotion.pressValue();
         if (progress <= 0.01f || capsule.width() <= 0 || capsule.height() <= 0) return;
-        final float strength = progress * Math.min(1.25f, liquidHighlight);
+        // V12.23.1: softer in the dark theme, so the white icon stays readable over bright content.
+        final float strength = progress * Math.min(1.25f, liquidHighlight)
+                * (liquidDark() && style != STYLE_DARK_PLAYER ? 0.6f : 1f);
         final float r = capsule.height() * 1.5f;
         final float x = Math.max(capsule.left, Math.min(capsule.right,
                 liquidGlowX >= 0f ? liquidGlowX : capsule.centerX()));
@@ -677,6 +679,40 @@ EDITS = [
                 }
                 canvas.drawRoundRect(capsule, radius, radius, sheenPaint);
             }"""),
+    # V12.23.1: the pressed selected tab already has the swelling pill; the app-side ripple in the
+    # resting indicator shape showed as a second, smaller pill on top of it.
+    (GLASS, """            radius = source.getButtonIndicator(button, indicator);
+        }
+""", """            radius = source.getButtonIndicator(button, indicator);
+        }
+
+        private GlassCapsuleDrawable liquidOwner;
+
+        public ButtonRipple liquidOwner(GlassCapsuleDrawable owner) {
+            liquidOwner = owner;
+            return this;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            if (liquidOwner != null && liquidOwner.liquidOwnsPress(mask.button)) return;
+            super.draw(canvas);
+        }
+"""),
+    (GLASS, """    /**
+     * Where the touch feedback of a button is drawn.
+     */
+""", """    /** V12.23.1: the liquid pill is the touch feedback of the selected tab. */
+    private boolean liquidOwnsPress(View button) {
+        return liquidGlassEnabled && liquidTouch && button == host.getSelectedTabView();
+    }
+
+    /**
+     * Where the touch feedback of a button is drawn.
+     */
+"""),
+    (YT, "button.setBackground(new GlassCapsuleDrawable.ButtonRipple(button, glass::getButtonIndicator, dark));",
+     "button.setBackground(new GlassCapsuleDrawable.ButtonRipple(button, glass::getButtonIndicator, dark).liquidOwner(glass));"),
     (GLASS, "            if (rimScale <= 0) return;", """            if (liquidGlassEnabled || rimScale <= 0) return;"""),
     (GLASS, "        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);", """        if (liquidGlassEnabled) {
             liquidSelectedBounds.set(scratch);
