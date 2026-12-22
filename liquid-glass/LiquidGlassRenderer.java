@@ -213,12 +213,32 @@ final class LiquidGlassRenderer {
     private boolean staleOffscreen, frameStale;
     private int staleRetries;
     boolean needsVisibleRedraw(View target) {
-        if (!staleOffscreen || staleRetries >= 2) return false;
-        if (!target.isShown() || !target.getGlobalVisibleRect(targetVisible)) return false;
-        staleOffscreen = false;
-        staleRetries++;
+        final boolean offscreen = staleOffscreen && staleRetries < 2;
+        final boolean missing = rawMissing && rawMissingRetries < 6
+                && SystemClock.uptimeMillis() - rawMissingSince >= 150L;
+        if (!offscreen && !missing) return false;
+        if (!target.isShown()) return false;
+        // V12.25.3: while the miniplayer is shown the bar is reported below the window (V10.6), so
+        // asking the View alone always answered "not visible" and the redraw never happened.
+        resolveTargetLocation(target);
+        if (!targetRect(target)) return false;
+        if (offscreen) {
+            staleOffscreen = false;
+            staleRetries++;
+        }
+        if (missing) {
+            rawMissingRetries++;
+            rawMissingSince = SystemClock.uptimeMillis();
+        }
+        lastScan = -10000L;
         return true;
     }
+    // V12.25.3: a frame drawn without the page behind the bar, such as while the page is still hidden
+    // by the closing player. The native copy can then be empty although its bounds are not, which shows
+    // the page through the bar without any glass. Asked again a few times, 150 ms apart.
+    private boolean rawMissing;
+    private int rawMissingRetries;
+    private long rawMissingSince;
     private boolean rawSources;
     // V12.22.4: a playing feed video (SurfaceView/TextureView) is never captured, so the raw
     // copy shows the still thumbnail left below it. With the clear V12.22 glass that reads as
@@ -394,6 +414,8 @@ final class LiquidGlassRenderer {
             }
         } else {lastNativeBackground=null;nativeDirty=true;}
         sourceWasRaw=raw;
+        if(raw||!preferRaw) {rawMissing=false;rawMissingRetries=0;}
+        else if(!rawMissing) {rawMissing=true;rawMissingSince=now;}
         if(captureW!=w||captureH!=h||!node.hasDisplayList()) {
             capture.setPosition(0,0,w,h);
             node.setPosition(0,0,w,h);
