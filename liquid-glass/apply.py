@@ -548,6 +548,7 @@ EDITS = [
         });"""),
     (YT, """        pivotBar.getViewTreeObserver().addOnPreDrawListener(() -> {
             boolean layoutChanged = false;""", """        pivotBar.getViewTreeObserver().addOnPreDrawListener(() -> {
+            liquidDiagFrame(pivotBar);
             // V12.25.1: nothing to keep up to date while the bar is shrunk away.
             if (liquidHidden >= 1f) return true;
             boolean layoutChanged = false;"""),
@@ -777,12 +778,63 @@ EDITS = [
         }
     }
 
+    // V12.25.3 TEMPORARY diagnostics: where the bar is reported and what moves it while the miniplayer
+    // closes. Existing frames only, 1.2 s after a player change, changed lines only, at most 120 lines.
+    private static final int LIQUID_DIAG_LINES = 120;
+    private static int liquidDiagCount;
+    private static long liquidDiagStart = -10000L;
+    private static String liquidDiagLast = "";
+
+    private static void liquidDiagPlayer(PlayerType old, PlayerType type) {
+        if (type == PlayerType.INLINE_MINIMAL || old == PlayerType.INLINE_MINIMAL
+                || liquidDiagCount >= LIQUID_DIAG_LINES) return;
+        liquidDiagCount++;
+        liquidDiagStart = android.os.SystemClock.uptimeMillis();
+        liquidDiagLast = "";
+        android.util.Log.i("LiquidGlassNavigation", "BAR_DIAG player " + old + " -> " + type);
+        View bar = currentPivotBar.get();
+        if (bar != null) liquidDiagFrame(bar);
+    }
+
+    private static void liquidDiagFrame(View bar) {
+        final long age = android.os.SystemClock.uptimeMillis() - liquidDiagStart;
+        if (age > 1200L || liquidDiagCount >= LIQUID_DIAG_LINES) return;
+        try {
+            int[] at = new int[2];
+            bar.getLocationInWindow(at);
+            StringBuilder line = new StringBuilder("y=").append(at[1]).append(" win=")
+                    .append(bar.getRootView().getHeight()).append(" shown=").append(bar.isShown())
+                    .append(" hidden=").append(liquidHidden);
+            View v = bar;
+            for (int level = 0; level < 6 && v != null; level++) {
+                line.append(" | ").append(v.getClass().getSimpleName()).append(" top=").append(v.getTop())
+                        .append(" h=").append(v.getHeight()).append(" ty=").append(Math.round(v.getTranslationY()))
+                        .append(" vis=").append(v.getVisibility()).append(" a=").append(Math.round(v.getAlpha() * 100f));
+                android.view.animation.Animation animation = v.getAnimation();
+                if (animation != null) line.append(" anim=").append(animation.getClass().getSimpleName())
+                        .append(animation.hasEnded() ? "/ended" : "/on").append(animation.getFillAfter() ? "/fill" : "");
+                if (android.os.Build.VERSION.SDK_INT >= 29 && v.getAnimationMatrix() != null) {
+                    line.append(" matrix=").append(v.getAnimationMatrix().toShortString());
+                }
+                v = v.getParent() instanceof View parent ? parent : null;
+            }
+            String text = line.toString();
+            if (text.equals(liquidDiagLast)) return;
+            liquidDiagLast = text;
+            liquidDiagCount++;
+            android.util.Log.i("LiquidGlassNavigation", "BAR_DIAG +" + age + " " + text);
+        } catch (RuntimeException ex) {
+            liquidDiagCount = LIQUID_DIAG_LINES;
+        }
+    }
+
     private static void liquidWatchPlayer() {
         if (liquidPlayerWatched || !liquidGlassActive()) return;
         liquidPlayerWatched = true;
         PlayerType.getOnChange().addObserver(type -> liquidSettleHandler.post(() -> {
             final PlayerType old = liquidPlayerType;
             liquidPlayerType = type;
+            liquidDiagPlayer(old, type);
             // The videos that play in the feed do not move the page.
             if (type == PlayerType.INLINE_MINIMAL || old == PlayerType.INLINE_MINIMAL) return;
             liquidSettleHandler.removeCallbacks(LIQUID_SETTLE);
