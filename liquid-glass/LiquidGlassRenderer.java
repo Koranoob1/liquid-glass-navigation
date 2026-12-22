@@ -234,7 +234,7 @@ final class LiquidGlassRenderer {
     private int lastRawX, lastRawY;
     private final RectF rawBounds = new RectF();
     void reset() { ready = false; }
-    // V12.24: the bar can be shown smaller by a draw-only matrix, which locations do not include.
+    // V12.25: while hiding, the bar is shown smaller by a draw-only matrix, which locations do not include.
     // The backdrop is recorded with the inverse scale, so it stays aligned with the page.
     private float visualScale = 1f, visualPivotX, visualPivotY;
     void setVisualScale(float scale, float pivotX, float pivotY) {
