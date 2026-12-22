@@ -20,7 +20,7 @@
 
 ## 진행 중인 작업
 
-- **배포 채널 결정(2026-12-22 사용자)**: 공식에 새 Prerelease가 없으면 Stable만 배포하고 dev는 소스만 동기화(CLAUDE.md 0장). 기존 3.0.222-dev.1은 그대로 둠. 자동 추적은 아직 공식 dev manifest가 새 Stable 버전으로 바뀌어도 dev를 빌드함(워크플로 수정은 승인 대기).
+- **배포 채널 결정(2026-12-22 사용자)**: 공식에 새 Prerelease가 없으면 Stable만 배포하고 dev는 소스만 동기화(CLAUDE.md 0장). 기존 3.0.222-dev.1은 그대로 둠. 자동 추적(track-upstream.yml)도 공식 dev가 `-dev.N`일 때만 dev를 빌드한다. dev에 일반 push하면 build.yml은 여전히 배포하므로 소스 동기화에는 `[skip ci]`가 필요하다.
 
 - **V12.25.2 배포(Stable 3.0.221 / 소스 355cba9, Prerelease 3.0.222-dev.1 / 소스 f10008a, 공식 v2.7.0, Actions #221/#222 성공)**: Shorts 일시정지 중 영상 복사 중단, 바 버튼 측정을 레이아웃 변경 시/250ms로 축소. 실기기·성능 미검증. 보류: 빠른 스크롤 중 배경 재기록 축소(gfxinfo 결과 후).
 
