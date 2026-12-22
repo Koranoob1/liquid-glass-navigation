@@ -211,7 +211,7 @@ final class LiquidGlassSettingsDialog {
         View hapticDivider=new View(context); hapticDivider.setBackgroundColor(stroke); add(performance,hapticDivider,1,8);
         haptic=toggle(performance,tr("드래그 햅틱","Drag haptics"),tr("다른 탭에 닿을 때 가볍게 진동","Light tick when crossing a tab"),Settings.LIQUID_GLASS_HAPTIC.get());
         View minimizeDivider=new View(context); minimizeDivider.setBackgroundColor(stroke); add(performance,minimizeDivider,1,8);
-        minimize=toggle(performance,tr("스크롤 시 작아지기","Shrink on scroll"),tr("아래로 스크롤하면 하단바를 숨기는 대신 작게 표시","Shrink the bar when scrolling down, instead of hiding it"),Settings.LIQUID_GLASS_MINIMIZE.get());
+        minimize=toggle(performance,tr("작아지며 사라지기","Shrink away on scroll"),tr("스크롤로 하단바가 숨을 때 미끄러지는 대신 작아지며 사라짐","When scrolling hides the bar, shrink and fade it instead of sliding it out"),Settings.LIQUID_GLASS_MINIMIZE.get());
         View videoDivider=new View(context); videoDivider.setBackgroundColor(stroke); add(performance,videoDivider,1,8);
         // V12.14.1: independent of the bar's Liquid Glass switch; used by the Liquid Glass buttons patch.
         shortsVideo=toggle(performance,tr("Shorts 영상 유리","Shorts video glass"),tr("Shorts 버튼 원에 영상 굴절 (초당 10회 영상 복사, 배터리 사용 증가)","Refract the video in Shorts button circles (copies the video 10 times a second, uses more battery)"),Settings.LIQUID_GLASS_SHORTS_VIDEO.get());
