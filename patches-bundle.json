@@ -1,11 +1,11 @@
 {
-  "version": "3.0.208-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.208-dev.1/patches-3.0.208-dev.1.mpp",
-  "created_at": "2026-12-22T09:26:49+00:00",
-  "description": "Official Morphe Patches 2.7.0-dev.15:\n\n### \u2728 New Features\n\n* **YouTube - Feed card layout:** Restore additional feed card styles ([#6849](https://github.com/MorpheApp/morphe-patches/issues/6849)) ([591bcfc](https://github.com/MorpheApp/morphe-patches/commit/591bcfc608a82cf91640ab75b856f3864d97147b))\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Return YouTube Dislike:** Dislikes are too near to the end of the button with RenderNext and classic player layout ([3875d0b](https://github.com/MorpheApp/morphe-patches/commit/3875d0b5caffd9dbae6e7a39e6a677854ab65b48))\n\n---\n\nUnofficial Liquid Glass Navigation build from ea9798ac58118da4fc081b1cd42aa61b9dc86e7e; upstream v2.7.0-dev.15 (0609d384e567c2e7f7b6a82b59f774b11d05e356). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.210-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.210-dev.1/patches-3.0.210-dev.1.mpp",
+  "created_at": "2026-12-22T09:34:58+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Holding the selected tab no longer shows a second, smaller highlight inside the enlarged one, and the press glow is softer in the dark theme so the icon stays readable\n\n---\n\nUnofficial Liquid Glass Navigation build from 7d1dfa4e84c3a0acaa6e971894784f8c7c0e7d7a; upstream v2.7.0-dev.15 (0609d384e567c2e7f7b6a82b59f774b11d05e356). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.7.0-dev.15",
   "upstream_commit": "0609d384e567c2e7f7b6a82b59f774b11d05e356",
-  "source_commit": "ea9798ac58118da4fc081b1cd42aa61b9dc86e7e"
+  "source_commit": "7d1dfa4e84c3a0acaa6e971894784f8c7c0e7d7a"
 }
