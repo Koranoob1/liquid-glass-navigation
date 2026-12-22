@@ -484,12 +484,15 @@ final class LiquidGlassRenderer {
             selectionDensity=density;
             previousProgress=progress;
             selectionNode.setPosition(0,0,w,h);
-            // V12.13: frosted at rest like the bar; the blur clears as the pill is held so
-            // the press lens reads sharp (LiquidBottomTabs/YTXTube). Progress is quantised
+            // V12.13: frosted at rest like the bar; the blur eases as the pill is held
+            // (LiquidBottomTabs/YTXTube), down to the V12.22.6 floor. Progress is quantised
             // to 1/20, so effects are rebuilt at most 20 times per press.
             RenderEffect selectionEffect=RenderEffect.createRuntimeShaderEffect(selectionShader,"content");
             // V12.22.1: at rest blur at least as much as the body (raw floor 3dp).
             float frost=Math.max(3f,Math.min(6f,Math.max(2f,blurDp*0.5f)))*density*(1f-progress);
+            // V12.22.6: a held lens keeps the body's 3dp floor. Fully sharp, it magnified lettering
+            // and outlines of the content below into hard black shapes with colour fringes.
+            frost=Math.max(frost,3f*density);
             // V12.22.4: over a playing video keep the lens blurred (less while held).
             if(blurSurface) frost=Math.max(frost,SURFACE_BLUR_DP*density*(1f-0.5f*progress));
             selectionSurface=blurSurface;
@@ -564,7 +567,7 @@ final class LiquidGlassRenderer {
     // 2s, walk the window for SurfaceView/TextureView and log only when the summary changes;
     // at most 20 lines per process. No pixel reads, no extra frames. Remove after diagnosis.
     private static int surfDiagLines;
-    private long surfDiagAt = Long.MIN_VALUE;
+    private long surfDiagAt = -10000L; // not MIN_VALUE: now - MIN_VALUE overflows
     private String surfDiagLast;
     private final List<View> surfDiagFound = new ArrayList<>();
     private int surfDiagVisited;
