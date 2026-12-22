@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.217-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.217-dev.1) (2026-12-22)
+
+<!-- liquid-glass: V12.25 -->
+<!-- upstream: v2.7.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** When scrolling hides the bottom bar, it now shrinks and fades away, and grows back when it returns, instead of staying on screen at a smaller size. Turn off "Shrink away on scroll" in the Liquid Glass settings to slide it out as before
+
 ## [3.0.215-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.215-dev.1) (2026-12-22)
 
 <!-- upstream: v2.7.0 -->
