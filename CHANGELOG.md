@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.205-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.205-dev.1) (2026-12-22)
+
+<!-- liquid-glass: V12.22.7 -->
+<!-- upstream: v2.7.0-dev.14 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Removed the temporary diagnostic log (no visual change)
+
 ## [3.0.203-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.203-dev.1) (2026-12-22)
 
 <!-- liquid-glass: V12.22.6 -->
