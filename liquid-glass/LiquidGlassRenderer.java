@@ -46,7 +46,8 @@ final class LiquidGlassRenderer {
         uniform float frostLevel;
         uniform float outline;
         uniform float sheen;
-        uniform float dim;
+        uniform float gain;
+        uniform float glow;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -118,8 +119,9 @@ final class LiquidGlassRenderer {
             color.a += support;
             half a = color.a;
             if (darkTheme > 0.5) {
-                half peak = max(color.r,max(color.g,color.b));
-                color.rgb *= min(half(1.0), half(0.53+(0.25-tintStrength)*0.26)*a/max(peak,half(0.001)));
+                // V12.23: measured from the reference photos: every tone is scaled by the same
+                // factor. The former peak limit flattened all bright tones to one grey.
+                color.rgb *= half(gain);
             } else {
                 half low = min(color.r,min(color.g,color.b));
                 half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.20)*a-low);
@@ -132,13 +134,16 @@ final class LiquidGlassRenderer {
                 half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.8)));
                 color.rgb = mix(color.rgb, grey, half(frost));
             }
-            // V12.22: darkened clear glass (reference photos): content keeps its colour and shape.
-            if (dim > 0.001) color.rgb *= half(1.0 - dim);
+            // V12.23: faint even light just inside the whole edge, fading over ~11% of the height.
+            if (glow > 0.001) {
+                float gw = max(1.0, 0.11*(capsule.w - capsule.y));
+                color.rgb = min(color.rgb + half3(half(glow*(1.0 - smoothstep(0.0, gw, depth)))*a), half3(a));
+            }
             // V12.21.2: soft light sheen in the upper part, so the grey reads as glass, not plastic.
             if (sheen > 0.001) {
                 float hgt = max(1.0, capsule.w - capsule.y);
-                half glow = half(sheen * (1.0 - smoothstep(0.0, 0.55*hgt, coord.y - capsule.y)));
-                color.rgb = min(color.rgb + half3(glow*a), half3(a));
+                half top = half(sheen * (1.0 - smoothstep(0.0, 0.55*hgt, coord.y - capsule.y)));
+                color.rgb = min(color.rgb + half3(top*a), half3(a));
             }
             // V12.21: thin dark outer outline; the specular rim stays just inside it.
             if (outline > 0.001) {
@@ -387,28 +392,30 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("capsule",l,t,rr,b);
             shader.setFloatUniform("radius",Math.max(1f,Math.min(radius,Math.min(rr-l,b-t)/2)));
             shader.setFloatUniform("refractionHeight",Math.min(22f*density*bend,(b-t)*0.49f));
-            // V12.20: stronger edge refraction. A larger pull than the band width makes the
-            // outer few dp show content from deeper inside, flipped, like a thick glass rim.
-            // Same sample count; only the displacement changes.
-            shader.setFloatUniform("refractionAmount",Math.min(42f*density*bend,(b-t)*1.0f));
+            // V12.20: a larger pull than the band width makes the outer few dp show content from
+            // deeper inside, flipped, like a thick glass rim. V12.23: 42dp -> 30dp; the mirror line
+            // then sits at ~19% of the height as in the reference photos (~21%).
+            shader.setFloatUniform("refractionAmount",Math.min(30f*density*bend,(b-t)*1.0f));
             shader.setFloatUniform("chromaticAberration",quality==2&&bend>0f?0.10f:0f);
-            shader.setFloatUniform("edgeLight",Math.min(0.48f,0.25f*shine));
+            shader.setFloatUniform("edgeLight",Math.min(0.48f,(dark?0.10f:0.25f)*shine));
             shader.setFloatUniform("tintStrength",tint);
             shader.setFloatUniform("darkTheme",dark?1f:0f);
             shader.setFloatUniform("magnification",0f);
-            // V12.21: frosted grey body + dark outline (reference: iOS YouTube bar).
-            // V12.21.1: more neutral and darker grey (user feedback: body followed content colour).
             // V12.22: the reference bar is darkened clear glass, not grey frost: over white it is
-            // grey, over a face it is a darker face. No grey mix; dim instead; light blur.
+            // grey, over a face it is a darker face. No grey mix in dark; light blur.
             shader.setFloatUniform("frost",dark?0f:0.12f);
             shader.setFloatUniform("frostLevel",dark?0.27f:0.80f);
-            shader.setFloatUniform("sheen",dark?0.03f:0.02f);
-            shader.setFloatUniform("dim",dark?0.15f:0f);
-            shader.setFloatUniform("outline",2.0f*density);
+            shader.setFloatUniform("sheen",dark?0f:0.02f);
+            // V12.23: reference white 247 -> 98 and grey 190 -> 70. The caller adds a 5% dark
+            // fill, so 0.41 here gives ~0.39 on screen. The tint setting still moves it.
+            shader.setFloatUniform("gain",Math.max(0.20f,Math.min(0.55f,0.41f-(tint-0.25f)*0.30f)));
+            shader.setFloatUniform("glow",dark?Math.min(0.12f,0.07f*shine):0f);
+            shader.setFloatUniform("outline",dark?0f:2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
             float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
             // V12.22: light blur floor on the raw path (reference: shapes stay readable).
-            if(raw) blurDpActual=Math.max(blurDpActual,3f);
+            // V12.23: 2dp in dark; the reference blur is between almost none and ~3dp.
+            if(raw) blurDpActual=Math.max(blurDpActual,dark?2f:3f);
             if(surfaceBlur) blurDpActual=Math.max(blurDpActual,SURFACE_BLUR_DP);
             if(blurDpActual>0.01f) {
                 if(cachedBlur==null||cachedDensity!=density||rawSources!=raw||blurSurface!=surfaceBlur) {
@@ -438,6 +445,9 @@ final class LiquidGlassRenderer {
         if (quality==0 || !ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
         final int fullW = bounds.width(), fullH = bounds.height();
         if (fullW <= 0 || fullH <= 0 || rect.isEmpty()) return false;
+        // V12.23: in the reference the selected tab is only a flat light film over the same glass,
+        // so the content runs through it unbroken. The caller draws that film; no second lens.
+        if (lastDark) return false;
         if (selectionNode == null) {
             selectionNode = new RenderNode("LiquidGlassSelection");
             selectionShader = new RuntimeShader(SHADER);
@@ -470,16 +480,14 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("magnification",Math.min(0.32f,(0.16f+0.08f*progress)*bend));
             // V12.21: brighter, separate lens: lighter grey at rest, clearer when held, strong rim.
             selectionShader.setFloatUniform("edgeLight",Math.min(0.85f,(0.50f+0.15f*progress)*shine));
-            selectionShader.setFloatUniform("frost",(lastDark?0.30f:0.20f)*(1f-0.7f*progress));
-            selectionShader.setFloatUniform("frostLevel",lastDark?0.62f:0.95f);
-            selectionShader.setFloatUniform("dim",0f);
+            selectionShader.setFloatUniform("frost",0.20f*(1f-0.7f*progress));
+            selectionShader.setFloatUniform("frostLevel",0.95f);
+            selectionShader.setFloatUniform("gain",1f);
+            selectionShader.setFloatUniform("glow",0f);
             selectionShader.setFloatUniform("outline",0f);
-            selectionShader.setFloatUniform("sheen",lastDark?0.05f:0.03f);
-            // V12.22: brighter clear lens than the body (less dark-theme compression).
-            // V12.22.1: -0.6 left the lens as vivid, sharp raw content next to the dimmed body
-            // (looked like a sticker/glitch). Keep it lighter than the body, not unprocessed.
-            selectionShader.setFloatUniform("tintStrength",lastDark?tint-0.3f:tint);
-            selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
+            selectionShader.setFloatUniform("sheen",0.03f);
+            selectionShader.setFloatUniform("tintStrength",tint);
+            selectionShader.setFloatUniform("darkTheme",0f);
             selectionDark=lastDark;
             selectionDensity=density;
             previousProgress=progress;

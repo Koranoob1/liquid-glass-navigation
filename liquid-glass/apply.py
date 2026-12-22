@@ -370,7 +370,9 @@ EDITS = [
     private void drawLiquidOptics(Canvas canvas, RectF rect, float radius, boolean selected) {
         if (!liquidGlassEnabled || liquidHighlight <= 0f || rect.width() <= 0 || rect.height() <= 0) return;
         // V12.13: the selected pill's rim stays soft at rest and brightens while held.
-        final float progress = selected ? (0.55f + 0.45f*liquidProgress()) : 1f;
+        // V12.23: dark theme follows the reference photos: no rim on the resting pill, a faint one on the bar.
+        final boolean flat = liquidDark() && style != STYLE_DARK_PLAYER;
+        final float progress = selected ? (flat ? 0.5f*liquidProgress() : 0.55f + 0.45f*liquidProgress()) : (flat ? 0.5f : 1f);
         if (progress <= 0.005f) return;
         final float density = view.getResources().getDisplayMetrics().density;
         final float edge = Math.max(0.6f, (selected ? 0.85f : 0.5f) * density);
@@ -713,7 +715,8 @@ EDITS = [
                 liquidOpticsPaint.setShader(null);
                 liquidOpticsPaint.setStyle(Paint.Style.FILL);
                 liquidOpticsPaint.setColor(liquidDark() ? Color.WHITE : Color.BLACK);
-                liquidOpticsPaint.setAlpha(Math.round(liquidMotionFast ? (liquidDark()? 27f:19f)+8f*progress : (refracted ? 20 : 35)*(1f-progress)+(refracted ? 6 : 12)*progress));
+                // V12.23: dark theme: one flat 19% white film, at rest and in motion (measured from the reference).
+                liquidOpticsPaint.setAlpha(Math.round(liquidDark() && style != STYLE_DARK_PLAYER ? 48f+10f*progress : liquidMotionFast ? (liquidDark()? 27f:19f)+8f*progress : (refracted ? 20 : 35)*(1f-progress)+(refracted ? 6 : 12)*progress));
                 canvas.drawRoundRect(liquidSelectedBounds,lensRadius,lensRadius,liquidOpticsPaint);
                 drawLiquidOptics(canvas,liquidSelectedBounds,lensRadius,true);
             } finally {
