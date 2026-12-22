@@ -235,10 +235,21 @@ final class LiquidGlassRenderer {
     private final RectF rawBounds = new RectF();
     void reset() { ready = false; }
     // V12.25: while hiding, the bar is shown smaller by a draw-only matrix, which locations do not include.
-    // The backdrop is recorded with the inverse scale, so it stays aligned with the page.
+    // V12.25.1: the inverse scale is in the small node that draws the backdrop, so a frame of the
+    // animation records one draw call, not the views behind the bar, and the bar is not drawn again.
     private float visualScale = 1f, visualPivotX, visualPivotY;
+    private int boundsLeft, boundsTop;
     void setVisualScale(float scale, float pivotX, float pivotY) {
+        if (scale == visualScale && pivotX == visualPivotX && pivotY == visualPivotY) return;
         visualScale = scale; visualPivotX = pivotX; visualPivotY = pivotY;
+        if (captureW > 0 && node.hasDisplayList()) recordNode();
+    }
+    private void recordNode() {
+        RecordingCanvas cc=node.beginRecording(captureW,captureH);
+        try {
+            if(visualScale!=1f) cc.scale(1f/visualScale,1f/visualScale,visualPivotX-boundsLeft,visualPivotY-boundsTop);
+            cc.drawRenderNode(capture);
+        } finally {node.endRecording();}
     }
     /** Records the backdrop again on the next draw, whatever the capture interval. */
     void refreshBackdrop() { lastRawRecord = -10000L; nativeDirty = true; }
@@ -305,7 +316,8 @@ final class LiquidGlassRenderer {
         final long normalInterval=quality==2?17L:quality==1?34L:67L;
         // Avoid coinciding expensive raw hierarchy recordings with spring frames.
         // Geometry changes still force immediate recording; normal cadence resumes at rest.
-        final long interval=moving?Math.max(rapid?50L:34L,normalInterval):normalInterval;
+        final long interval=visualScale!=1f?Math.max(100L,normalInterval)
+                :moving?Math.max(rapid?50L:34L,normalInterval):normalInterval;
         if(preferRaw) resolveTargetLocation(target);
         final boolean geometryChanged=lastRawX!=targetLocation[0]||lastRawY!=targetLocation[1]
                 || !rawBounds.equals(capsule)||captureW!=w||captureH!=h;
@@ -339,7 +351,6 @@ final class LiquidGlassRenderer {
                 // Restrict raw view traversal/draw to the same finite source bounds
                 // as the RenderNode. Keep all pixels available to lens/blur sampling.
                 cc.clipRect(bounds);
-                if(visualScale!=1f) cc.scale(1f/visualScale,1f/visualScale,visualPivotX,visualPivotY);
                 for(View source:sources) {
                     source.getLocationInWindow(sourceLocation);
                     int save=cc.save();
@@ -376,9 +387,7 @@ final class LiquidGlassRenderer {
             } else if(refreshNative) {
                 RecordingCanvas cc=capture.beginRecording(w,h);
                 try {
-                    nativeDirty=false;cc.translate(-bounds.left,-bounds.top);
-                    if(visualScale!=1f) cc.scale(1f/visualScale,1f/visualScale,visualPivotX,visualPivotY);
-                    background.draw(cc);
+                    nativeDirty=false;cc.translate(-bounds.left,-bounds.top);background.draw(cc);
                 } finally {capture.endRecording();}
                 lastNativeRecord=now;lastNativeBackground=background;
                 lastNativeBounds.set(bounds);lastNativeCapsule.set(capsule);
@@ -388,9 +397,8 @@ final class LiquidGlassRenderer {
         if(captureW!=w||captureH!=h||!node.hasDisplayList()) {
             capture.setPosition(0,0,w,h);
             node.setPosition(0,0,w,h);
-            RecordingCanvas cc=node.beginRecording(w,h);
-            try {cc.drawRenderNode(capture);} finally {node.endRecording();}
-            captureW=w;captureH=h;
+            captureW=w;captureH=h;boundsLeft=bounds.left;boundsTop=bounds.top;
+            recordNode();
         }
         final float l=capsule.left-bounds.left,t=capsule.top-bounds.top;
         final float rr=capsule.right-bounds.left,b=capsule.bottom-bounds.top;
