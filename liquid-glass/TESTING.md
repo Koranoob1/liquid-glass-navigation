@@ -191,4 +191,5 @@
 - Device: scroll Home/Subscriptions/You down (bar shrinks toward its bottom center, fades and is gone; touches there reach the page) and up (grows back; no jump, backdrop aligned at the end); reverse direction mid-animation; open a video, Shorts and another tab while hidden (bar is back at full size and opacity); miniplayer shown while hiding; rotation while hidden.
 - "Shrink away on scroll" off: upstream slide. Upstream "Disable auto hide" on: the bar never hides. Android 9 and lower: upstream slide.
 - Press another tab: one pill slides to it and stays when it opens; slide the finger off or long press "You": the pill goes back; Create/Search/Settings show only their own ripple; touch animation off shows the upstream ripple.
-- Performance: 120 Hz scroll with the animation running; no frames requested while hidden.
+- V12.25.1: while hidden no empty band is left at the bottom, in every tab; the page, snackbars and miniplayer use the room of the bar; backdrop inside the bar aligned while it grows back.
+- Performance: 120 Hz scroll with the animation running; no frames requested while hidden. Compare `dumpsys gfxinfo` with "Shrink away on scroll" on and off.
