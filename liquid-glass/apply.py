@@ -345,17 +345,20 @@ EDITS = [
     }
 
     private float liquidVisualScale = 1f, liquidVisualPivotX, liquidVisualPivotY;
-    private long liquidVisualDrawn;
 
-    /** V12.25: the bar is shown at this scale by a draw-only matrix. Backdrop redraws are limited while it animates. */
-    public void liquidVisualScale(float scale, float pivotX, float pivotY, boolean settled) {
+    /** V12.25: the bar is shown at this scale by a draw-only matrix. V12.25.1: without drawing the bar again. */
+    public void liquidVisualScale(float scale, float pivotX, float pivotY) {
         liquidVisualScale = scale;
         liquidVisualPivotX = pivotX;
         liquidVisualPivotY = pivotY;
-        final long now = android.os.SystemClock.uptimeMillis();
-        if (!settled && now - liquidVisualDrawn < 34L) return;
-        liquidVisualDrawn = now;
-        if (settled && android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
+            ((LiquidGlassRenderer) liquidGlassRenderer).setVisualScale(scale, pivotX, pivotY);
+        }
+    }
+
+    /** Draws the bar once with the page that is behind it now. */
+    public void liquidRefresh() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
             ((LiquidGlassRenderer) liquidGlassRenderer).refreshBackdrop();
         }
         invalidateSelf();
@@ -532,6 +535,22 @@ EDITS = [
         canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
         liquidOpticsPaint.setShader(null);
     }"""),
+    # V12.25.1: the bar keeps its place in the layout while it is shrunk away, so the page is not laid
+    # out again in the middle of a scroll. The page is already behind the glass bar.
+    (NAV, """                if (cancelled) return;
+                if (hide) {
+                    container.setVisibility(View.GONE);""", """                if (cancelled) return;
+                if (hide) {
+                    container.setVisibility(liquidShrink ? View.INVISIBLE : View.GONE);"""),
+    (NAV, "        animator.addUpdateListener(animation -> drawNavigationBarBlurAgain());", """        // Shrinking does not move the bar over the page, so its blur is drawn again only at the end.
+        animator.addUpdateListener(animation -> {
+            if (!liquidShrink || (!hide && animation.getAnimatedFraction() >= 1f)) drawNavigationBarBlurAgain();
+        });"""),
+    (YT, """        pivotBar.getViewTreeObserver().addOnPreDrawListener(() -> {
+            boolean layoutChanged = false;""", """        pivotBar.getViewTreeObserver().addOnPreDrawListener(() -> {
+            // V12.25.1: nothing to keep up to date while the bar is shrunk away.
+            if (liquidHidden >= 1f) return true;
+            boolean layoutChanged = false;"""),
     # V12.25: the upstream hide on scroll keeps its layout, miniplayer and touch handling; only the
     # slide is replaced.
     (NAV, """            if (container.getVisibility() == View.GONE) {
@@ -635,7 +654,12 @@ EDITS = [
      *         is always shown again the same way.
      */
     static boolean liquidShrinksAway(View container, boolean hide) {
-        if (!hide) return liquidHidden > 0f;
+        if (!hide) {
+            if (liquidHidden <= 0f) return false;
+            GlassCapsuleDrawable shown = currentDrawable.get();
+            if (shown != null) shown.liquidRefresh();
+            return true;
+        }
         if (!ENABLED || android.os.Build.VERSION.SDK_INT < 29 || !liquidGlassActive()
                 || !Settings.LIQUID_GLASS_MINIMIZE.get() || container.getTranslationY() != 0f) return false;
         View bar = currentPivotBar.get();
@@ -661,7 +685,10 @@ EDITS = [
             bar.setAnimationMatrix(liquidHideMatrix);
         }
         GlassCapsuleDrawable glass = currentDrawable.get();
-        if (glass != null) glass.liquidVisualScale(scale, pivotX, pivotY, hidden == 0f);
+        if (glass != null) {
+            glass.liquidVisualScale(scale, pivotX, pivotY);
+            if (hidden == 0f) glass.liquidRefresh();
+        }
     }
 
     /** Full size at once. */
