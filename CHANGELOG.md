@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.219](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.219) (2026-12-22)
+
+<!-- liquid-glass: V12.25.1 -->
+<!-- upstream: v2.7.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Hiding and showing the bar on scroll does less work: the page is not laid out again, the bar is not redrawn on every frame of the animation, and nothing is updated while the bar is hidden
+
 ## [3.0.218](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.218) (2026-12-22)
 
 <!-- liquid-glass: V12.25 -->
