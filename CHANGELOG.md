@@ -2,6 +2,20 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.208-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.208-dev.1) (2026-12-22)
+
+<!-- upstream: v2.7.0-dev.15 -->
+
+Official Morphe Patches 2.7.0-dev.15:
+
+### ✨ New Features
+
+* **YouTube - Feed card layout:** Restore additional feed card styles ([#6849](https://github.com/MorpheApp/morphe-patches/issues/6849)) ([591bcfc](https://github.com/MorpheApp/morphe-patches/commit/591bcfc608a82cf91640ab75b856f3864d97147b))
+
+### 🐛 Bug Fixes
+
+* **YouTube - Return YouTube Dislike:** Dislikes are too near to the end of the button with RenderNext and classic player layout ([3875d0b](https://github.com/MorpheApp/morphe-patches/commit/3875d0b5caffd9dbae6e7a39e6a677854ab65b48))
+
 ## [3.0.207-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.207-dev.1) (2026-12-22)
 
 <!-- liquid-glass: V12.23 -->
