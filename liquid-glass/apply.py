@@ -551,10 +551,16 @@ EDITS = [
             // V12.25.1: nothing to keep up to date while the bar is shrunk away.
             if (liquidHidden >= 1f) return true;
             boolean layoutChanged = false;"""),
+    (YT, "import app.morphe.extension.youtube.shared.ShortsPlayerState;\n",
+     "import app.morphe.extension.youtube.shared.PlayerType;\nimport app.morphe.extension.youtube.shared.ShortsPlayerState;\n"),
+    # V12.25.3: a slightly moving finger hid and showed the bar again and again.
+    (NAV, "            if (Math.abs(listScrollDistance) < listScrollTouchSlop) return;",
+     "            if (Math.abs(listScrollDistance) < YouTubeGlassNavigationBar.liquidScrollDistance(list, listScrollTouchSlop)) return;"),
     # V12.25.2: the buttons were measured on every frame drawn in the window, while their size only
     # changes with a layout.
     (YT, "        int[] skippedFrames = {0};\n", """        int[] skippedFrames = {0};
         final LiquidMeasure liquidMeasure = new LiquidMeasure();
+        liquidWatchPlayer();
         pivotBar.getViewTreeObserver().addOnGlobalLayoutListener(() -> liquidMeasure.laidOut = true);
 """),
     (YT, """                            && bar.getChildAt(0) instanceof ViewGroup tabs) {
@@ -713,6 +719,7 @@ EDITS = [
 
     private static void liquidShowHidden(View container, float hidden) {
         if (android.os.Build.VERSION.SDK_INT < 29) return;
+        final boolean growing = hidden > 0f && hidden < liquidHidden;
         liquidHidden = hidden;
         liquidHiddenContainer = new WeakReference<>(container);
         // Shrinks a little before it fades, so the shrinking is seen.
@@ -731,8 +738,57 @@ EDITS = [
         GlassCapsuleDrawable glass = currentDrawable.get();
         if (glass != null) {
             glass.liquidVisualScale(scale, pivotX, pivotY);
-            if (hidden == 0f) glass.liquidRefresh();
+            // V12.25.3: the page and the miniplayer move while the bar grows back, so the backdrop of the
+            // first frame would stay dark where the miniplayer was. A few redraws, not one per frame.
+            final long now = android.os.SystemClock.uptimeMillis();
+            if (hidden == 0f || (growing && now - liquidGrowDrawn >= 80L)) {
+                liquidGrowDrawn = now;
+                glass.liquidRefresh();
+            }
         }
+    }
+
+    private static long liquidGrowDrawn;
+
+    /** How far a list scrolls one way before the bar is hidden or shown. */
+    static int liquidScrollDistance(View list, int touchSlop) {
+        if (!liquidGlassActive() || !Settings.LIQUID_GLASS_MINIMIZE.get()) return touchSlop;
+        return Math.max(touchSlop, Math.round(32f * list.getResources().getDisplayMetrics().density));
+    }
+
+    // V12.25.3: the page behind the bar is hidden, moved and shown again while the player opens, is
+    // minimized or closed, and nothing draws the bar again afterwards. Three redraws after the last change.
+    private static final long[] LIQUID_SETTLE_DELAYS = {120L, 250L, 400L};
+    private static final android.os.Handler liquidSettleHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private static boolean liquidPlayerWatched;
+    private static PlayerType liquidPlayerType = PlayerType.NONE;
+    private static int liquidSettleStep;
+    private static final Runnable LIQUID_SETTLE = YouTubeGlassNavigationBar::liquidSettle;
+
+    private static void liquidSettle() {
+        View bar = currentPivotBar.get();
+        GlassCapsuleDrawable glass = currentDrawable.get();
+        if (bar != null && glass != null && bar.isShown() && liquidHidden == 0f && liquidGlassActive()) {
+            glass.liquidRefresh();
+        }
+        if (++liquidSettleStep < LIQUID_SETTLE_DELAYS.length) {
+            liquidSettleHandler.postDelayed(LIQUID_SETTLE, LIQUID_SETTLE_DELAYS[liquidSettleStep]);
+        }
+    }
+
+    private static void liquidWatchPlayer() {
+        if (liquidPlayerWatched || !liquidGlassActive()) return;
+        liquidPlayerWatched = true;
+        PlayerType.getOnChange().addObserver(type -> liquidSettleHandler.post(() -> {
+            final PlayerType old = liquidPlayerType;
+            liquidPlayerType = type;
+            // The videos that play in the feed do not move the page.
+            if (type == PlayerType.INLINE_MINIMAL || old == PlayerType.INLINE_MINIMAL) return;
+            liquidSettleHandler.removeCallbacks(LIQUID_SETTLE);
+            liquidSettleStep = 0;
+            liquidSettleHandler.postDelayed(LIQUID_SETTLE, LIQUID_SETTLE_DELAYS[0]);
+        }));
     }
 
     /** Full size at once. */
