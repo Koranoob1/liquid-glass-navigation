@@ -551,6 +551,19 @@ EDITS = [
             // V12.25.1: nothing to keep up to date while the bar is shrunk away.
             if (liquidHidden >= 1f) return true;
             boolean layoutChanged = false;"""),
+    # V12.25.2: the buttons were measured on every frame drawn in the window, while their size only
+    # changes with a layout.
+    (YT, "        int[] skippedFrames = {0};\n", """        int[] skippedFrames = {0};
+        final LiquidMeasure liquidMeasure = new LiquidMeasure();
+        pivotBar.getViewTreeObserver().addOnGlobalLayoutListener(() -> liquidMeasure.laidOut = true);
+"""),
+    (YT, """                            && bar.getChildAt(0) instanceof ViewGroup tabs) {
+""", """                            && bar.getChildAt(0) instanceof ViewGroup tabs && liquidMeasure.isDue(glass)) {
+"""),
+    (YT, """                        if (buttons.isValid()) {
+""", """                        if (buttons.isValid()) {
+                            liquidMeasure.done(glass, buttons.views);
+"""),
     # V12.25: the upstream hide on scroll keeps its layout, miniplayer and touch handling; only the
     # slide is replaced.
     (NAV, """            if (container.getVisibility() == View.GONE) {
@@ -610,7 +623,38 @@ EDITS = [
                     glass.liquidRedrawIfStale();
 
                     // Without system navigation buttons"""),
-    (YT, "    private YouTubeGlassNavigationBar() {", """    private static boolean liquidGlassActive() {
+    (YT, "    private YouTubeGlassNavigationBar() {", """    /**
+     * V12.25.2: tells when the buttons of the bar are to be measured again: after a layout of the window,
+     * when another button is selected, the theme changes or the app replaces the background of a button,
+     * and otherwise a few times a second.
+     */
+    private static final class LiquidMeasure {
+        private static final long MAX_AGE_MILLISECONDS = 250;
+        boolean laidOut = true;
+        private long measured;
+        private boolean dark;
+        private View selected;
+        private List<View> buttons = java.util.Collections.emptyList();
+
+        boolean isDue(GlassCapsuleDrawable glass) {
+            if (laidOut || !liquidGlassActive() || dark != glass.isDark() || selected != getSelectedTabView()
+                    || android.os.SystemClock.uptimeMillis() - measured >= MAX_AGE_MILLISECONDS) return true;
+            for (int i = 0, count = buttons.size(); i < count; i++) {
+                if (!(buttons.get(i).getBackground() instanceof GlassCapsuleDrawable.ButtonRipple)) return true;
+            }
+            return false;
+        }
+
+        void done(GlassCapsuleDrawable glass, List<View> measuredButtons) {
+            laidOut = false;
+            measured = android.os.SystemClock.uptimeMillis();
+            dark = glass.isDark();
+            selected = getSelectedTabView();
+            buttons = measuredButtons;
+        }
+    }
+
+    private static boolean liquidGlassActive() {
         return isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
     }
 
