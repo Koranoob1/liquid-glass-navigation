@@ -5,7 +5,7 @@
 ## 최신 확인된 배포
 
 - 내부 개발: V12.19.1(Shorts 상단 원 38dp) ← V12.19(Shorts 상단 검색·추가 작업 유리 원, 진단 제거) ← V12.18(메뉴 반사광 두 겹 + 임시 SHORTS_TOP_DIAG) ← V12.17(메뉴 채도+가장자리 색 분산, Menus V11.3) ← V12.16(Morphe Manager 변경 내역: Actions가 브랜치 루트 CHANGELOG.md 생성, liquid-glass/CHANGELOG.md + 공식 변경 내역) ← V12.15(하단바 누름 위치 하이라이트, YTXTube식 PLUS 흰 빛 8%+원형 15%, RadialGradient) ← V12.14.1(Shorts 영상 유리 설정 토글 "Shorts 영상 유리" 기본 켜짐·재시작 후 적용, 복사 10fps) ← V12.14(Shorts 원 PixelCopy 영상 굴절, VIDEO_DIAG 제거) ← V12.13.1(VIDEO_DIAG 창 전체) ← V12.13(하단바 누름 frosted→clear, 임시 VIDEO_DIAG) ← V12.12.8(진단 제거) ← V12.12.7(원을 자르는 컨테이너 최대 6단계 unclip) ← V12.12.6(LithoView 래퍼 FrameLayout unclip) ← V12.12.5(Litho 하위 클래스 unclip + clip 진단) ← V12.12.4(ripple 부모 unclip) ← V12.12.3(ripple mask 맞춤) ← V12.12.2 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11, 실기기 표시 확인) + 누름 ripple 맞춤 시도(RippleFit, V12.12–V12.12.2, 아직 ripple 못 찾음). RIPPLE_DIAG는 V12.12.8에서 제거됨. 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
-- (최신, 2026-12-22) Stable 3.0.214 / 소스 `34f8597` (#214), Prerelease 3.0.215-dev.1 / 소스 `08142cb` (#215). 둘 다 공식 v2.7.0, V12.24.
+- (최신, 2026-12-22) Stable 3.0.214 / 소스 `34f8597` (#214), Prerelease 3.0.215-dev.1 / 소스 `eba4b66`(코드는 `08142cb`와 동일, #215). 둘 다 공식 v2.7.0, V12.24.
 - (이전) Stable 3.0.209 (v2.6.0) / 소스 `0104236`, Prerelease 3.0.210-dev.1 (v2.7.0-dev.15) / 소스 `7d1dfa4` (V12.23.1, Actions #209/#210 성공).
 - (이전) Stable 3.0.206(v2.6.0) / 소스 `59e8117`, Prerelease 3.0.208-dev.1(v2.7.0-dev.15) / 소스 `ea9798a` (V12.23, Actions #206/#208 성공).
 - (이전) Stable 3.0.204(v2.6.0) / 소스 `4cae125`, Prerelease 3.0.205-dev.1(v2.7.0-dev.14) / 소스 `8fac441` (V12.22.7, SURF_DIAG 제거, Actions #204/#205 성공).
