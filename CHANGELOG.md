@@ -2,6 +2,16 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.223](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.223) (2026-12-22)
+
+<!-- liquid-glass: V12.25.3 -->
+<!-- upstream: v2.7.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** The bar no longer loses its glass after a video is minimized or the miniplayer is closed
+* **YouTube - Liquid Glass navigation:** A slight scroll no longer hides and shows the bar repeatedly, and the bar no longer turns dark while it comes back over the miniplayer
+
 ## [3.0.221](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.221) (2026-12-22)
 
 <!-- liquid-glass: V12.25.2 -->
