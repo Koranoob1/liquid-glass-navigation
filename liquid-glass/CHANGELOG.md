@@ -15,6 +15,10 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 
 * **YouTube - Liquid Glass navigation:** The bottom bar shrinks when scrolling down and grows back when scrolling up, touching the bar, or opening another tab or a video, instead of being hidden on scroll. Turn it off with "Shrink on scroll" in the Liquid Glass settings to hide the bar as before
 
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Pressing another tab moves the highlight to it, instead of showing a highlight on both tabs
+
 ## [V12.23.1] (2026-12-22)
 
 ### 🐛 Bug Fixes

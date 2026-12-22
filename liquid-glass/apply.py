@@ -53,6 +53,8 @@ EDITS = [
             long now=android.os.SystemClock.uptimeMillis();
             if(now-liquidLastTabChange<220L) liquidRapidUntil=now+350L;
             liquidLastTabChange=now;
+            view.removeCallbacks(liquidHoldEnd);
+            liquidHoldCenter=Float.NaN;
             liquidBeginMotion(now);
             invalidateSelf();
             return;
@@ -269,8 +271,32 @@ EDITS = [
     private final Paint liquidGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float liquidGlowX = -1f, liquidGlowMatrixX = Float.NaN, liquidGlowMatrixY, liquidGlowMatrixR;
 
+    // V12.24: a press on another tab moves the one pill there, instead of lighting up both tabs.
+    // It stays there after the finger is up until the app selects the tab, or goes back.
+    private static final long LIQUID_HOLD_AFTER_UP = 600L;
+    private float liquidHoldCenter = Float.NaN;
+    private final Runnable liquidHoldEnd = () -> liquidHold(Float.NaN);
+
+    /** @param center The center of the pressed tab in the bar, or NaN for the selected tab. */
+    public void liquidHold(float center) {
+        view.removeCallbacks(liquidHoldEnd);
+        if (!liquidGlassEnabled || !liquidTouch || Float.compare(center, liquidHoldCenter) == 0) return;
+        liquidHoldCenter = center;
+        liquidBeginMotion(android.os.SystemClock.uptimeMillis());
+        invalidateSelf();
+    }
+
     public void liquidTouchPosition(int action,float x) {
         if (!liquidGlassEnabled || !liquidTouch) return;
+        if (action == android.view.MotionEvent.ACTION_UP) {
+            if (!Float.isNaN(liquidHoldCenter)) {
+                view.removeCallbacks(liquidHoldEnd);
+                view.postDelayed(liquidHoldEnd, LIQUID_HOLD_AFTER_UP);
+            }
+        } else if (action == android.view.MotionEvent.ACTION_CANCEL
+                || action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+            liquidHold(Float.NaN);
+        }
         if (action == android.view.MotionEvent.ACTION_DOWN) {
             liquidTracking=false;
             liquidGlowX=x;
@@ -291,6 +317,8 @@ EDITS = [
 
     public void resetLiquidMotion() {
         liquidTracking=false;
+        view.removeCallbacks(liquidHoldEnd);
+        liquidHoldCenter=Float.NaN;
         liquidPress=0f;
         liquidMotion.reset();
         liquidCancelRestore();
@@ -679,12 +707,12 @@ EDITS = [
     private static WeakReference<View> liquidHoverTab=new WeakReference<>(null);
     private static float liquidStartX,liquidStartY,liquidGrabOffset;
     private static long liquidStartTime;
-    private static boolean liquidCandidate,liquidDragging,liquidSynthetic;
+    private static boolean liquidCandidate,liquidHolding,liquidDragging,liquidSynthetic;
     private static int liquidGestureGeneration;
 
     private static void clearLiquidGesture(View bar) {
         if(liquidGestureBar.get()!=bar)return;
-        liquidCandidate=false;liquidDragging=false;
+        liquidCandidate=false;liquidDragging=false;liquidHolding=false;
         liquidHoverTab.clear();liquidGestureBar.clear();
         liquidGestureGeneration++;
     }
@@ -698,14 +726,26 @@ EDITS = [
         return false;
     }
 
+    /** Only regular navigation destinations, not action buttons. */
+    private static boolean liquidIsDestination(NavigationButton button) {
+        return button==NavigationButton.HOME || button==NavigationButton.SHORTS
+                || button==NavigationButton.SUBSCRIPTIONS || button==NavigationButton.LIBRARY
+                || button==NavigationButton.NOTIFICATIONS;
+    }
+
+    private static boolean liquidIsTab(View view) {
+        synchronized(tabViews){
+            for(java.util.Map.Entry<NavigationButton,WeakReference<View>> entry:tabViews.entrySet()){
+                if(entry.getValue().get()==view)return liquidIsDestination(entry.getKey());
+            }
+        }
+        return false;
+    }
+
     private static View liquidTabAt(View bar,float rawX,float rawY) {
         synchronized(tabViews){
             for(java.util.Map.Entry<NavigationButton,WeakReference<View>> entry:tabViews.entrySet()){
-                NavigationButton button=entry.getKey();
-                // Only regular navigation destinations, not action buttons.
-                if(button!=NavigationButton.HOME && button!=NavigationButton.SHORTS
-                        && button!=NavigationButton.SUBSCRIPTIONS && button!=NavigationButton.LIBRARY
-                        && button!=NavigationButton.NOTIFICATIONS)continue;
+                if(!liquidIsDestination(entry.getKey()))continue;
                 View tab=entry.getValue().get();
                 if(tab==null||!tab.isShown()||!tab.isEnabled()||!belongsTo(tab,bar))continue;
                 tab.getLocationOnScreen(liquidTabLocation);
@@ -750,13 +790,24 @@ EDITS = [
                 tab.getLocationOnScreen(liquidTabLocation);
                 liquidGrabOffset=liquidTabLocation[0]+tab.getWidth()/2f-x;
             }
-            drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]);
+            // V12.24: only the pressed tab reacts. Create, Search and Settings keep their own feedback.
+            liquidHolding=tab!=null&&!liquidCandidate&&getSelectedTabView()!=null;
+            if(liquidHolding){
+                tab.getLocationOnScreen(liquidTabLocation);
+                drawable.liquidHold(liquidTabLocation[0]+tab.getWidth()/2f-liquidTouchLocation[0]);
+            }else drawable.liquidHold(Float.NaN);
+            if(tab!=null)drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]);
             return event;
         }
         if(liquidGestureBar.get()!=bar)return event;
         if(action==android.view.MotionEvent.ACTION_MOVE){
             float dx=Math.abs(x-liquidStartX),dy=Math.abs(y-liquidStartY);
             int slop=android.view.ViewConfiguration.get(bar.getContext()).getScaledTouchSlop();
+            if(liquidHolding&&(dx>slop||dy>slop)){
+                // No longer a tap: the pill goes back to the selected tab.
+                liquidHolding=false;
+                drawable.liquidTouchPosition(android.view.MotionEvent.ACTION_CANCEL,x-liquidTouchLocation[0]);
+            }
             if(!liquidDragging&&liquidCandidate){
                 if(longPressed||event.getEventTime()-liquidStartTime>=android.view.ViewConfiguration.getLongPressTimeout()
                         ||dy>slop&&dy>dx)liquidCandidate=false;
@@ -779,6 +830,8 @@ EDITS = [
             boolean dragged=liquidDragging;
             View destination=dragged&&action==android.view.MotionEvent.ACTION_UP&&!longPressed
                     ?liquidTabAt(bar,x,y):null;
+            // A long press opens something else and does not select the tab.
+            if(longPressed)drawable.liquidHold(Float.NaN);
             drawable.liquidTouchPosition(action,x-liquidTouchLocation[0]);
             clearLiquidGesture(bar);
             if(dragged){
@@ -849,24 +902,29 @@ EDITS = [
         }
 
         private GlassCapsuleDrawable liquidOwner;
+        private boolean liquidTab;
 
-        public ButtonRipple liquidOwner(GlassCapsuleDrawable owner) {
+        /** @param tab If a press on the button moves the pill to it. */
+        public ButtonRipple liquidOwner(GlassCapsuleDrawable owner, boolean tab) {
             liquidOwner = owner;
+            liquidTab = tab;
             return this;
         }
 
         @Override
         public void draw(@NonNull Canvas canvas) {
-            if (liquidOwner != null && liquidOwner.liquidOwnsPress(mask.button)) return;
+            if (liquidOwner != null && liquidOwner.liquidOwnsPress(mask.button, liquidTab)) return;
             super.draw(canvas);
         }
 """),
     (GLASS, """    /**
      * Where the touch feedback of a button is drawn.
      */
-""", """    /** V12.23.1: the liquid pill is the touch feedback of the selected tab. */
-    private boolean liquidOwnsPress(View button) {
-        return liquidGlassEnabled && liquidTouch && button == host.getSelectedTabView();
+""", """    /** V12.24: the liquid pill is the touch feedback of the tabs. Other buttons keep the ripple. */
+    private boolean liquidOwnsPress(View button, boolean tab) {
+        if (!liquidGlassEnabled || !liquidTouch) return false;
+        View selected = host.getSelectedTabView();
+        return selected != null && (tab || button == selected);
     }
 
     /**
@@ -874,13 +932,14 @@ EDITS = [
      */
 """),
     (YT, "button.setBackground(new GlassCapsuleDrawable.ButtonRipple(button, glass::getButtonIndicator, dark));",
-     "button.setBackground(new GlassCapsuleDrawable.ButtonRipple(button, glass::getButtonIndicator, dark).liquidOwner(glass));"),
+     "button.setBackground(new GlassCapsuleDrawable.ButtonRipple(button, glass::getButtonIndicator, dark).liquidOwner(glass, liquidIsTab(button)));"),
     (GLASS, "            if (rimScale <= 0) return;", """            if (liquidGlassEnabled || rimScale <= 0) return;"""),
     (GLASS, "        canvas.drawRoundRect(scratch, radius, radius, indicatorPaint);", """        if (liquidGlassEnabled) {
             liquidSelectedBounds.set(scratch);
             if(liquidTouch){
                 float density=view.getResources().getDisplayMetrics().density;
-                float desired=liquidTracking?liquidDragCenter:scratch.centerX();
+                float desired=liquidTracking?liquidDragCenter
+                        :Float.isNaN(liquidHoldCenter)?scratch.centerX():liquidHoldCenter;
                 float half=scratch.width()/2f;
                 desired=Math.max(capsule.left+INDICATOR_INSET+half,
                         Math.min(capsule.right-INDICATOR_INSET-half,desired));
