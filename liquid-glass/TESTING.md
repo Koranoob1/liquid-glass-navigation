@@ -190,4 +190,5 @@
 ## V12.24 shrink on scroll
 - Device: scroll Home/Subscriptions/You down (bar shrinks to 84% around its bottom center, never hides) and up (grows back); backdrop inside the bar stays aligned with the page while small and right after the animation; tap and drag every tab while small, including the outer tabs, and check the intended tab opens; open a video, Shorts and another tab while small (full size again); miniplayer shown; rotation; list that cannot scroll.
 - Setting "Shrink on scroll" off: upstream hide on scroll (or "Disable auto hide") works as before. Android 9 and lower keep the upstream behavior.
+- Press another tab: one pill slides to it and stays when it opens; slide the finger off or long press "You": the pill goes back; Create/Search/Settings show only their own ripple; touch animation off shows the upstream ripple.
 - Performance: no bar redraw at rest while small; scroll at 120 Hz with the animation running.
