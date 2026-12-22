@@ -71,6 +71,7 @@ EDITS = [
                 GlassCapsuleDrawable old=currentDrawable.get();
                 if (old!=null && v.getBackground()==old) old.resetLiquidMotion();
                 clearLiquidGesture(v);
+                if (v == currentPivotBar.get()) liquidResetMini();
             }
         });"""),
     (YT, "            if (layoutChanged && skippedFrames[0] < 2) {", """            // Clip the entire PivotBar render node: background, children, foreground,
@@ -115,6 +116,7 @@ EDITS = [
             addLiquidGlassPreference();"""),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
+    public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_SHORTS_VIDEO = new BooleanSetting("morphe_liquid_glass_shorts_video", TRUE, true);
     public enum LiquidGlassQuality { ECONOMY, BALANCED, HIGH }
     public static final EnumSetting<LiquidGlassQuality> LIQUID_GLASS_QUALITY = new EnumSetting<>("morphe_liquid_glass_quality", LiquidGlassQuality.BALANCED, true, parent(NAVIGATION_BAR_GLASS));
@@ -149,6 +151,7 @@ EDITS = [
                     Settings.LIQUID_GLASS_POWER_SAVER.get(), Settings.LIQUID_GLASS_TOUCH.get(), Settings.LIQUID_GLASS_QUALITY.get().ordinal());
             glass.setLiquidGlassEnabled(true);
         }
+        liquidResetMini();
         currentDrawable = new WeakReference<>(glass);"""),
     (GLASS, "    private final Host host;", """    private final Host host;
     private boolean liquidGlassEnabled;
@@ -313,6 +316,23 @@ EDITS = [
         }
     }
 
+    private float liquidVisualScale = 1f, liquidVisualPivotX, liquidVisualPivotY;
+    private long liquidVisualDrawn;
+
+    /** V12.24: the bar is shown at this scale by a draw-only matrix. Backdrop redraws are limited while it animates. */
+    public void liquidVisualScale(float scale, float pivotX, float pivotY, boolean settled) {
+        liquidVisualScale = scale;
+        liquidVisualPivotX = pivotX;
+        liquidVisualPivotY = pivotY;
+        final long now = android.os.SystemClock.uptimeMillis();
+        if (!settled && now - liquidVisualDrawn < 34L) return;
+        liquidVisualDrawn = now;
+        if (settled && android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
+            ((LiquidGlassRenderer) liquidGlassRenderer).refreshBackdrop();
+        }
+        invalidateSelf();
+    }
+
     /** V10.5: one redraw after a frame drawn while the bar was off-screen. Called from pre-draw. */
     public void liquidRedrawIfStale() {
         if (liquidGlassEnabled && !liquidGlassFailed && android.os.Build.VERSION.SDK_INT >= 33
@@ -336,6 +356,7 @@ EDITS = [
                 || !canvas.isHardwareAccelerated() || getBounds().isEmpty() || liquidPowerSaving()) return false;
         try {
             if (liquidGlassRenderer == null) liquidGlassRenderer = new LiquidGlassRenderer(liquidBlur, liquidRefraction, liquidHighlight, liquidOpacity, liquidQuality);
+            ((LiquidGlassRenderer) liquidGlassRenderer).setVisualScale(liquidVisualScale, liquidVisualPivotX, liquidVisualPivotY);
             return ((LiquidGlassRenderer) liquidGlassRenderer).draw(canvas, background, view, getBounds(), capsule, radius, liquidDark(), liquidTouch && (liquidTracking || liquidMotionFast),
                     liquidTouch && android.os.SystemClock.uptimeMillis()<liquidRapidUntil);
         } catch (RuntimeException | LinkageError error) {
@@ -483,6 +504,23 @@ EDITS = [
         canvas.drawRoundRect(capsule,radius,radius,liquidOpticsPaint);
         liquidOpticsPaint.setShader(null);
     }"""),
+    # V12.24: shrink the bar on scroll instead of hiding it.
+    (NAV, "        if (!HIDE_NAVIGATION_BAR_ON_SCROLL || dy == 0) return;", """        if (dy != 0 && !navigationBarHiddenOnScroll && YouTubeGlassNavigationBar.liquidMinimizes()) {
+            try {
+                View liquidContainer = bottomBarContainerRef.get();
+                if (YouTubeGlassNavigationBar.liquidListScrolled(list, dy) && liquidContainer != null
+                        && canHideNavigationBarOnScroll(list, liquidContainer)) {
+                    YouTubeGlassNavigationBar.liquidSetMini(true);
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "Liquid Glass shrink on scroll failure", ex);
+            }
+            return;
+        }
+        if (!HIDE_NAVIGATION_BAR_ON_SCROLL || dy == 0) return;"""),
+    (YT, "                    glass.setAppBackground(null);\n                    pivotBar.setBackground(appBackground[0]);", """                    liquidResetMini();
+                    glass.setAppBackground(null);
+                    pivotBar.setBackground(appBackground[0]);"""),
     (NAV, "    public static MotionEvent navigationBarTouched(MotionEvent event) {", """    public static MotionEvent navigationBarTouched(MotionEvent event) {
         MotionEvent liquidEvent=YouTubeGlassNavigationBar.liquidGlassTouch(event,tabLongPressed);
         if(liquidEvent!=event){
@@ -501,6 +539,7 @@ EDITS = [
         }""", "public static MotionEvent navigationBarTouched(View navigationBar, MotionEvent event) {"),
     (YT, "                    glass.updateStyle();\n\n                    // Without system navigation buttons", """                    glass.updateStyle();
                     glass.liquidRedrawIfStale();
+                    liquidSyncMini(pivotBar);
 
                     // Without system navigation buttons"""),
     (YT, "    private YouTubeGlassNavigationBar() {", """    private static boolean liquidGlassActive() {
@@ -518,6 +557,120 @@ EDITS = [
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_HIGHLIGHT)};
             default -> new int[]{28,65,25,40};
         };
+    }
+
+    // V12.24: scrolling down shows the bar smaller, scrolling up shows it at full size again.
+    // Only the drawing is scaled: the app finds the touched tab from unscaled tab sizes and
+    // screen locations, so View.setScaleX() would make touches select the wrong tab.
+    private static final float LIQUID_MINI_SCALE = 0.84f;
+    private static final android.graphics.Matrix liquidMiniMatrix = new android.graphics.Matrix();
+    private static float liquidMiniScale = 1f, liquidMiniPivotX, liquidMiniPivotY;
+    private static boolean liquidMini, liquidMiniObservers;
+    private static int liquidMiniDistance, liquidMiniSlop = -1;
+    @Nullable
+    private static android.animation.ValueAnimator liquidMiniAnimator;
+
+    /** If the bar shrinks on scroll instead of being hidden. */
+    static boolean liquidMinimizes() {
+        if (!ENABLED || android.os.Build.VERSION.SDK_INT < 29 || !liquidGlassActive()
+                || !Settings.LIQUID_GLASS_MINIMIZE.get()) return false;
+        View bar = currentPivotBar.get();
+        GlassCapsuleDrawable glass = currentDrawable.get();
+        return bar != null && glass != null && bar.getBackground() == glass;
+    }
+
+    /**
+     * Shows the bar at full size when scrolling up.
+     *
+     * @return If the list scrolled down far enough to shrink the bar.
+     */
+    static boolean liquidListScrolled(View list, int dy) {
+        if ((dy > 0) != (liquidMiniDistance > 0)) liquidMiniDistance = 0;
+        liquidMiniDistance += dy;
+        if (liquidMiniSlop < 0) {
+            liquidMiniSlop = android.view.ViewConfiguration.get(list.getContext()).getScaledTouchSlop();
+        }
+        if (liquidMiniDistance <= -liquidMiniSlop) {
+            liquidMiniDistance = 0;
+            liquidSetMini(false);
+        } else if (liquidMiniDistance >= 2 * liquidMiniSlop) {
+            liquidMiniDistance = 0;
+            return !liquidMini;
+        }
+        return false;
+    }
+
+    static void liquidSetMini(boolean mini) {
+        View bar = currentPivotBar.get();
+        if (mini == liquidMini || bar == null) return;
+        // Not under a finger that is on the bar.
+        if (mini && liquidGestureBar.get() == bar) return;
+        liquidMini = mini;
+        liquidMiniDistance = 0;
+        if (mini && !liquidMiniObservers) {
+            liquidMiniObservers = true;
+            // Opening the player, the Shorts or another tab shows the bar at full size.
+            app.morphe.extension.youtube.shared.PlayerType.getOnChange().addObserver(type -> {
+                if (!type.isNoneHiddenOrMinimized()
+                        && type != app.morphe.extension.youtube.shared.PlayerType.INLINE_MINIMAL) {
+                    Utils.runOnMainThreadNowOrLater(() -> liquidSetMini(false));
+                }
+            });
+            ShortsPlayerState.getOnChange().addObserver(open ->
+                    Utils.runOnMainThreadNowOrLater(() -> liquidSetMini(false)));
+            NavigationBar.addOnNavigationButtonChangedListener(button ->
+                    Utils.runOnMainThreadNowOrLater(() -> liquidSetMini(false)));
+        }
+        if (liquidMiniAnimator != null) liquidMiniAnimator.cancel();
+        final float target = mini ? LIQUID_MINI_SCALE : 1f;
+        android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofFloat(liquidMiniScale, target);
+        animator.setDuration(mini ? 300 : 260);
+        animator.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
+        animator.addUpdateListener(animation -> {
+            View current = currentPivotBar.get();
+            if (current == null || liquidMiniAnimator != animation) return;
+            final float scale = (float) animation.getAnimatedValue();
+            liquidShowScale(current, scale, animation.getAnimatedFraction() >= 1f);
+        });
+        liquidMiniAnimator = animator;
+        animator.start();
+    }
+
+    private static void liquidShowScale(View bar, float scale, boolean settled) {
+        if (android.os.Build.VERSION.SDK_INT < 29) return;
+        liquidMiniScale = scale;
+        liquidMiniPivotX = bar.getWidth() / 2f;
+        liquidMiniPivotY = bar.getHeight() - bar.getPaddingBottom();
+        if (scale == 1f) {
+            bar.setAnimationMatrix(null);
+        } else {
+            liquidMiniMatrix.setScale(scale, scale, liquidMiniPivotX, liquidMiniPivotY);
+            bar.setAnimationMatrix(liquidMiniMatrix);
+        }
+        GlassCapsuleDrawable glass = currentDrawable.get();
+        if (glass != null) glass.liquidVisualScale(scale, liquidMiniPivotX, liquidMiniPivotY, settled);
+    }
+
+    /** Keeps the bar shrunk around its bottom center when its size changes. */
+    private static void liquidSyncMini(View bar) {
+        if (liquidMiniScale != 1f && bar == currentPivotBar.get()
+                && (liquidMiniPivotX != bar.getWidth() / 2f
+                || liquidMiniPivotY != bar.getHeight() - bar.getPaddingBottom())) {
+            liquidShowScale(bar, liquidMiniScale, true);
+        }
+    }
+
+    /** Full size at once, for a new, removed or no longer glass bar. */
+    private static void liquidResetMini() {
+        if (liquidMiniAnimator != null) {
+            liquidMiniAnimator.cancel();
+            liquidMiniAnimator = null;
+        }
+        liquidMini = false;
+        liquidMiniDistance = 0;
+        View bar = currentPivotBar.get();
+        if (liquidMiniScale != 1f && bar != null) liquidShowScale(bar, 1f, true);
+        liquidMiniScale = 1f;
     }
 
     private static final int[] liquidTouchLocation = new int[2];
@@ -570,12 +723,21 @@ EDITS = [
     }
 
     static android.view.MotionEvent liquidGlassTouch(android.view.MotionEvent event,boolean longPressed) {
+        // V12.24: a touch on the small bar shows it at full size again once the finger is up.
+        // The scale is kept during the touch, so its coordinates stay consistent.
+        if(!liquidSynthetic&&liquidMini&&(event.getActionMasked()==android.view.MotionEvent.ACTION_UP
+                ||event.getActionMasked()==android.view.MotionEvent.ACTION_CANCEL))liquidSetMini(false);
         if(liquidSynthetic||!liquidGlassActive()||!Settings.LIQUID_GLASS_TOUCH.get())return event;
         GlassCapsuleDrawable drawable=currentDrawable.get();
         View bar=currentPivotBar.get();
         if(drawable==null||bar==null||bar.getBackground()!=drawable||!bar.isShown())return event;
         bar.getLocationOnScreen(liquidTouchLocation);
         float x=event.getRawX(),y=event.getRawY();
+        if(liquidMiniScale!=1f){
+            // From where the finger is on the bar as shown, to where that is in its layout.
+            float px=liquidTouchLocation[0]+liquidMiniPivotX,py=liquidTouchLocation[1]+liquidMiniPivotY;
+            x=px+(x-px)/liquidMiniScale;y=py+(y-py)/liquidMiniScale;
+        }
         int action=event.getActionMasked();
         if(action==android.view.MotionEvent.ACTION_DOWN){
             liquidGestureGeneration++;

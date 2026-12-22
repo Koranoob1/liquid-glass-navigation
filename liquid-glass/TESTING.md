@@ -186,3 +186,8 @@
 
 ## V12.22 reference-matched bar (darkened clear glass)
 - Compare side by side with the reference photos: over white (logos) the bar is mid grey with blurred but readable shapes; over a face/photo it is the same image darker, colours kept; selected pill a brighter clear lens; dark ~2dp outline; no grey haze. Light theme still readable.
+
+## V12.24 shrink on scroll
+- Device: scroll Home/Subscriptions/You down (bar shrinks to 84% around its bottom center, never hides) and up (grows back); backdrop inside the bar stays aligned with the page while small and right after the animation; tap and drag every tab while small, including the outer tabs, and check the intended tab opens; open a video, Shorts and another tab while small (full size again); miniplayer shown; rotation; list that cannot scroll.
+- Setting "Shrink on scroll" off: upstream hide on scroll (or "Disable auto hide") works as before. Android 9 and lower keep the upstream behavior.
+- Performance: no bar redraw at rest while small; scroll at 120 Hz with the animation running.
