@@ -234,6 +234,14 @@ final class LiquidGlassRenderer {
     private int lastRawX, lastRawY;
     private final RectF rawBounds = new RectF();
     void reset() { ready = false; }
+    // V12.24: the bar can be shown smaller by a draw-only matrix, which locations do not include.
+    // The backdrop is recorded with the inverse scale, so it stays aligned with the page.
+    private float visualScale = 1f, visualPivotX, visualPivotY;
+    void setVisualScale(float scale, float pivotX, float pivotY) {
+        visualScale = scale; visualPivotX = pivotX; visualPivotY = pivotY;
+    }
+    /** Records the backdrop again on the next draw, whatever the capture interval. */
+    void refreshBackdrop() { lastRawRecord = -10000L; nativeDirty = true; }
     private final RectF lastCapsule = new RectF();
     private int lastWidth, lastHeight;
     private float lastRadius = -1;
@@ -331,6 +339,7 @@ final class LiquidGlassRenderer {
                 // Restrict raw view traversal/draw to the same finite source bounds
                 // as the RenderNode. Keep all pixels available to lens/blur sampling.
                 cc.clipRect(bounds);
+                if(visualScale!=1f) cc.scale(1f/visualScale,1f/visualScale,visualPivotX,visualPivotY);
                 for(View source:sources) {
                     source.getLocationInWindow(sourceLocation);
                     int save=cc.save();
@@ -367,7 +376,9 @@ final class LiquidGlassRenderer {
             } else if(refreshNative) {
                 RecordingCanvas cc=capture.beginRecording(w,h);
                 try {
-                    nativeDirty=false;cc.translate(-bounds.left,-bounds.top);background.draw(cc);
+                    nativeDirty=false;cc.translate(-bounds.left,-bounds.top);
+                    if(visualScale!=1f) cc.scale(1f/visualScale,1f/visualScale,visualPivotX,visualPivotY);
+                    background.draw(cc);
                 } finally {capture.endRecording();}
                 lastNativeRecord=now;lastNativeBackground=background;
                 lastNativeBounds.set(bounds);lastNativeCapsule.set(capsule);
