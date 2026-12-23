@@ -2,6 +2,20 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.226-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.226-dev.1) (2026-12-23)
+
+<!-- liquid-glass: V12.25.4 V12.25.3 -->
+<!-- upstream: v2.8.0-dev.1 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** The glass circle of the Shorts like button no longer disappears, and the icon and press ripple no longer jump down, while the like animation plays
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** The bar no longer loses its glass after a video is minimized or the miniplayer is closed
+* **YouTube - Liquid Glass navigation:** A slight scroll no longer hides and shows the bar repeatedly, and the bar no longer turns dark while it comes back over the miniplayer
+
 ## [3.0.224-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.224-dev.1) (2026-12-22)
 
 <!-- upstream: v2.8.0-dev.1 -->
