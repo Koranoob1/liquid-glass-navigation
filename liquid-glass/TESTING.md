@@ -207,3 +207,8 @@
 ## V12.27 one patch
 - Manager shows one patch of ours, "Liquid Glass UI", selected in a fresh selection; the three old names are gone. With a saved selection from an older bundle, check whether it is selected.
 - Selected: glass bar, glass menus and Shorts circles all present, Liquid Glass row in the settings. Deselected: none of them.
+
+## V12.28 bar styles
+- Same Home position, dark theme, one screenshot per style (restart after saving). Clear: shapes and colours behind readable, white icons still readable over a white thumbnail. Tinted: no readable text behind the icons. Balanced: same brightness as V12.27, colours a little deeper.
+- Custom: moving blur from 0 to 45% and tint below 25% changes the bar. Quality Eco/Balanced/High: same blur on the raw path; High only updates more often and splits colours at the ends.
+- Light theme: icons readable in all styles. No `Backdrop lens fallback` in logcat.
