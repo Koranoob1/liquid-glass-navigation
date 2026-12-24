@@ -142,7 +142,7 @@ public final class LiquidGlassButtons {
         // buttons are only scanned every 250ms. The new icon is taken over in the same frame, so
         // the circle, the raised icon and the fitted ripple do not drop out in between.
         private void adoptReplacedIcon(Target t, View cell) {
-            View next=ShortsActionButtonsPatch.findIcon(cell);
+            View next=ShortsActionButtonsPatch.findGlassIcon(cell);
             if(next==null||next==cell||next==t.icon.get()||next.getWidth()<=0||next.getHeight()<=0) return;
             releaseIcon(t);
             t.icon=new WeakReference<>(next);
