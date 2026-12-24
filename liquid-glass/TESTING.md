@@ -203,3 +203,7 @@
 - V12.25.2 Shorts: pause, wait 2 s, resume: the glass follows the video again at once; seek while paused, swipe from a paused Short, return from comments or another app: no old picture in the circles.
 - V12.25.2 bar: tab press shows one pill, theme change, font size, rotation, Shorts and back, hidden or added tabs: capsule and buttons laid out right with no visible jump.
 - Performance: 120 Hz scroll with the animation running; no frames requested while hidden. Compare `dumpsys gfxinfo` with "Shrink away on scroll" on and off.
+
+## V12.27 one patch
+- Manager shows one patch of ours, "Liquid Glass UI", selected in a fresh selection; the three old names are gone. With a saved selection from an older bundle, check whether it is selected.
+- Selected: glass bar, glass menus and Shorts circles all present, Liquid Glass row in the settings. Deselected: none of them.
