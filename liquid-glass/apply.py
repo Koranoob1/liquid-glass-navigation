@@ -698,14 +698,14 @@ EDITS = [
 
     private static int[] liquidGlassParameters() {
         return switch (Settings.LIQUID_GLASS_PRESET.get()) {
-            case CLEAR -> new int[]{12,85,12,60};
-            case TINTED -> new int[]{60,45,65,30};
+            case CLEAR -> new int[]{16,85,10,64};
+            case TINTED -> new int[]{90,45,65,40};
             case CUSTOM -> new int[]{
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_BLUR),
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_REFRACTION),
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_OPACITY),
                     SeekBarPreference.clampToRange(Settings.LIQUID_GLASS_HIGHLIGHT)};
-            default -> new int[]{28,65,25,40};
+            default -> new int[]{28,65,25,50};
         };
     }
 
