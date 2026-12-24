@@ -165,7 +165,7 @@ logcat -d -v threadtime -s LiquidGlassNavigation
 - Morphe Manager는 manifest 옆(브랜치 루트) `CHANGELOG.md`를 변경 내역으로 읽고, 없을 때만 Release 본문을 쓴다. 루트 `CHANGELOG.md`는 publish 단계가 `release_notes.py`로 MPP 버전 항목을 앞에 추가하며 채널별로 다르다(손으로 수정·cherry-pick 금지). 사용자에게 보이는 변경은 `liquid-glass/CHANGELOG.md`에 `## [V…] (YYYY-MM-DD)`, `### ✨ New Features`/`### 🐛 Bug Fixes`, `* **YouTube - <패치>:** 내용` 형식으로 섹션을 추가한다. 이미 실린 항목은 HTML 주석 표식으로 추적한다.
 - 번들이 그대로면 배포하지 않는다: publish 단계가 `liquid-glass/same_bundle.py`로 manifest의 upstream_commit·source_commit(없으면 설명의 빌드 문장)과 비교한다. 공식 upstream 커밋이 같고 liquid-glass/의 번들 파일(.md, release_notes.py, same_bundle.py 제외) blob도 같으면 컴파일만 하고 Release를 만들지 않는다. 강제로 배포할 때는 `workflow_dispatch`의 `force`를 쓴다.
 - `patches-bundle.json`은 성공적인 서명·배포 이후 Actions가 갱신한다. 수동으로 버전을 올리거나 ZIP의 오래된 manifest로 덮어쓰지 않는다. 기존 공개키를 변경하지 않는다. 빌드 실패 시 이전 정상 배포 유지.
-- track-upstream.yml의 cron은 UTC `23 * * * *`(GitHub가 예약 실행을 자주 늦추거나 건너뛰어 매시간으로 둔다). 공식 공개 Release 변경 시 채널별 빌드를 실행하고 중복을 피한다.
+- track-upstream.yml은 실행이 끝날 때마다 `next` job이 GitHub Environment `track-timer`의 wait timer(저장소 Settings에서 60분)를 기다린 뒤 다음 확인을 직접 실행한다. cron(UTC `23 * * * *`)은 자주 누락되므로 이 연쇄가 끊겼을 때 다시 시작하는 용도다. 타이머가 없으면(10분 미만 경과) 연쇄하지 않는다. 공식 공개 Release 변경 시 채널별 빌드를 실행하고 중복을 피한다. 같은 소스로 같은 공식 버전 빌드가 2번 실패하면 소스가 바뀔 때까지 다시 실행하지 않는다.
 - ZIP 반영 시 무결성, 실제 변경 파일, Git blob 해시, 최신 브랜치 충돌을 확인한다. 사용자가 그대로 반영하라고 하면 기능 코드를 임의 수정하지 않는다.
 - 빌드 실패는 실제 Actions job 로그에서 실패 단계와 오류를 먼저 확인한다. 공식 양쪽 tag의 anchor를 검증한다. 소스 오류와 일시적인 네트워크 오류를 구분한다.
 
