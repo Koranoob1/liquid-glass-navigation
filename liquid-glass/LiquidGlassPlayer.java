@@ -1,10 +1,10 @@
 /*
  * Unofficial Liquid Glass overlay for Morphe Patches. GPLv3, see LICENSE and NOTICE.
  *
- * The rim lens (a band along the edge in which each pixel samples from further inside by the square of its
- * closeness to the rim), the raised saturation and the rim lit from the top left are adapted from the Liquid Glass
- * preview of iDroid (site/phone.js lens(), site/phone.css .gl), iDroid contributors, GPL-3.0-or-later,
- * https://github.com/tiann/iDroid. Rewritten as AGSL, with a stronger bend and dimmer highlights. 2026-12-25.
+ * The lens samples from further inside along the normal of a rounded box, as the Liquid Glass preview of iDroid does
+ * (site/phone.js lens(), iDroid contributors, GPL-3.0-or-later, https://github.com/tiann/iDroid). Since V12.34 its
+ * curve is the circle profile of AndroidLiquidGlass (Kyant, Apache-2.0), with the sizes, the brightness and the rim
+ * measured from a photo of the real glass of iOS that the user took. 2026-12-25.
  */
 package app.morphe.extension.youtube.patches;
 
@@ -58,7 +58,7 @@ public final class LiquidGlassPlayer {
             float2 n = len > 0.0 ? o / len : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
             n *= float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
             float t = clamp(1.0 - depth / glass.y, 0.0, 1.0);
-            float2 at = (p - n * (t * t * glass.z)) * map.xy + map.zw;
+            float2 at = (p - n * ((1.0 - sqrt(max(0.0, 1.0 - t * t))) * glass.z)) * map.xy + map.zw;
             float2 blur = glass.w * map.xy;
             half3 c = video.eval(at).rgb * half(0.2);
             for (int i = 0; i < 8; i++) {
@@ -66,10 +66,10 @@ public final class LiquidGlassPlayer {
                 c += video.eval(at + float2(cos(a), sin(a)) * blur).rgb * half(0.1);
             }
             float luma = dot(float3(c), float3(0.2126, 0.7152, 0.0722));
-            c = clamp(mix(half3(luma), c, half(1.45)), half3(0.0), half3(1.0));
-            // An even light film, a glow towards the rim, and bright video dimmed for the white icons.
-            c = c * half(0.96 - 0.3 * smoothstep(0.4, 1.0, luma));
-            float film = 0.1 + 0.1 * t * t;
+            c = clamp(mix(half3(luma), c, half(1.08)), half3(0.0), half3(1.0));
+            // An even light film. White video is dimmed a little for the white icons.
+            c = c * half(0.93 - 0.12 * smoothstep(0.6, 1.0, luma));
+            float film = 0.115;
             float seen = inside(at);
             float over = inside(p * map.xy + map.zw);
             // Beside the video only the film is drawn, over what the app shows there.
@@ -205,12 +205,14 @@ public final class LiquidGlassPlayer {
                 lens.setInputShader("video", shader);
                 lens.setFloatUniform("size", copy.getWidth(), copy.getHeight());
             }
-            final float side = Math.min(shape.width(), shape.height());
+            // V12.34, measured from circles of 22 and 32dp radius: the bend is of a fixed size, 20dp wide and 41dp far
+            // at the rim, up to 3/4 and 7/4 of the radius of smaller ones. It reaches the opposite side.
+            final float half = Math.min(shape.width(), shape.height()) / 2;
             final float scaleX = copy.getWidth() / video.width(), scaleY = copy.getHeight() / video.height();
             lens.setFloatUniform("box", shape.centerX(), shape.centerY(), shape.width() / 2, shape.height() / 2);
             lens.setFloatUniform("map", scaleX, scaleY, -video.left * scaleX, -video.top * scaleY);
-            lens.setFloatUniform("glass", Math.min(cornerRadius, side / 2), Math.max(1f, Math.min(16 * density, side / 2)),
-                    Math.min(26 * density, side * 0.42f), 2 * density);
+            lens.setFloatUniform("glass", Math.min(cornerRadius, half), Math.max(1f, Math.min(20 * density, half * 0.75f)),
+                    Math.min(41 * density, half * 1.75f), 2 * density);
             lensPaint.setAlpha(alpha);
             canvas.drawPath(clip, lensPaint);
             return true;
@@ -230,9 +232,10 @@ public final class LiquidGlassPlayer {
     static boolean drawFinish(Canvas canvas, Path clip, RectF shape, int alpha, float density, int tint) {
         if (!ENABLED) return false;
         if (rim == null) {
-            // Along the diagonal of a square of 1: lit from the top left, softer at the bottom right.
-            rim = new LinearGradient(0, 0, 1, 1, new int[]{0xC8FFFFFF, 0x60FFFFFF, 0x50FFFFFF, 0x94FFFFFF},
-                    new float[]{0f, 0.38f, 0.62f, 1f}, Shader.TileMode.CLAMP);
+            // V12.34: lit from above and below alike and dark at the sides, as measured. The height within a circle
+            // or a pill is the sine of the angle of its rim, so this is a vertical gradient.
+            rim = new LinearGradient(0, 0, 0, 1, new int[]{0xA8FFFFFF, 0x14FFFFFF, 0xA8FFFFFF}, null,
+                    Shader.TileMode.CLAMP);
             rimPaint.setStyle(Paint.Style.STROKE);
             rimPaint.setShader(rim);
         }
@@ -249,7 +252,7 @@ public final class LiquidGlassPlayer {
         rim.setLocalMatrix(rimMatrix);
         rimPaint.setAlpha(alpha);
         // Half of the stroke is outside the shape, which the canvas is clipped to.
-        rimPaint.setStrokeWidth(2 * density);
+        rimPaint.setStrokeWidth(1.6f * density);
         canvas.drawPath(clip, rimPaint);
         canvas.restoreToCount(save);
         return true;
