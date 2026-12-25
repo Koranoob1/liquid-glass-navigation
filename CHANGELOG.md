@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.257](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.257) (2026-12-25)
+
+<!-- liquid-glass: V12.38 -->
+<!-- upstream: v2.7.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The bottom bar jumped out of the screen and slid in again when the miniplayer was closed. The official Prerelease 2.8.0-dev.6 has the same fix
+
 ## [3.0.254](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.254) (2026-12-25)
 
 <!-- liquid-glass: V12.37 -->
