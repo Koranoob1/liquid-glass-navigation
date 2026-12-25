@@ -1,11 +1,11 @@
 {
-  "version": "3.0.247-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.247-dev.1/patches-3.0.247-dev.1.mpp",
-  "created_at": "2026-12-25T07:09:04+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The buttons of the video player (play, next, time, fullscreen, quick actions) are clear Liquid Glass that bends the video at the edge. It copies the video only while the buttons are shown, and can be turned off with \"Player button glass\" in the Liquid Glass settings. Needs Android 13+\n\n---\n\nUnofficial Liquid Glass Navigation build from f2dcaf717a45de17027395e29fd296e58fc7635d; upstream v2.8.0-dev.5 (c94337c448de6e8fc8f39b182ed1d6e5fe69c4b4). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.249-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.249-dev.1/patches-3.0.249-dev.1.mpp",
+  "created_at": "2026-12-25T07:35:35+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The glass of the video player buttons is matched to a photo of the real iOS glass: a stronger bend that reaches the middle of the button, natural colors, and a thin rim lit from above and below\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass of the video player buttons no longer keeps the picture of an earlier scene while the video is paused, and stays in place when the video is zoomed\n\n---\n\nUnofficial Liquid Glass Navigation build from 31031f4184327d3e7a262abf8f8297b3fefe425f; upstream v2.8.0-dev.5 (c94337c448de6e8fc8f39b182ed1d6e5fe69c4b4). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.8.0-dev.5",
   "upstream_commit": "c94337c448de6e8fc8f39b182ed1d6e5fe69c4b4",
-  "source_commit": "f2dcaf717a45de17027395e29fd296e58fc7635d"
+  "source_commit": "31031f4184327d3e7a262abf8f8297b3fefe425f"
 }
