@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.246](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.246) (2026-12-25)
+
+<!-- liquid-glass: V12.33 -->
+<!-- upstream: v2.7.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The buttons of the video player (play, next, time, fullscreen, quick actions) are clear Liquid Glass that bends the video at the edge. It copies the video only while the buttons are shown, and can be turned off with "Player button glass" in the Liquid Glass settings. Needs Android 13+
+
 ## [3.0.244](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.244) (2026-12-25)
 
 <!-- liquid-glass: V12.32 -->
