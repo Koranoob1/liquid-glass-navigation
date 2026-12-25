@@ -133,6 +133,13 @@ EDITS = [
 """),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomPlayerOverlayOpacityPatch.java", "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);",
      "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);\n        LiquidGlassPlayer.onScrim(scrimOverlay);"),
+    # V12.38: when the miniplayer is closed, YouTube moves the bar out of the screen at once and then slides it in again.
+    # Until 2.8.0-dev.6, which never lets it, the official patch only stopped that if the bar is not hidden by scrolling.
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java", """    public static boolean disableAutoHidingNavigationBar() {
+        return DISABLE_AUTO_HIDE_NAVIGATION_BAR;
+""", """    public static boolean disableAutoHidingNavigationBar() {
+        return true;
+""", "disableAutoHidingNavigationBar"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerIcons.java", "    public static String shorts(String baseName, String appName) {\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }", "    public static String shorts(String baseName, String appName) {\n        // Shared by both the original constructor wrappers and the attribute-based\n        // wrappers introduced in Morphe v2.6.0-dev.8.\n        if (app.morphe.extension.youtube.patches.LiquidGlassButtons.isPatchIncluded()) {\n            String heart = null;\n            if (baseName.equals(\"morphe_shorts_like\")) heart = \"morphe_shorts_heart\";\n            else if (baseName.equals(\"morphe_shorts_like_fill\")) heart = \"morphe_shorts_heart_fill\";\n            if (heart != null) {\n                String candidate = shorts(SHORTS_STYLE, heart, heart);\n                if (exists(candidate)) return candidate;\n                if (exists(heart + \"_fluent\")) return heart + \"_fluent\";\n                if (exists(heart)) return heart;\n            }\n        }\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (!HIDE_LABELS && !isAnyButtonShown()) {", "            if (!LiquidGlassButtons.isPatchIncluded() && !HIDE_LABELS && !isAnyButtonShown()) {", "!private static boolean isViewCountShown() {"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (!HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()) {", "            if (!LiquidGlassButtons.isPatchIncluded() && !HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()) {", "private static boolean isViewCountShown() {"),

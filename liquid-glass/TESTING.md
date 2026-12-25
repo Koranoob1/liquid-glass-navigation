@@ -276,3 +276,8 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - logcat, after 2 seconds with the controls shown: `v12.37 player glass follows the video; pictures/s=24.0 copy=5ms behind=0/48`. pictures/s is the frame rate of the video, or half of it for 50 and 60 fps if a copy takes over 6 ms. behind is how many of 48 pictures came too late. `timed` in its place: the frames of the player are not followed, which is wrong for normal videos.
 - logcat, for the first two touches: `v12.37 player button pressed; room=.. swell=..%`. None: the app does not mark its buttons as pressed.
 - Heat and stutter with the controls held open for two minutes: the video is copied for each of its frames now, up to 60 times a second instead of about 13.
+
+## V12.38 bottom bar while the miniplayer is closed
+- Home with the miniplayer: close it with X, and by dragging it down. The bar and its glass stay where they are. Before, YouTube put the bar 180 px below its place at once and slid it in again within about 0.25 seconds (`BAR_DIAG` log of V12.35: `PivotBar ty=180` right before `WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED`).
+- The maximized and the fullscreen player still hide the bar, and it comes back with the miniplayer. Hiding the bar by scrolling still works.
+- Prerelease with official 2.8.0-dev.6 or later: the official patch does the same, nothing of ours is changed there.
