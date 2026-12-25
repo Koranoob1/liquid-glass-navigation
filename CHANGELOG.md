@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.241-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.241-dev.1) (2026-12-25)
+
+<!-- liquid-glass: V12.30 -->
+<!-- upstream: v2.8.0-dev.5 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Shorts buttons have their glass circles again when YouTube draws all side buttons, or the whole top bar, in a single view (RenderNext)
+
 ## [3.0.239-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.239-dev.1) (2026-12-25)
 
 <!-- liquid-glass: V12.29 -->
