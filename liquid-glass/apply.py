@@ -25,7 +25,6 @@ EDITS = [
             && !Settings""", "LiquidGlassSettings"),
     (PLAYER, "BLUR = isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get();",
      "BLUR = isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()\n            || LiquidGlassPlayer.ENABLED;", "LiquidGlassSettings"),
-    (PLAYER, "COPY_WIDTH = 160;", "COPY_WIDTH = LiquidGlassPlayer.ENABLED ? LiquidGlassPlayer.COPY_WIDTH : 160;"),
     (PLAYER, "            return enabled && ", "            return !LiquidGlassPlayer.ENABLED && enabled && "),
     (PLAYER, """        final Bitmap videoCopy(View video) {
 """, """        final Bitmap videoCopy(View video) {
@@ -54,24 +53,38 @@ EDITS = [
                 return;
             }
 """, "LiquidGlassSettings"),
-    # V12.33.1: keep copying slowly while the buttons are shown over a paused video, and never keep an old picture.
-    (PLAYER, "                    || SystemClock.uptimeMillis() - lastShown > 2 * interval()) {",
-     "                    || SystemClock.uptimeMillis() - lastShown > 2 * interval() && !LiquidGlassPlayer.isShown(drawnGlass)) {"),
-    (PLAYER, "                if (shown == null || !bitmap.sameAs(shown)) {",
-     "                if (shown == null || LiquidGlassPlayer.isShadeChanged() || !bitmap.sameAs(shown)) {"),
-    (PLAYER, "            handler.postDelayed(copyAgain, interval());", "            handler.postDelayed(copyAgain, LiquidGlassPlayer.copyDelay(interval(), lastShown));"),
-    (PLAYER, "            lastShown = SystemClock.uptimeMillis();\n", """            lastShown = SystemClock.uptimeMillis();
-            if (LiquidGlassPlayer.isOld(lastCopy)) {
-                shown = null;
+    # V12.37: the picture of the video changes together with the video, and the glass lights up where it is touched.
+    # The official liquid glass of 2.8 keeps its own copy.
+    (PLAYER, "        static void keepCopying(WatchedGlass glass, View video) {\n", """        static void keepCopying(WatchedGlass glass, View video) {
+            if (LiquidGlassPlayer.ENABLED) {
+                LiquidGlassVideo.picture(glass, video);
+                return;
             }
+""", "!LiquidGlassSettings"),
+    (PLAYER, "        static void keepCopying(WatchedGlass glass, View video) {\n", """        static void keepCopying(WatchedGlass glass, View video) {
+            if (LiquidGlassPlayer.ENABLED && !isLiquidGlassDrawnWithCopy()) {
+                LiquidGlassVideo.picture(glass, video);
+                return;
+            }
+""", "LiquidGlassSettings"),
+    (PLAYER, "            keepCopying(glass, video);\n            return shown;", """            if (LiquidGlassPlayer.ENABLED) {
+                return LiquidGlassVideo.picture(glass, video);
+            }
+            keepCopying(glass, video);
+            return shown;""", "!LiquidGlassSettings"),
+    (PLAYER, "            keepCopying(glass, video);\n            return shown;", """            if (LiquidGlassPlayer.ENABLED && !isLiquidGlassDrawnWithCopy()) {
+                return LiquidGlassVideo.picture(glass, video);
+            }
+            keepCopying(glass, video);
+            return shown;""", "LiquidGlassSettings"),
+    (PLAYER, "        abstract boolean hasChanged(View host);\n", """        abstract boolean hasChanged(View host);
+
+        @Override
+        public void setHotspot(float x, float y) {
+            super.setHotspot(x, y);
+            LiquidGlassPlayer.onTouch(getCallback(), x, y);
+        }
 """),
-    (PLAYER, "                failedCopies++;", """                failedCopies++;
-                if (shown != null && LiquidGlassPlayer.dropsCopy(failedCopies)) {
-                    shown = null;
-                    for (WatchedGlass glass : drawnGlass) {
-                        glass.invalidateSelf();
-                    }
-                }"""),
     # Official 2.8 already follows a zoomed video.
     (PLAYER, "        final void getVideoRect(View host, View video, RectF rect) {\n", """        final void getVideoRect(View host, View video, RectF rect) {
             if (LiquidGlassPlayer.ENABLED) {
@@ -1275,6 +1288,7 @@ EDITS = [
 ]
 ADDITIONS = {
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassPlayer.java": "LiquidGlassPlayer.java",
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassVideo.java": "LiquidGlassVideo.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/LiquidGlassPlayerPatch.kt": "LiquidGlassPlayerPatch.kt",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassButtons.java": "LiquidGlassButtons.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassButtonsPatch.kt": "LiquidGlassButtonsPatch.kt",
