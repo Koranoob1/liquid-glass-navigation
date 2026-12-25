@@ -1,11 +1,11 @@
 {
-  "version": "3.0.250",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.250/patches-3.0.250.mpp",
-  "created_at": "2026-12-25T08:12:34+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The video player buttons are clear glass, a little lighter than the video around them as on iOS, instead of gray discs. The dark background of the app no longer covers the glass, the rim is a fine bright line, and the pills of the fullscreen quick actions have it too\n\n---\n\nUnofficial Liquid Glass Navigation build from fe23efd07c7cb836fe14eb7d47525026b8700ce2; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.252",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.252/patches-3.0.252.mpp",
+  "created_at": "2026-12-25T08:44:31+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The video behind the glass of the player buttons is as clear as on iOS: text and edges are seen through it, bent at the rim. The colors are those of the video\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The play, previous and next buttons were darker than the video around them, and the pills at the bottom of the fullscreen player were milky\n\n---\n\nUnofficial Liquid Glass Navigation build from 92756d3329c92f3a11d20ee183c0795c84369058; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.7.0",
   "upstream_commit": "49148694a883212f597255b7a197e8794e6908b0",
-  "source_commit": "fe23efd07c7cb836fe14eb7d47525026b8700ce2"
+  "source_commit": "92756d3329c92f3a11d20ee183c0795c84369058"
 }
