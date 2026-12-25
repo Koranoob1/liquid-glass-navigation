@@ -2,6 +2,20 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.254](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.254) (2026-12-25)
+
+<!-- liquid-glass: V12.37 -->
+<!-- upstream: v2.7.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the player buttons changes together with the video. It has the picture of every frame of the video, at the moment that frame is seen, instead of about 13 pictures a second
+* **YouTube - Liquid Glass UI:** The player buttons do not just fade in: the glass bulges out of the video as it appears. Where it is touched it swells, lights up from the finger on, and swings back
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The video was seen twice in the player buttons while they faded in and out
+
 ## [3.0.252](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.252) (2026-12-25)
 
 <!-- liquid-glass: V12.36 -->
