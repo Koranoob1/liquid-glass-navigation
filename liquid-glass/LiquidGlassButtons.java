@@ -260,7 +260,6 @@ public final class LiquidGlassButtons {
                         icons.add(new Icon(button, icon, null, 0f, 0f, true));
                 }
             }
-            diagButtons(overlay, buttons, icons);
             setTargets(icons);
         }
 
@@ -359,7 +358,6 @@ public final class LiquidGlassButtons {
         }
 
         private void setTargets(List<Icon> icons) {
-            diagCircles();
             // Preserve the same target objects on ordinary 250ms scans.
             boolean same = Math.min(8, icons.size()) == targets.size();
             for (int i=0; same && i<targets.size(); i++) {
@@ -401,16 +399,6 @@ public final class LiquidGlassButtons {
                 }
                 nearestLabel=null;
             }
-        }
-
-        // V12.30 TEMPORARY diagnostics: what the last frame drew for each target.
-        private void diagCircles() {
-            if(targets.isEmpty()||!isShown()||!diagOpen(2)) return;
-            StringBuilder out=new StringBuilder("circles layer=").append(getWidth()).append('x').append(getHeight())
-                    .append(" video=").append(videoGlass!=null);
-            for(Target t:targets) out.append(" | r=").append(Math.round(t.radius)).append(" a=").append(Math.round(t.opacity*100f))
-                    .append(t.label.get()!=null?" label":"");
-            diag(2, out.toString());
         }
 
         private int labelBudget, nearestTop;
@@ -1417,7 +1405,6 @@ public final class LiquidGlassButtons {
                 toolbarScan = false;
             }
         }
-        diagHeader(from, header);
     }
 
     // V12.29: the header changes its buttons when a Short is paused or resumed. The toolbar found by a
@@ -1450,111 +1437,6 @@ public final class LiquidGlassButtons {
                 visitShortsToolbar(child, depth + 1, density);
             }
         }
-    }
-
-    // V12.31 TEMPORARY diagnostics: what the Shorts buttons look like to the circles. Upstream 250ms scan only,
-    // changed lines only, at most 15 lines per kind and 45 in all, 400 checks per kind and process. Class names,
-    // sizes, states and names of app icons only, never the text of a view. No pixels, no extra frames.
-    private static final int DIAG_KINDS = 3, DIAG_MAX = 15, DIAG_CHECKS = 400;
-    private static final int[] diagLines = new int[DIAG_KINDS], diagChecks = new int[DIAG_KINDS];
-    private static final java.util.Set<String> diagSeen = new java.util.HashSet<>();
-
-    private static boolean diagOpen(int kind) {
-        return diagLines[kind] < DIAG_MAX && diagChecks[kind]++ < DIAG_CHECKS;
-    }
-
-    private static void diag(int kind, String line) {
-        if (!diagSeen.add(line)) return;
-        diagLines[kind]++;
-        android.util.Log.i("LiquidGlassNavigation", "SHORTS_DIAG " + line);
-    }
-
-    private static void diagTree(View v, int depth, int maxDepth, int[] budget, StringBuilder out) {
-        if (budget[0]-- <= 0) return;
-        out.append(' ').append(depth).append(":[").append(v.getClass().getName()).append(' ').append(v.getWidth()).append('x')
-                .append(v.getHeight()).append('@').append(v.getLeft()).append(',').append(v.getTop())
-                .append(v.isClickable() ? " click" : "").append(v.getVisibility() == View.VISIBLE ? "" : " hidden");
-        if (v.getBackground() != null) out.append(" bg=").append(v.getBackground().getClass().getSimpleName());
-        for (Object unit : RenderNextElementsPatch.getDrawnUnits(v)) {
-            if (!(unit instanceof RenderNextElementsPatch.ImagePaintUnitInterface)) continue;
-            Rect b = RenderNextElementsPatch.getBounds(v, unit);
-            out.append(" img ").append(b.width()).append('x').append(b.height()).append('@').append(b.left).append(',').append(b.top)
-                    .append(RenderNextElementsPatch.hasBounds(unit) ? "" : " nobounds").append(RenderNextElementsPatch.getImageIcons(unit));
-        }
-        out.append(']');
-        if (depth < maxDepth && v instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) diagTree(group.getChildAt(i), depth + 1, maxDepth, budget, out);
-        }
-    }
-
-    private static void diagHeader(View from, View header) {
-        if (!diagOpen(0)) return;
-        try {
-            View element = shortsHeaderElement.get();
-            StringBuilder out = new StringBuilder("top ").append(header == null ? "none" : header == element ? "element" : "toolbar")
-                    .append(" elementId=").append(headerElementId != 0).append(" element=")
-                    .append(element == null ? "no" : element.isShown() ? "shown" : "hidden");
-            if (header != null) diagTree(header, 0, 7, new int[]{20}, out);
-            else diagTopArea(from.getRootView(), new int[]{600, 5}, from.getResources().getDisplayMetrics().density, out);
-            diag(0, out.toString());
-        } catch (RuntimeException ex) {
-            diagLines[0] = DIAG_MAX;
-        }
-    }
-
-    /** No known top bar: what is shown at its place, with the ids of the views around it. */
-    private static void diagTopArea(View v, int[] budget, float density, StringBuilder out) {
-        if (budget[0]-- <= 0 || budget[1] <= 0 || v.getVisibility() != View.VISIBLE) return;
-        boolean drawn = RenderNextElementsPatch.isRenderNextView(v);
-        if (drawn || v instanceof ImageView || lithoLike(v) && v.isClickable()) {
-            int[] at = new int[2];
-            v.getLocationInWindow(at);
-            float middle = at[1] + v.getHeight()/2f;
-            if (v.getHeight() > 0 && v.getHeight() <= 90f*density && middle > 30f*density && middle < 110f*density) {
-                budget[1]--;
-                out.append(" |");
-                View p = v;
-                for (int i = 0; i < 10 && p != null; i++, p = p.getParent() instanceof View parent ? parent : null) {
-                    if (p.getId() == View.NO_ID) continue;
-                    try {
-                        out.append(' ').append(p.getResources().getResourceEntryName(p.getId()));
-                    } catch (android.content.res.Resources.NotFoundException ignored) {
-                    }
-                }
-                diagTree(v, 0, 1, new int[]{6}, out);
-                return;
-            }
-        }
-        if (v instanceof ViewGroup group)
-            for (int i = 0; i < group.getChildCount(); i++) diagTopArea(group.getChildAt(i), budget, density, out);
-    }
-
-    private static void diagButtons(ViewGroup overlay, List<View> buttons, List<Icon> icons) {
-        if (!overlay.isShown() || !diagOpen(1)) return;
-        try {
-            StringBuilder out = new StringBuilder("side buttons=").append(buttons.size()).append(" circles=").append(icons.size());
-            for (Icon i : icons) out.append(' ').append(Math.round(i.width())).append('x').append(Math.round(i.height()))
-                    .append('@').append(Math.round(i.x)).append(',').append(Math.round(i.y)).append(i.drawn != null ? "d" : "v");
-            // Without the feed-like left side: only views that end at the right side.
-            diagRight(overlay, 0, new int[]{200, 6}, out);
-            diag(1, out.toString());
-        } catch (RuntimeException ex) {
-            diagLines[1] = DIAG_MAX;
-        }
-    }
-
-    /** The RenderNext views on the right side and what they draw. */
-    private static void diagRight(View v, int depth, int[] budget, StringBuilder out) {
-        if (budget[0]-- <= 0 || budget[1] <= 0 || depth > 12 || v.getVisibility() != View.VISIBLE) return;
-        if (RenderNextElementsPatch.isRenderNextView(v) && v.getWidth() > 0
-                && v.getWidth() <= 110f * v.getResources().getDisplayMetrics().density) {
-            budget[1]--;
-            out.append(" |");
-            diagTree(v, 0, 2, new int[]{8}, out);
-            return;
-        }
-        if (v instanceof ViewGroup group)
-            for (int i = 0; i < group.getChildCount(); i++) diagRight(group.getChildAt(i), depth + 1, budget, out);
     }
 
     /** Called from the upstream Shorts pre-draw listener. */

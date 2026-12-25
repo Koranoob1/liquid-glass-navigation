@@ -54,6 +54,35 @@ EDITS = [
                 return;
             }
 """, "LiquidGlassSettings"),
+    # V12.33.1: keep copying slowly while the buttons are shown over a paused video, and never keep an old picture.
+    (PLAYER, "                    || SystemClock.uptimeMillis() - lastShown > 2 * interval()) {",
+     "                    || SystemClock.uptimeMillis() - lastShown > 2 * interval() && !LiquidGlassPlayer.isShown(drawnGlass)) {"),
+    (PLAYER, "            handler.postDelayed(copyAgain, interval());", "            handler.postDelayed(copyAgain, LiquidGlassPlayer.copyDelay(interval(), lastShown));"),
+    (PLAYER, "            lastShown = SystemClock.uptimeMillis();\n", """            lastShown = SystemClock.uptimeMillis();
+            if (LiquidGlassPlayer.isOld(lastCopy)) {
+                shown = null;
+            }
+"""),
+    (PLAYER, "                failedCopies++;", """                failedCopies++;
+                if (shown != null && LiquidGlassPlayer.dropsCopy(failedCopies)) {
+                    shown = null;
+                    for (WatchedGlass glass : drawnGlass) {
+                        glass.invalidateSelf();
+                    }
+                }"""),
+    # Official 2.8 already follows a zoomed video.
+    (PLAYER, "        final void getVideoRect(View host, View video, RectF rect) {\n", """        final void getVideoRect(View host, View video, RectF rect) {
+            if (LiquidGlassPlayer.ENABLED) {
+                LiquidGlassPlayer.updateVideoRect(host, video, rect);
+                return;
+            }
+""", "!LiquidGlassSettings"),
+    (PLAYER, "        private int drawnTint;\n", "        private int drawnTint;\n        private final RectF liquidVideoRect = new RectF();\n", "!LiquidGlassSettings"),
+    (PLAYER, "                    VideoCopy.keepCopying(this, video);\n", """                    VideoCopy.keepCopying(this, video);
+                    if (LiquidGlassPlayer.ENABLED && LiquidGlassPlayer.updateVideoRect(host, video, liquidVideoRect)) {
+                        invalidateSelf();
+                    }
+""", "!LiquidGlassSettings"),
     (PLAYER, "            path.addRoundRect(shape, radii, Path.Direction.CW);",
      "            path.addRoundRect(shape, radii, Path.Direction.CW);\n            LiquidGlassPlayer.setCornerRadius(radii[0]);"),
     (PLAYER, "                path.addRoundRect(pill.shape, radii, Path.Direction.CW);",
