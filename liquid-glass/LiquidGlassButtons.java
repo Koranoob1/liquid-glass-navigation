@@ -73,6 +73,24 @@ public final class LiquidGlassButtons {
     }
 
 
+    // V12.31 (user reference picture, measured): every Shorts circle has one even film and one even thin rim, not
+    // a diagonal gradient. Over black the film is 37 and the rim about 85 of 255, as in the picture; over white
+    // the film is 177, so the white icons stay readable.
+    private static final int SHORTS_FILL = 0x73525252, SHORTS_RIM = 0x48FFFFFF;
+
+    /** @param fill Null if the video was already drawn in the circle. */
+    private static void drawShortsCircle(Canvas canvas, Paint fill, Paint rim, float x, float y, float r, float opacity) {
+        final float o = Math.max(0f, Math.min(1f, opacity));
+        if (fill != null) {
+            fill.setColor(SHORTS_FILL);
+            fill.setAlpha(Math.round((SHORTS_FILL >>> 24) * o));
+            canvas.drawCircle(x, y, r, fill);
+        }
+        rim.setColor(SHORTS_RIM);
+        rim.setAlpha(Math.round((SHORTS_RIM >>> 24) * o));
+        canvas.drawCircle(x, y, r, rim);
+    }
+
     /**
      * Native Shorts controls sit in a FrameLayout overlay above the video. Draw
      * behind them in that overlay, rather than clipping the lens to the icon cell.
@@ -89,13 +107,6 @@ public final class LiquidGlassButtons {
                 android.os.Build.VERSION.SDK_INT >= 33 && shortsVideoGlassEnabled() ? new ShortsVideoGlass() : null;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Matrix gradientMatrix = new Matrix();
-        private final LinearGradient fillGradient = new LinearGradient(0,0,1,1,
-                new int[]{0x66FFFFFF,0x45151515,0x73101010,0x48FFFFFF},
-                new float[]{0f,0.30f,0.76f,1f},Shader.TileMode.CLAMP);
-        private final LinearGradient rimGradient = new LinearGradient(0,0,1,1,
-                new int[]{0xB0FFFFFF,0x48FFFFFF,0x18FFFFFF,0x78FFFFFF},
-                new float[]{0f,0.25f,0.70f,1f},Shader.TileMode.CLAMP);
 
         // Same proportions as the YTXTube reference (ShortsAction): a fixed circle with the
         // icon centered in it, a 3dp gap, then the count/label below the circle.
@@ -222,8 +233,6 @@ public final class LiquidGlassButtons {
             setWillNotDraw(false);
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(Math.max(0.8f,0.85f*density));
-            fill.setShader(fillGradient);
-            rim.setShader(rimGradient);
             overlay.addView(this, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -313,7 +322,7 @@ public final class LiquidGlassButtons {
             return all;
         }
 
-        /** If the last one is the sound: a picture (32dp, not an icon of the app) below the 24dp icons. */
+        /** If the last one is the sound: a picture (28 or 32dp, not an icon of the app) below the 24dp icons. */
         private boolean isSound(List<Icon> all) {
             Icon last = all.get(all.size()-1);
             if (last.button) return true;
@@ -324,7 +333,7 @@ public final class LiquidGlassButtons {
                 named |= i.named;
                 size = size == 0f ? i.width() : Math.min(size, i.width());
             }
-            return size > 0f && Math.abs(last.width()-size) > 3f*density || named && !last.named;
+            return size > 0f && Math.abs(last.width()-size) > 2f*density || named && !last.named;
         }
 
         /** If the view or a view in it draws something of about icon size centred there, such as an animation. */
@@ -560,7 +569,7 @@ public final class LiquidGlassButtons {
                 if(t.opacity<=0f||t.radius<=0f) continue;
                 region.union(t.x-t.radius,t.y-t.radius,t.x+t.radius,t.y+t.radius);
             }
-            if(!region.isEmpty()) region.inset(-4f*density,-4f*density);
+            if(!region.isEmpty()) region.inset(-10f*density,-10f*density);
             return region;
         }
 
@@ -569,16 +578,8 @@ public final class LiquidGlassButtons {
             boolean video=videoGlass!=null&&videoGlass.beginDraw(layerLocation);
             for(Target t:targets) {
                 if(t.opacity<=0f||t.radius<=0f) continue;
-                float diameter=2f*t.radius;
-                gradientMatrix.setScale(diameter,diameter);
-                gradientMatrix.postTranslate(t.x-t.radius,t.y-t.radius);
-                fillGradient.setLocalMatrix(gradientMatrix);
-                rimGradient.setLocalMatrix(gradientMatrix);
-                int alpha=Math.round(255f*Math.min(1f,t.opacity));
-                fill.setAlpha(alpha); rim.setAlpha(alpha);
-                if(!video||!videoGlass.drawCircle(canvas,t.x,t.y,t.radius,t.opacity))
-                    canvas.drawCircle(t.x,t.y,t.radius,fill);
-                canvas.drawCircle(t.x,t.y,t.radius,rim);
+                boolean drawn=video&&videoGlass.drawCircle(canvas,t.x,t.y,t.radius,t.opacity);
+                drawShortsCircle(canvas,drawn?null:fill,rim,t.x,t.y,t.radius,t.opacity);
             }
         }
 
@@ -912,7 +913,7 @@ public final class LiquidGlassButtons {
     // V12.14 (user request, YTXTube-style Shorts buttons): the Shorts video is a SurfaceView
     // (device: 1150x2045 under ReelPlayerView), so its pixels never pass through the View
     // tree. With the user's explicit permission for these buttons only, the small area behind
-    // the circles is copied with PixelCopy at 1/4 scale, 10 times a second (V12.14.1), on a
+    // the circles is copied with PixelCopy at 1/8 scale, 10 times a second (V12.14.1), on a
     // background thread (PixelCopy blocks before Android 14), and drawn through a circular
     // lens shader. It stops when the layer is hidden/detached or no circle is shown, pauses in
     // battery saver or severe thermal state and after repeated copy failures (for example a
@@ -930,7 +931,8 @@ public final class LiquidGlassButtons {
         // V12.14.1: 10 copies a second (was 15) to lower the GPU readback cost.
         private static final long INTERVAL_MS = 100L;
         private static final long STILL_MS = 1500L;
-        private static final int SCALE = 4;
+        // V12.31: 1/8 of the size (was 1/4). The blur hides the difference, and it needs an even picture.
+        private static final int SCALE = 8;
         private static final String LENS = """
             uniform shader video;
             uniform float4 circle;
@@ -948,15 +950,17 @@ public final class LiquidGlassButtons {
                     float x = clamp(1.0 - depth / refraction.x, 0.0, 1.0);
                     q -= n * (1.0 - sqrt(max(0.0, 1.0 - x * x))) * refraction.y;
                 }
-                half4 c = video.eval(q) * half(0.4)
-                        + (video.eval(q + float2(blurPx, 0.0)) + video.eval(q - float2(blurPx, 0.0))
-                        + video.eval(q + float2(0.0, blurPx)) + video.eval(q - float2(0.0, blurPx))) * half(0.15);
-                c.rgb = mix(c.rgb, half3(0.07), half(0.30));
-                c.a = half(1.0);
-                float rim = 1.0 - smoothstep(0.0, max(1.0, refraction.x * 0.22), depth);
-                float light = max(0.0, dot(n, float2(-0.6, -0.8))) * 0.7
-                        + max(0.0, dot(n, float2(0.6, 0.8))) * 0.3;
-                c.rgb = mix(c.rgb, half3(1.0), half(0.38 * rim * light));
+                // V12.31: frosted like the user's reference: two rings of samples, then an even light film.
+                // Bright video is dimmed more, so the white icons stay readable.
+                half3 c3 = video.eval(q).rgb * half(0.1);
+                for (int i = 0; i < 8; i++) {
+                    float a = float(i) * 0.7853982;
+                    c3 += video.eval(q + float2(cos(a), sin(a)) * blurPx).rgb * half(0.05)
+                            + video.eval(q + float2(cos(a + 0.39), sin(a + 0.39)) * blurPx * 0.5).rgb * half(0.0625);
+                }
+                float luma = dot(float3(c3), float3(0.2126, 0.7152, 0.0722));
+                c3 = c3 * half(0.88 - 0.33 * smoothstep(0.3, 0.8, luma)) + half3(0.125);
+                half4 c = half4(c3, 1.0);
                 return c * half(clamp(0.5 - sd, 0.0, 1.0) * circle.w);
             }
             """;
@@ -1108,7 +1112,7 @@ public final class LiquidGlassButtons {
                 lens = new android.graphics.RuntimeShader(LENS);
                 paint.setShader(lens);
                 lens.setFloatUniform("refraction", 9f * density, 14f * density);
-                lens.setFloatUniform("blurPx", 3f * density);
+                lens.setFloatUniform("blurPx", 10f * density);
             }
             frontShader = new android.graphics.BitmapShader(front, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             frontShader.setFilterMode(android.graphics.BitmapShader.FILTER_MODE_LINEAR);
@@ -1224,7 +1228,10 @@ public final class LiquidGlassButtons {
     // a walk of a few toolbar views, no frame requests. Each surface is bound to the cell's
     // content description so a recycled Litho host never keeps a circle for other content.
     private static WeakReference<View> shortsToolbar = new WeakReference<>(null);
-    private static int toolbarId = -1;
+    private static WeakReference<View> shortsHeaderElement = new WeakReference<>(null);
+    /** The one of both that was shown at the last scan. */
+    private static WeakReference<View> shownHeader = new WeakReference<>(null);
+    private static int toolbarId = -1, headerElementId;
 
     /** An icon of a RenderNext view, or of an action button with a view of its own. */
     private static final class Icon {
@@ -1282,23 +1289,16 @@ public final class LiquidGlassButtons {
         private final float density;
         private final int[] at = new int[2];
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Matrix matrix = new Matrix();
-        private final LinearGradient fillGradient = new LinearGradient(0,0,1,1,
-                new int[]{0x40FFFFFF,0x33151515,0x64101010,0x38FFFFFF}, new float[]{0f,0.30f,0.76f,1f},Shader.TileMode.CLAMP);
-        private final LinearGradient rimGradient = new LinearGradient(0,0,1,1,
-                new int[]{0xB0FFFFFF,0x48FFFFFF,0x18FFFFFF,0x78FFFFFF}, new float[]{0f,0.25f,0.70f,1f},Shader.TileMode.CLAMP);
         private int drawnKey;
 
         HeaderGlass(View view) {
             owner = new WeakReference<>(view);
             density = view.getResources().getDisplayMetrics().density;
-            fill.setShader(fillGradient);
-            rim.setShader(rimGradient);
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(Math.max(0.8f, 0.85f*density));
         }
 
-        /** The buttons of the header, without the arrow of its title. None while no Short is shown. */
+        /** The buttons of the header with a back button, without the arrow of its title. None while no Short is shown. */
         private List<Icon> find() {
             List<Icon> icons = new ArrayList<>();
             View view = owner.get();
@@ -1306,8 +1306,8 @@ public final class LiquidGlassButtons {
             iconBudget = 100;
             collectIcons(view, 0f, 0f, java.util.Collections.emptyList(), 16f*density, 36f*density, icons);
             view.getLocationInWindow(at);
-            final float start = view.getRootView().getWidth()*0.4f - at[0];
-            icons.removeIf(i -> i.x < start || i.x-19f*density < -density || i.x+19f*density > view.getWidth()+density);
+            final float width = view.getRootView().getWidth(), start = width*0.4f - at[0], back = width*0.14f - at[0];
+            icons.removeIf(i -> i.x < start && i.x > back || i.x-19f*density < -density || i.x+19f*density > view.getWidth()+density);
             for (int i = icons.size()-1; i > 0; i--)
                 for (int j = 0; j < i; j++)
                     if (Math.abs(icons.get(i).x-icons.get(j).x) < 12f*density
@@ -1334,12 +1334,7 @@ public final class LiquidGlassButtons {
                 for (Icon i : icons) {
                     final float r = Math.min(d/2f, Math.min(i.y, getBounds().height()-i.y)-rim.getStrokeWidth()/2f);
                     if (r < 12f*density) continue;
-                    matrix.setScale(2f*r,2f*r);
-                    matrix.postTranslate(i.x-r,i.y-r);
-                    fillGradient.setLocalMatrix(matrix);
-                    rimGradient.setLocalMatrix(matrix);
-                    canvas.drawCircle(i.x,i.y,r,fill);
-                    canvas.drawCircle(i.x,i.y,r,rim);
+                    drawShortsCircle(canvas, fill, rim, i.x, i.y, r, 1f);
                 }
             } catch (RuntimeException ignored) {
             }
@@ -1357,28 +1352,47 @@ public final class LiquidGlassButtons {
         }
     }
 
-    static void scanShortsToolbar(View from) {
-        if (from == null || !from.isAttachedToWindow()) return;
+    /**
+     * V12.31: the server can send the Shorts top bar as an element. The app then shows it in a container of the
+     * Shorts page and hides the toolbar of the app, so the container is checked before the toolbar.
+     */
+    private static View findShortsHeader(View from) {
+        if (toolbarId == -1) {
+            String app = from.getContext().getPackageName();
+            toolbarId = from.getResources().getIdentifier("toolbar", "id", app);
+            headerElementId = from.getResources().getIdentifier("elements_top_bar_container", "id", app);
+        }
+        View header = shortsHeaderElement.get();
+        if (headerElementId != 0 && (header == null || !header.isAttachedToWindow() || !header.isShown())) {
+            // The nearest one is that of this Shorts page, not of another page that is still open below it.
+            header = null;
+            for (View v = from; header == null && v != null; v = v.getParent() instanceof View parent ? parent : null)
+                header = v.findViewById(headerElementId);
+            shortsHeaderElement = new WeakReference<>(header);
+        }
+        if (header instanceof ViewGroup group && group.getChildCount() > 0 && header.isShown()) return header;
         View toolbar = shortsToolbar.get();
-        if (toolbar == null || !toolbar.isAttachedToWindow()) {
-            if (toolbarId == -1)
-                toolbarId = from.getResources().getIdentifier("toolbar", "id", from.getContext().getPackageName());
-            if (toolbarId == 0) return;
+        if (toolbarId != 0 && (toolbar == null || !toolbar.isAttachedToWindow())) {
             toolbar = from.getRootView().findViewById(toolbarId);
             shortsToolbar = new WeakReference<>(toolbar);
-            if (toolbar == null) {
-                if (diagOpen(0)) diag(0, "top not found");
-                return;
+        }
+        return toolbar != null && toolbar.isShown() ? toolbar : null;
+    }
+
+    static void scanShortsToolbar(View from) {
+        if (from == null || !from.isAttachedToWindow() || !from.isShown()) return;
+        View header = findShortsHeader(from);
+        shownHeader = new WeakReference<>(header);
+        if (header != null) {
+            toolbarScanned = android.os.SystemClock.uptimeMillis();
+            toolbarScan = true;
+            try {
+                visitShortsToolbar(header, 0, from.getResources().getDisplayMetrics().density);
+            } finally {
+                toolbarScan = false;
             }
         }
-        toolbarScanned = android.os.SystemClock.uptimeMillis();
-        toolbarScan = true;
-        try {
-            if (toolbar.isShown()) visitShortsToolbar(toolbar, 0, from.getResources().getDisplayMetrics().density);
-        } finally {
-            toolbarScan = false;
-        }
-        diagHeader(toolbar);
+        diagHeader(from, header);
     }
 
     // V12.29: the header changes its buttons when a Short is paused or resumed. The toolbar found by a
@@ -1387,7 +1401,7 @@ public final class LiquidGlassButtons {
     private static boolean toolbarScan;
 
     private static void refreshShortsToolbar() {
-        View toolbar = shortsToolbar.get();
+        View toolbar = shownHeader.get();
         if (toolbar == null || !toolbar.isAttachedToWindow() || !toolbar.isShown()
                 || android.os.SystemClock.uptimeMillis() - toolbarScanned > 600L) return;
         visitShortsToolbar(toolbar, 0, toolbar.getResources().getDisplayMetrics().density);
@@ -1413,7 +1427,7 @@ public final class LiquidGlassButtons {
         }
     }
 
-    // V12.30 TEMPORARY diagnostics: what the Shorts buttons look like to the circles. Upstream 250ms scan only,
+    // V12.31 TEMPORARY diagnostics: what the Shorts buttons look like to the circles. Upstream 250ms scan only,
     // changed lines only, at most 15 lines per kind and 45 in all, 400 checks per kind and process. Class names,
     // sizes, states and names of app icons only, never the text of a view. No pixels, no extra frames.
     private static final int DIAG_KINDS = 3, DIAG_MAX = 15, DIAG_CHECKS = 400;
@@ -1448,11 +1462,46 @@ public final class LiquidGlassButtons {
         }
     }
 
-    private static void diagHeader(View toolbar) {
+    private static void diagHeader(View from, View header) {
         if (!diagOpen(0)) return;
-        StringBuilder out = new StringBuilder("top shown=").append(toolbar.isShown());
-        diagTree(toolbar, 0, 7, new int[]{16}, out);
-        diag(0, out.toString());
+        try {
+            View element = shortsHeaderElement.get();
+            StringBuilder out = new StringBuilder("top ").append(header == null ? "none" : header == element ? "element" : "toolbar")
+                    .append(" elementId=").append(headerElementId != 0).append(" element=")
+                    .append(element == null ? "no" : element.isShown() ? "shown" : "hidden");
+            if (header != null) diagTree(header, 0, 7, new int[]{20}, out);
+            else diagTopArea(from.getRootView(), new int[]{600, 5}, from.getResources().getDisplayMetrics().density, out);
+            diag(0, out.toString());
+        } catch (RuntimeException ex) {
+            diagLines[0] = DIAG_MAX;
+        }
+    }
+
+    /** No known top bar: what is shown at its place, with the ids of the views around it. */
+    private static void diagTopArea(View v, int[] budget, float density, StringBuilder out) {
+        if (budget[0]-- <= 0 || budget[1] <= 0 || v.getVisibility() != View.VISIBLE) return;
+        boolean drawn = RenderNextElementsPatch.isRenderNextView(v);
+        if (drawn || v instanceof ImageView || lithoLike(v) && v.isClickable()) {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            float middle = at[1] + v.getHeight()/2f;
+            if (v.getHeight() > 0 && v.getHeight() <= 90f*density && middle > 30f*density && middle < 110f*density) {
+                budget[1]--;
+                out.append(" |");
+                View p = v;
+                for (int i = 0; i < 10 && p != null; i++, p = p.getParent() instanceof View parent ? parent : null) {
+                    if (p.getId() == View.NO_ID) continue;
+                    try {
+                        out.append(' ').append(p.getResources().getResourceEntryName(p.getId()));
+                    } catch (android.content.res.Resources.NotFoundException ignored) {
+                    }
+                }
+                diagTree(v, 0, 1, new int[]{6}, out);
+                return;
+            }
+        }
+        if (v instanceof ViewGroup group)
+            for (int i = 0; i < group.getChildCount(); i++) diagTopArea(group.getChildAt(i), budget, density, out);
     }
 
     private static void diagButtons(ViewGroup overlay, List<View> buttons, List<Icon> icons) {
@@ -1511,13 +1560,6 @@ public final class LiquidGlassButtons {
         private final List<View> found = new ArrayList<>();
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Matrix gradientMatrix = new Matrix();
-        private final LinearGradient fillGradient = new LinearGradient(0,0,1,1,
-                new int[]{0x66FFFFFF,0x45151515,0x73101010,0x48FFFFFF},
-                new float[]{0f,0.30f,0.76f,1f},Shader.TileMode.CLAMP);
-        private final LinearGradient rimGradient = new LinearGradient(0,0,1,1,
-                new int[]{0xB0FFFFFF,0x48FFFFFF,0x18FFFFFF,0x78FFFFFF},
-                new float[]{0f,0.25f,0.70f,1f},Shader.TileMode.CLAMP);
 
         PostGlass(ViewGroup root) {
             rootRef = new WeakReference<>(root);
@@ -1525,8 +1567,6 @@ public final class LiquidGlassButtons {
             for (int i = 0; i < MAX; i++) ripples[i] = new RippleFit();
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(Math.max(0.8f, 0.85f * density));
-            fill.setShader(fillGradient);
-            rim.setShader(rimGradient);
         }
 
         void update(boolean scan) {
@@ -1744,15 +1784,7 @@ public final class LiquidGlassButtons {
             for (int i = 0; i < count; i++) {
                 float r = radius[i];
                 if (opacity[i] <= 0f || r <= 0f) continue;
-                gradientMatrix.setScale(2f * r, 2f * r);
-                gradientMatrix.postTranslate(x[i] - r, y[i] - r);
-                fillGradient.setLocalMatrix(gradientMatrix);
-                rimGradient.setLocalMatrix(gradientMatrix);
-                int alpha = Math.round(255f * Math.min(1f, opacity[i]));
-                fill.setAlpha(alpha);
-                rim.setAlpha(alpha);
-                canvas.drawCircle(x[i], y[i], r, fill);
-                canvas.drawCircle(x[i], y[i], r, rim);
+                drawShortsCircle(canvas, fill, rim, x[i], y[i], r, opacity[i]);
             }
         }
 
@@ -2085,6 +2117,12 @@ public final class LiquidGlassButtons {
         @Override public void draw(Canvas canvas) {
             updateShape(getBounds());
             if (shape.isEmpty()) return;
+            if (boundDesc != null) {
+                fill.setShader(null);
+                rim.setShader(null);
+                drawShortsCircle(canvas,fill,rim,shape.centerX(),shape.centerY(),radius,alpha/255f);
+                return;
+            }
             canvas.drawCircle(shape.centerX(),shape.centerY(),radius,fill);
             canvas.drawCircle(shape.centerX(),shape.centerY(),radius,rim);
         }

@@ -223,3 +223,9 @@
 - Top: sound, AI, search, more have a 38dp circle, the arrow of the "Shorts" title has none; pause and resume 5 times. Home, Subscriptions and You: no circles in the top bar after Shorts.
 - Old layout (views per button): 38dp circles and ripple as before.
 - Temporary `SHORTS_DIAG`: `top`, `side` and `circles` lines, at most 15 each. `nobounds` or an empty image list explains a missing circle.
+
+## V12.31 Shorts circles like the reference picture
+- All Shorts circles (side, top bar, image posts): one even gray film and one thin even rim, no diagonal shine. Icons readable on white and on black video.
+- "Shorts video glass" on: the video behind the circles is only seen as soft colors, no pattern of dots, follows the video. Off: even film only.
+- Top: sound, AI, search, more, and the back arrow of Shorts opened from the feed. No circle on the arrow of the "Shorts" title. Home top bar unchanged.
+- Temporary `SHORTS_DIAG top` line: `element` or `toolbar` is the header found; `none` lists what is shown at its place with the view ids.
