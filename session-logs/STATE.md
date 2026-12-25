@@ -1,15 +1,15 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-25 14:56 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따르고, 이 "지금 상태"를 아래의 오래된 항목보다 우선한다.
+마지막 갱신: 2026-12-25 15:02 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따르고, 이 "지금 상태"를 아래의 오래된 항목보다 우선한다.
 
 ## 지금 상태 (새 세션은 여기부터)
 
 | 채널 | 버전 | 소스 | 공식 | Actions |
 |---|---|---|---|---|
-| Stable (main) | 3.0.238 | 828ab21 | v2.7.0 | #238 |
-| Prerelease (dev) | 3.0.239-dev.1 | 46bfe36 | v2.8.0-dev.5 | #239 |
+| Stable (main) | 3.0.240 | bfa3cd4 | v2.7.0 | #240 |
+| Prerelease (dev) | 3.0.241-dev.1 | dc34f53 | v2.8.0-dev.5 | #241 |
 
-- 양쪽 모두 코드는 V12.29(Shorts 상단 원 누락·새 방식 버튼 원 수정, 임시 SHORTS_DIAG·BAR_DIAG 포함). V12.30이 작업 브랜치에서 승인 대기 중.
+- 양쪽 모두 코드는 V12.30(Shorts 버튼 줄·상단을 View 하나로 그리는 RenderNext 대응, 임시 SHORTS_DIAG·BAR_DIAG 포함). 승인 대기 없음. 사용자 기기는 YouTube 21.50(실험)으로 추정.
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - Prerelease는 MicroG 8(`app.morphe.android.gms`) 필요. 확인 시점에 시험판 8.0.0-dev.1만 있음. Stable은 MicroG 7.
 - 자동 확인(`track-upstream.yml`)은 60분마다 스스로 이어지고 새 공식 버전을 자동 빌드함(#237로 확인). 추적 실행 1–2개가 waiting인 것은 정상. push 전에는 `build.yml` 실행만 확인.
@@ -19,7 +19,7 @@
 2. V12.27: 통합 패치 하나로 하단바·메뉴·Shorts 유리가 모두 나오는지.
 3. 미해결: 미니플레이어를 X로 닫을 때 하단바가 번쩍임. 사용자 `LiquidGlassNavigation` logcat(BAR_DIAG) 필요. 원인 수정 후 임시 BAR_DIAG 제거.
 4. V12.25.x: Shorts 좋아요 누를 때 원 유지, 스크롤 렉·배터리 체감.
-5. V12.29는 실기기에서 실패(상단·오른쪽 원 모두 없음). V12.30(작업 브랜치, main/dev 승인 대기): 버튼 줄·상단 바 전체를 View 하나가 그리는 RenderNext 대응 + SHORTS_DIAG 교체. 상단 구조는 추정이라 `SHORTS_DIAG top` 로그로 확인 필요. 확인 후 진단 제거. "Force RenderNext" 설정 사용 여부 질문 중.
+5. V12.29는 실기기에서 실패(상단·오른쪽 원 모두 없음). V12.30(배포됨, 실기기 미검증): 버튼 줄·상단 바 전체를 View 하나가 그리는 RenderNext 대응 + SHORTS_DIAG 교체. 상단 구조는 추정이라 `SHORTS_DIAG top` 로그로 확인 필요. 확인 후 진단 제거. "Force RenderNext" 설정은 사용자 앱에 보이지 않음.
 
 ## 배포 이력 (오래된 기록 포함)
 
