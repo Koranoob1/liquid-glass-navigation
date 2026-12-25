@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.245-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.245-dev.1) (2026-12-25)
+
+<!-- liquid-glass: V12.32 -->
+<!-- upstream: v2.8.0-dev.5 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The Shorts top bar buttons (sound, AI, search, more) have their glass circles again when the hidden top bar of Home is still open below the Shorts
+
 ## [3.0.243-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.243-dev.1) (2026-12-25)
 
 <!-- liquid-glass: V12.31 -->

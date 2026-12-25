@@ -1,11 +1,11 @@
 {
-  "version": "3.0.243-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.243-dev.1/patches-3.0.243-dev.1.mpp",
-  "created_at": "2026-12-25T06:19:56+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** Shorts circles have an even translucent fill with one thin rim, and \"Shorts video glass\" blurs the video behind them more\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The Shorts top bar buttons have their glass circles again with the new Shorts header of YouTube\n\n---\n\nUnofficial Liquid Glass Navigation build from 733920b71ed10750bc5166bb354e73cc778092f7; upstream v2.8.0-dev.5 (c94337c448de6e8fc8f39b182ed1d6e5fe69c4b4). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.245-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.245-dev.1/patches-3.0.245-dev.1.mpp",
+  "created_at": "2026-12-25T06:43:35+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The Shorts top bar buttons (sound, AI, search, more) have their glass circles again when the hidden top bar of Home is still open below the Shorts\n\n---\n\nUnofficial Liquid Glass Navigation build from 5a05fe59ff57ccbea223674909e7e0afd2655445; upstream v2.8.0-dev.5 (c94337c448de6e8fc8f39b182ed1d6e5fe69c4b4). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.8.0-dev.5",
   "upstream_commit": "c94337c448de6e8fc8f39b182ed1d6e5fe69c4b4",
-  "source_commit": "733920b71ed10750bc5166bb354e73cc778092f7"
+  "source_commit": "5a05fe59ff57ccbea223674909e7e0afd2655445"
 }
