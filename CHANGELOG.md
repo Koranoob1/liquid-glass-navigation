@@ -2,6 +2,16 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.238](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.238) (2026-12-25)
+
+<!-- liquid-glass: V12.29 -->
+<!-- upstream: v2.7.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass circles at the top of Shorts no longer disappear or appear late when a Short is paused or resumed
+* **YouTube - Liquid Glass UI:** The like, comment, share and remix buttons of Shorts have their glass circles again with the new YouTube button layout. The circles are slightly smaller there (34dp) so they do not touch the labels
+
 ## [3.0.235](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.235) (2026-12-24)
 
 <!-- liquid-glass: V12.28 -->
