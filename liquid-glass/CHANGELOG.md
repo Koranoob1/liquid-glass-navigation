@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.33.1] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass of the video player buttons no longer keeps the picture of an earlier scene while the video is paused, and stays in place when the video is zoomed
+
 ## [V12.33] (2026-12-25)
 
 ### ✨ New Features
