@@ -250,3 +250,11 @@
 ## V12.34 player glass measured from the iOS photo
 - Next to a straight edge in the video, a round button shows the edge curled into an island near its side; text behind a pill appears upside down in its upper half. Rim bright at the top and bottom, nearly gone at the sides.
 - White video: icons and the time still readable. Dark video: the glass is not brighter than about 10% above black. No shimmer at the rim while the video moves.
+
+## V12.35 clear player glass
+- Fullscreen, controls shown: play, previous and next are a little lighter than the video around them, not gray. Time, chapter and quick action pills are about as bright as the darkened video beside them, not milky. The bright line of the like pill is as white as that of the play button.
+- A button that is half over the black bar has no bright line where the video ends.
+- White video: icons and the time still readable. Vivid video: the colors in the glass are not grayed.
+- Touch play, next and fullscreen: the ripple shows as light and fades out. "Button background opacity" at 60%: the glass is darker. "Player overlay opacity" at 0%: the bottom pills are as bright as the undarkened video.
+- Controls fade in and out: no dark disc flashes before the glass. The rims of the quick actions disappear with their pills. Portrait and fullscreen, rotate while the controls are shown.
+- logcat: one line `v12.35 player glass active; ... shade=app 0 60 60` (the darkness of the app's layers in percent). `shade=usual` means the layers were not found, then a measured curve is used.

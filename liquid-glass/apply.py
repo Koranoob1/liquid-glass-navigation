@@ -84,9 +84,9 @@ EDITS = [
                     }
 """, "!LiquidGlassSettings"),
     (PLAYER, "            path.addRoundRect(shape, radii, Path.Direction.CW);",
-     "            path.addRoundRect(shape, radii, Path.Direction.CW);\n            LiquidGlassPlayer.setCornerRadius(radii[0]);"),
+     "            path.addRoundRect(shape, radii, Path.Direction.CW);\n            LiquidGlassPlayer.setShape(getCallback() instanceof View host ? host : null, shape, radii[0], gradient);"),
     (PLAYER, "                path.addRoundRect(pill.shape, radii, Path.Direction.CW);",
-     "                path.addRoundRect(pill.shape, radii, Path.Direction.CW);\n                LiquidGlassPlayer.setCornerRadius(radii[0]);"),
+     "                path.addRoundRect(pill.shape, radii, Path.Direction.CW);\n                LiquidGlassPlayer.setShape(container, pill.shape, radii[0], null);"),
     # The rim is also drawn where the video is not copied: beside it, before the first copy and while saving power.
     (PLAYER, "                    && drawBlur(canvas, host);", "                    && (drawBlur(canvas, host) || LiquidGlassPlayer.ENABLED);", "!LiquidGlassSettings"),
     (PLAYER, "glass = shaped && drawBlur(canvas, host);", "glass = shaped && (drawBlur(canvas, host) || LiquidGlassPlayer.ENABLED);", "LiquidGlassSettings"),
@@ -96,9 +96,33 @@ EDITS = [
                     finish.drawClipped(canvas, path, shape, getAlpha(), finishDensity, tint());
                 }"""),
     (PLAYER, "                    finish.drawClipped(canvas, path, pill.shape, pill.finishAlpha, density, tint);",
-     """                    if (!LiquidGlassPlayer.drawFinish(canvas, path, pill.shape, pill.finishAlpha, density, tint)) {
+     """                    if (!LiquidGlassPlayer.drawPillFinish(canvas, container, path, pill.shape, pill.finishAlpha, density, tint)) {
                         finish.drawClipped(canvas, path, pill.shape, pill.finishAlpha, density, tint);
                     }"""),
+    # V12.35: leave out the black shape of the app over the lens, draw the rims of the quick actions over their pills,
+    # and find how dark the app makes the video around the glass.
+    (PLAYER, "            super.draw(canvas);\n\n            if (glass) {", """            if (!glass || !LiquidGlassPlayer.drawBackground(canvas, getDrawable())) {
+                super.draw(canvas);
+            }
+
+            if (glass) {""", "!LiquidGlassSettings"),
+    (PLAYER, "            super.draw(canvas);\n\n            if (shaped && liquid) {", """            if (!glass || !LiquidGlassPlayer.drawBackground(canvas, getDrawable())) {
+                super.draw(canvas);
+            }
+
+            if (shaped && liquid) {""", "LiquidGlassSettings"),
+    (PLAYER, "            container.setBackground(new QuickActionsGlass(container.getBackground()));",
+     "            container.setBackground(new QuickActionsGlass(container.getBackground()));\n            LiquidGlassPlayer.onQuickActions(container);"),
+    (PLAYER, """            if (!(getCallback() instanceof ViewGroup container)) {
+                return;
+            }
+""", """            if (!(getCallback() instanceof ViewGroup container)) {
+                return;
+            }
+            LiquidGlassPlayer.clearPills(container);
+"""),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomPlayerOverlayOpacityPatch.java", "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);",
+     "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);\n        LiquidGlassPlayer.onScrim(scrimOverlay);"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerIcons.java", "    public static String shorts(String baseName, String appName) {\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }", "    public static String shorts(String baseName, String appName) {\n        // Shared by both the original constructor wrappers and the attribute-based\n        // wrappers introduced in Morphe v2.6.0-dev.8.\n        if (app.morphe.extension.youtube.patches.LiquidGlassButtons.isPatchIncluded()) {\n            String heart = null;\n            if (baseName.equals(\"morphe_shorts_like\")) heart = \"morphe_shorts_heart\";\n            else if (baseName.equals(\"morphe_shorts_like_fill\")) heart = \"morphe_shorts_heart_fill\";\n            if (heart != null) {\n                String candidate = shorts(SHORTS_STYLE, heart, heart);\n                if (exists(candidate)) return candidate;\n                if (exists(heart + \"_fluent\")) return heart + \"_fluent\";\n                if (exists(heart)) return heart;\n            }\n        }\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (!HIDE_LABELS && !isAnyButtonShown()) {", "            if (!LiquidGlassButtons.isPatchIncluded() && !HIDE_LABELS && !isAnyButtonShown()) {", "!private static boolean isViewCountShown() {"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (!HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()) {", "            if (!LiquidGlassButtons.isPatchIncluded() && !HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()) {", "private static boolean isViewCountShown() {"),
