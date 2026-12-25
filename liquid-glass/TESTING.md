@@ -290,3 +290,8 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - "Player overlay opacity" of the official settings at 50%: the middle is about half as much darker. At 0%: the video is not darker, and the glass is a bit darker than white video, as in V12.37.
 - logcat, once for each size of the video, about half a second after the controls: `v12.39 player glass active; ... shade=app 62 43 31 43 62`. The middle was 1 before. `player dusk off`: an error, the middle is not made darker.
 - Heat and stutter as in V12.37. The darker layer is drawn in the window of the app, only when it changes.
+
+## V12.40 player glass in portrait
+- Portrait player, controls shown, bright video: play, previous and next are about as light as the video around them or lighter, not a gray disc. The icons are readable on white video. Fullscreen looks as in V12.39.
+- logcat in portrait: `v12.40 player glass active; ... shade=app 62 43 23 5 0`. The app has a single layer there, from the top down, and no layer of ours is added.
+- `BAR_DIAG` is removed; the earlier sections that name it no longer apply. The bar still stays in place as the miniplayer is closed.
