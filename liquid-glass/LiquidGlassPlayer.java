@@ -15,6 +15,7 @@
 package app.morphe.extension.youtube.patches;
 
 import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.BlendMode;
@@ -44,6 +45,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.util.Map;
@@ -52,6 +54,7 @@ import java.util.WeakHashMap;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.videoplayer.PlayerTopButtons;
 
 /**
  * V12.33: Liquid Glass for the buttons of the video player. The official glass of the player buttons finds the
@@ -126,8 +129,12 @@ public final class LiquidGlassPlayer {
     /**
      * V12.42: on an iPhone the glass in the middle is a fifth of the width of the screen, here it was a seventh. So the glass
      * of the three buttons in the middle is larger than the circles of the app, 76dp and 54dp instead of 56dp and 40dp.
+     * V12.43: only as far as the player is high, where 76dp are a fifth of it. Above the page it is half as high, and the
+     * glass covered more than a third of it.
      */
-    private static final float LARGE = 1.355f;
+    private static final float LARGE = 1.355f, OF_HEIGHT = 0.2117f / 56;
+    /** V12.43: the circles at the top of the player, as large as the one of the full screen button. */
+    private static final float TOP = 36;
     /** V12.42: how much larger than that it is as it comes, before it settles, and as it is gone. */
     private static final float COMES = 1.16f, GOES = 1.22f;
 
@@ -171,8 +178,13 @@ public final class LiquidGlassPlayer {
     private static final Choreographer.FrameCallback move = LiquidGlassPlayer::move;
     private static boolean moving;
     private static long lastMove;
-    /** The ids of the three buttons in the middle. */
+    /** The ids of the three buttons in the middle, and of the view all the buttons are in. */
     private static int[] middle;
+    private static int controlsId;
+    /** What is at the top of the player and has no round glass, such as the switch of autoplay. */
+    private static final Map<View, Boolean> withoutCircle = new WeakHashMap<>();
+    private static int castId;
+    private static boolean topFailed;
 
     private LiquidGlassPlayer() {
     }
@@ -260,7 +272,7 @@ public final class LiquidGlassPlayer {
         try {
             dusk.show(video);
         } catch (RuntimeException ex) {
-            Log.w("LiquidGlassNavigation", "v12.42 player dusk off", ex);
+            Log.w("LiquidGlassNavigation", "v12.43 player dusk off", ex);
         }
     }
 
@@ -318,7 +330,7 @@ public final class LiquidGlassPlayer {
                 }
             } catch (RuntimeException ex) {
                 hide();
-                Log.w("LiquidGlassNavigation", "v12.42 player dusk off", ex);
+                Log.w("LiquidGlassNavigation", "v12.43 player dusk off", ex);
             }
             return true;
         }
@@ -630,7 +642,7 @@ public final class LiquidGlassPlayer {
             left *= 1 - dusk.at(y, video);
             dark.append(' ').append(Math.round(100 * (1 - left)));
         }
-        Log.i("LiquidGlassNavigation", "v12.42 player glass active; copy=" + copy.getWidth() + "x" + copy.getHeight()
+        Log.i("LiquidGlassNavigation", "v12.43 player glass active; copy=" + copy.getWidth() + "x" + copy.getHeight()
                 + " video=" + Math.round(video.width()) + "x" + videoHeight + " shade=" + (shadeKnown ? "app" : "usual")
                 + dark);
     }
@@ -735,6 +747,105 @@ public final class LiquidGlassPlayer {
         if (moving) Choreographer.getInstance().postFrameCallback(move);
     }
 
+    /**
+     * V12.43: the buttons at the top of the player had no glass, as the app draws nothing behind them. They get a circle as
+     * the other buttons have, which is then drawn as their glass. Called before each frame, as the app adds some of them late.
+     *
+     * @param group The view the buttons in the middle and at the bottom are in.
+     */
+    static void styleTop(ViewGroup group) {
+        if (!ENABLED || topFailed || !GlassPlayerControlsPatch.ENABLED || !group.isShown()) return;
+        try {
+            ViewGroup controls = above(group, controlsId()) instanceof ViewGroup found ? found : group;
+            final float density = controls.getResources().getDisplayMetrics().density;
+            for (int i = 0; i < controls.getChildCount(); i++) {
+                View view = controls.getChildAt(i);
+                if (view.getTop() < 24 * density) styleTop(view, density, 0);
+            }
+        } catch (RuntimeException ex) {
+            topFailed = true;
+            Log.w("LiquidGlassNavigation", "v12.43 glass at the top of the player off", ex);
+        }
+    }
+
+    private static void styleTop(View view, float density, int depth) {
+        if (view.getVisibility() != View.VISIBLE || view.getHeight() > 64 * density) return;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; depth < 3 && i < group.getChildCount(); i++) styleTop(group.getChildAt(i), density, depth + 1);
+            return;
+        }
+        Drawable background = view.getBackground();
+        // It has glass already, also if the official setting for a background of these buttons is on.
+        if (background != null && GlassPlayerControlsPatch.withoutGlass(background) != background) return;
+        if (Math.min(view.getWidth(), view.getHeight()) < 28 * density || view.getWidth() > 64 * density) return;
+        if (view instanceof ImageView image && (image.getDrawable() == null || image.getImageAlpha() == 0)) return;
+        if (withoutCircle.containsKey(view)) return;
+        if (!isRound(view)) {
+            withoutCircle.put(view, true);
+            return;
+        }
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(Math.round(255 * APP_OPACITY) << 24);
+        view.setBackground(HidePlayerOverlayButtonsPatch.styleButtonBackground(new TopCircle(circle, Math.round(TOP * density))));
+    }
+
+    /** If a view at the top is a button with an icon. The switch of autoplay is a wide shape of its own. */
+    private static boolean isRound(View view) {
+        // The buttons of the official patches, of which some are text.
+        if (view.getParent().getClass().getEnclosingClass() == PlayerTopButtons.class) return true;
+        if (castId == 0) castId = ResourceUtils.getIdentifier(ResourceType.ID, "media_route_button");
+        if (castId != 0 && view.getId() == castId) return true;
+        if (view instanceof TextView) return false;
+        if (view.getId() != View.NO_ID) {
+            try {
+                if (view.getResources().getResourceEntryName(view.getId()).contains("autonav")) return false;
+            } catch (Resources.NotFoundException ex) {
+                // An id made while the app runs.
+            }
+        }
+        if (!(view instanceof ImageView image)) return view.isClickable();
+        Drawable icon = image.getDrawable();
+        return icon.getIntrinsicHeight() <= 0 || icon.getIntrinsicWidth() < 1.3f * icon.getIntrinsicHeight();
+    }
+
+    /** A circle in the middle of a button, which leaves the space around its icon as it is. */
+    private static final class TopCircle extends DrawableWrapper {
+        private final int size;
+
+        TopCircle(Drawable circle, int size) {
+            super(circle);
+            this.size = size;
+        }
+
+        @Override
+        protected void onBoundsChange(Rect bounds) {
+            final int side = Math.min(size, Math.min(bounds.width(), bounds.height()));
+            final int left = bounds.left + (bounds.width() - side) / 2, top = bounds.top + (bounds.height() - side) / 2;
+            getDrawable().setBounds(left, top, left + side, top + side);
+        }
+    }
+
+    private static int controlsId() {
+        if (controlsId == 0) controlsId = ResourceUtils.getIdentifier(ResourceType.ID, "controls_layout");
+        return controlsId;
+    }
+
+    /** The view with an id that a view is in, or the view itself. */
+    private static View above(View view, int id) {
+        while (view != null && (id == 0 || view.getId() != id)) view = above(view);
+        return view;
+    }
+
+    /** V12.43: how much larger the glass in the middle is than the circles of the app: as large as they are above the page. */
+    private static float large(View host) {
+        View player = above(host, controlsId());
+        if (player == null) player = host.getRootView();
+        if (player.getWidth() <= player.getHeight()) return 1;
+        final float height = player.getHeight() / host.getResources().getDisplayMetrics().density;
+        return Math.max(1, Math.min(LARGE, height * OF_HEIGHT));
+    }
+
     /** If a view is one of the three buttons in the middle of the player. */
     private static boolean isInTheMiddle(View host) {
         if (middle == null) {
@@ -773,6 +884,7 @@ public final class LiquidGlassPlayer {
         float age = APPEARS;
         /** If the glass is larger than the shape of the app, and the most of the button and around it that it covers. */
         private boolean large;
+        private float largeness = 1;
         private final RectF reach = new RectF();
         /** How far the glass of another button can grow on it. */
         private float free;
@@ -797,7 +909,7 @@ public final class LiquidGlassPlayer {
 
         /** How much larger the glass is than the shape of the app on each side. */
         float more(float half) {
-            return large ? half * (LARGE * size - 1) : Math.min(free, half * (size - 1));
+            return large ? half * (largeness * size - 1) : Math.min(free, half * (size - 1));
         }
 
         /** The pills are as large as what is drawn over them: the times, or the black pills of the quick actions by Litho. */
@@ -812,7 +924,8 @@ public final class LiquidGlassPlayer {
                 touchY = shape.centerY();
             }
             large = single && isInTheMiddle(host);
-            extent = single ? Math.max(shape.width(), shape.height()) / 2 * (large ? LARGE : 1) : 0;
+            largeness = large ? large(host) : 1;
+            extent = single ? Math.max(shape.width(), shape.height()) / 2 * largeness : 0;
             free = single ? Math.max(0, Math.min(Math.min(shape.left, shape.top),
                     Math.min(host.getWidth() - shape.right, host.getHeight() - shape.bottom))) : 0;
             final float most = extent * GOES;
@@ -888,7 +1001,8 @@ public final class LiquidGlassPlayer {
             if (host.getScaleX() == 1 && host.getScaleY() == 1) scale = 1;
             if (extent > 0 && host.getScaleX() == scale && host.getScaleY() == scale) {
                 if (scale == 1 && touched) {
-                    final float room = large ? Float.MAX_VALUE : room(host);
+                    // V12.43: also what is left around the glass in its own button.
+                    final float room = large ? Float.MAX_VALUE : free + room(host);
                     swell = Math.min(0.1f, Math.min(room, 3 * host.getResources().getDisplayMetrics().density) / extent);
                     if (pressReports++ < 2) reportPress(host);
                 }
@@ -935,7 +1049,7 @@ public final class LiquidGlassPlayer {
             for (int i = 0; i < 4 && view != null; i++, view = above(view)) {
                 sizes.append(' ').append(view.getWidth()).append('x').append(view.getHeight());
             }
-            Log.i("LiquidGlassNavigation", "v12.42 player button pressed; glass=" + Math.round(2 * extent) + " in" + sizes
+            Log.i("LiquidGlassNavigation", "v12.43 player button pressed; glass=" + Math.round(2 * extent) + " in" + sizes
                     + " swell=" + Math.round(swell * 100) + "%");
         }
 

@@ -9,6 +9,16 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.43] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The buttons at the top of the player are glass too: minimize, cast, captions, settings and the buttons added there. The autoplay switch is as before
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass of the previous, play and next buttons was too large when the player is above the page. It is large only in full screen now
+
 ## [V12.42] (2026-12-25)
 
 ### ✨ New Features

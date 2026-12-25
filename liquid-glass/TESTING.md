@@ -314,3 +314,9 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - After a Stable build `CHANGELOG.md` of dev has the new Stable entry, in the order of the versions, and its own entries are as before. A build of main without a bundle change publishes no Release but still adds what is missing.
 - Manager with Prereleases turned on: the newest Stable version is in the history, the older Stable ones below it. Dev builds are listed only above the newest Stable one, as with the official patches. An app patched with an older version shows its update.
 - A dev build that runs while a Stable entry is added is still published. With any other new commit on dev it is skipped as stale.
+
+## V12.43 glass at the top of the player, smaller glass above the page
+- Portrait, player above the page: the glass of previous, play and next is as large as the circles of the app (56dp and 40dp). Full screen in landscape: 76dp and 54dp as in V12.42. Turning the phone changes the size without a leftover of the old one.
+- Minimize, cast, captions and settings have a glass circle of 36dp around the icon, also after the captions are turned on or off and after a cast device appears. The icon does not move. The autoplay switch has no circle.
+- A touch on a button at the top lights up the glass and swells it, and is still handled by the app. Buttons moved to the top in the settings have the circle too. A hidden button leaves no empty circle.
+- `v12.43 glass at the top of the player off` in logcat: the circles could not be added, the app draws the buttons as before.
