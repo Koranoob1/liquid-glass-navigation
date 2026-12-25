@@ -258,3 +258,10 @@
 - Touch play, next and fullscreen: the ripple shows as light and fades out. "Button background opacity" at 60%: the glass is darker. "Player overlay opacity" at 0%: the bottom pills are as bright as the undarkened video.
 - Controls fade in and out: no dark disc flashes before the glass. The rims of the quick actions disappear with their pills. Portrait and fullscreen, rotate while the controls are shown.
 - logcat: one line `v12.35 player glass active; ... shade=app 0 60 60` (the darkness of the app's layers in percent). `shade=usual` means the layers were not found, then a measured curve is used.
+
+## V12.36 clear player glass, dark layers read the right way round
+- Fullscreen, controls shown: play, previous and next have the same lightness at their top and bottom, a little lighter than the video around them. The like pill is about as dark as the video beside it. (V12.35: the buttons got darker toward their bottom and the pills were milky.)
+- Text in the video behind the play button can still be made out, and is bent near the rim. While the video plays, small text behind the glass does not flicker.
+- logcat, once for each size of the video: `v12.36 player glass active; copy=960x540 ... shade=app 62 27 1 27 62`, the darkness in percent at the top, 1/4, middle, 3/4 and bottom of the video. The middle must be the smallest number.
+- Pause, wait until the controls hide, touch the video: the glass is right within about a quarter of a second, also in portrait.
+- No stutter and no heat while the controls are shown for long: the copy is four times as large as in V12.35.
