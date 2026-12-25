@@ -309,3 +309,8 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Video that cannot be copied (DRM), battery saver: the black circles are as large as the glass and have the soft edge.
 - logcat, for the first two touches: `v12.42 player button pressed; glass=228 in 168x168 240x240 .. swell=8%`: the size of the glass, then of the button and of the layouts it is in. Needed if a circle is cut off.
 - Heat and stutter as in V12.37: the video is copied as before, but the three circles are 1.8 times as large to draw.
+
+## Stable entries in the changelog of dev (2026-12-25)
+- After a Stable build `CHANGELOG.md` of dev has the new Stable entry, in the order of the versions, and its own entries are as before. A build of main without a bundle change publishes no Release but still adds what is missing.
+- Manager with Prereleases turned on: the newest Stable version is in the history, the older Stable ones below it. Dev builds are listed only above the newest Stable one, as with the official patches. An app patched with an older version shows its update.
+- A dev build that runs while a Stable entry is added is still published. With any other new commit on dev it is skipped as stale.
