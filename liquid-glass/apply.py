@@ -57,6 +57,8 @@ EDITS = [
     # V12.33.1: keep copying slowly while the buttons are shown over a paused video, and never keep an old picture.
     (PLAYER, "                    || SystemClock.uptimeMillis() - lastShown > 2 * interval()) {",
      "                    || SystemClock.uptimeMillis() - lastShown > 2 * interval() && !LiquidGlassPlayer.isShown(drawnGlass)) {"),
+    (PLAYER, "                if (shown == null || !bitmap.sameAs(shown)) {",
+     "                if (shown == null || LiquidGlassPlayer.isShadeChanged() || !bitmap.sameAs(shown)) {"),
     (PLAYER, "            handler.postDelayed(copyAgain, interval());", "            handler.postDelayed(copyAgain, LiquidGlassPlayer.copyDelay(interval(), lastShown));"),
     (PLAYER, "            lastShown = SystemClock.uptimeMillis();\n", """            lastShown = SystemClock.uptimeMillis();
             if (LiquidGlassPlayer.isOld(lastCopy)) {
