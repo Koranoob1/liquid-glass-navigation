@@ -20,11 +20,8 @@ EDITS = [
             && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()
 """, """            && (isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get() || LiquidGlassPlayer.ENABLED)
 """, "!LiquidGlassSettings"),
-    (PLAYER, """            || LiquidGlassSettings.isPatchIncluded())
-            && !Settings""", """            || LiquidGlassSettings.isPatchIncluded() || LiquidGlassPlayer.ENABLED)
-            && !Settings""", "LiquidGlassSettings"),
-    (PLAYER, "BLUR = isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get();",
-     "BLUR = isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()\n            || LiquidGlassPlayer.ENABLED;", "LiquidGlassSettings"),
+    (PLAYER, "            && isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()\n",
+     "            && (isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get() || LiquidGlassPlayer.ENABLED)\n", "LiquidGlassSettings"),
     (PLAYER, "            return enabled && ", "            return !LiquidGlassPlayer.ENABLED && enabled && "),
     (PLAYER, """        final Bitmap videoCopy(View video) {
 """, """        final Bitmap videoCopy(View video) {
@@ -54,29 +51,27 @@ EDITS = [
             }
 """, "LiquidGlassSettings"),
     # V12.37: the picture of the video changes together with the video, and the glass lights up where it is touched.
-    # The official liquid glass of 2.8 keeps its own copy.
+    # The official liquid glass of 2.8 keeps its own copy, as does the video in the feed.
     (PLAYER, "        static void keepCopying(WatchedGlass glass, View video) {\n", """        static void keepCopying(WatchedGlass glass, View video) {
             if (LiquidGlassPlayer.ENABLED) {
                 LiquidGlassVideo.picture(glass, video);
                 return;
             }
 """, "!LiquidGlassSettings"),
-    (PLAYER, "        static void keepCopying(WatchedGlass glass, View video) {\n", """        static void keepCopying(WatchedGlass glass, View video) {
-            if (LiquidGlassPlayer.ENABLED && !isLiquidGlassDrawnWithCopy()) {
-                LiquidGlassVideo.picture(glass, video);
-                return;
-            }
+    (PLAYER, "                    VideoCopy.PLAYER.keepCopying(this, video);\n", """                    if (LiquidGlassPlayer.ENABLED && !isLiquidGlassDrawnWithCopy()) {
+                        LiquidGlassVideo.picture(this, video);
+                    } else {
+                        VideoCopy.PLAYER.keepCopying(this, video);
+                    }
 """, "LiquidGlassSettings"),
     (PLAYER, "            keepCopying(glass, video);\n            return shown;", """            if (LiquidGlassPlayer.ENABLED) {
                 return LiquidGlassVideo.picture(glass, video);
             }
             keepCopying(glass, video);
             return shown;""", "!LiquidGlassSettings"),
-    (PLAYER, "            keepCopying(glass, video);\n            return shown;", """            if (LiquidGlassPlayer.ENABLED && !isLiquidGlassDrawnWithCopy()) {
-                return LiquidGlassVideo.picture(glass, video);
-            }
-            keepCopying(glass, video);
-            return shown;""", "LiquidGlassSettings"),
+    (PLAYER, "            return VideoCopy.PLAYER.get(this, video);\n", """            return LiquidGlassPlayer.ENABLED && !isLiquidGlassDrawnWithCopy()
+                    ? LiquidGlassVideo.picture(this, video) : VideoCopy.PLAYER.get(this, video);
+""", "LiquidGlassSettings"),
     (PLAYER, "        abstract boolean hasChanged(View host);\n", """        abstract boolean hasChanged(View host);
 
         @Override
