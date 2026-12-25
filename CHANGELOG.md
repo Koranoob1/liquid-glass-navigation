@@ -2,6 +2,19 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.242](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.242) (2026-12-25)
+
+<!-- liquid-glass: V12.31 -->
+<!-- upstream: v2.7.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** Shorts circles have an even translucent fill with one thin rim, and "Shorts video glass" blurs the video behind them more
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The Shorts top bar buttons have their glass circles again with the new Shorts header of YouTube
+
 ## [3.0.240](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.240) (2026-12-25)
 
 <!-- liquid-glass: V12.30 -->
