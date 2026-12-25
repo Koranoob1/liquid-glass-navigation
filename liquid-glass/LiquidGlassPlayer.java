@@ -18,6 +18,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.PowerManager;
 import android.os.SystemClock;
@@ -87,6 +88,9 @@ public final class LiquidGlassPlayer {
     private static int lensCopyGeneration;
     private static boolean failed, powerSave;
     private static long nextPowerCheck;
+    private static boolean reportedCopyFailure;
+    private static final Matrix videoMatrix = new Matrix();
+    private static final RectF newVideoRect = new RectF();
     /** The corner radius of the shape that is drawn next. */
     private static float cornerRadius;
 
@@ -113,6 +117,67 @@ public final class LiquidGlassPlayer {
                     || power.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_SEVERE);
         }
         return powerSave || failed;
+    }
+
+    /**
+     * V12.33.1: the official copy stops about 130ms after the last frame of the window, as with a paused video.
+     * If the video then changes on its own, such as when it is zoomed, the glass kept an older picture. The video
+     * is now copied slowly while a button is shown, and only a changed picture draws the buttons again.
+     *
+     * @param drawn The glass that was drawn with the copy.
+     */
+    static boolean isShown(Iterable<? extends Drawable> drawn) {
+        if (!ENABLED || powerSave || failed) return false;
+        for (Drawable glass : drawn) {
+            if (!(glass.getCallback() instanceof View host) || !host.isShown()
+                    || host.getWindowVisibility() != View.VISIBLE) continue;
+            float alpha = 1f;
+            View view = host;
+            while (view != null && alpha > 0.01f) {
+                alpha *= view.getAlpha() * view.getTransitionAlpha();
+                view = view.getParent() instanceof View parent ? parent : null;
+            }
+            if (alpha > 0.01f) return true;
+        }
+        return false;
+    }
+
+    /** The time to the next copy: 4 a second just after the last frame of the window, then 1 a second. */
+    static long copyDelay(long interval, long lastShown) {
+        if (!ENABLED) return interval;
+        final long still = SystemClock.uptimeMillis() - lastShown;
+        return still <= 2 * interval ? interval : Math.max(interval, still < 3000L ? 250L : 1000L);
+    }
+
+    /** If the last copy is of an earlier time the buttons were shown. */
+    static boolean isOld(long lastCopy) {
+        return ENABLED && SystemClock.uptimeMillis() - lastCopy > 1500L;
+    }
+
+    /** @return If the picture is dropped, as the video cannot be copied now and the picture would be old. */
+    static boolean dropsCopy(int failedCopies) {
+        if (!ENABLED || failedCopies < 3) return false;
+        if (!reportedCopyFailure) {
+            reportedCopyFailure = true;
+            Log.i("LiquidGlassNavigation", "v12.33 player video not copied");
+        }
+        return true;
+    }
+
+    /**
+     * Sets the rect to where the video is, relative to the host. A zoomed video is scaled by a parent of its surface.
+     *
+     * @return If it was elsewhere before.
+     */
+    static boolean updateVideoRect(View host, View video, RectF rect) {
+        videoMatrix.reset();
+        video.transformMatrixToGlobal(videoMatrix);
+        host.transformMatrixToLocal(videoMatrix);
+        newVideoRect.set(0, 0, video.getWidth(), video.getHeight());
+        videoMatrix.mapRect(newVideoRect);
+        if (newVideoRect.equals(rect)) return false;
+        rect.set(newVideoRect);
+        return true;
     }
 
     /**

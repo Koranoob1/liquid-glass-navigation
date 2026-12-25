@@ -241,3 +241,8 @@
 - "Player button glass" off (restart): the buttons look as in the app. Battery saver on: rim only. DRM video: rim only.
 - Prerelease with the official "Liquid glass" player buttons on: the official glass is drawn, not both.
 - logcat: one `v12.33 player glass active` line, no `player glass off`. Heat and stutter with the controls held open.
+
+## V12.33.1 player glass while paused
+- Fullscreen: pause, wait 5 seconds, zoom the video to fill and back, seek while paused: within about a second the glass shows the video that is behind it, at the right place. Same with "play for under a second, then pause".
+- While paused with the controls shown the glass does not flicker. Hide the controls: no more copies. `v12.33 player video not copied` in logcat means the video could not be copied, then only the rim is drawn.
+- `SHORTS_DIAG` is removed; the earlier sections that name it no longer apply.
