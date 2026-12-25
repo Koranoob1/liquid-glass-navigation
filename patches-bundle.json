@@ -1,11 +1,11 @@
 {
-  "version": "3.0.261-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.261-dev.1/patches-3.0.261-dev.1.mpp",
-  "created_at": "2026-12-25T11:09:37+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** In portrait the player buttons were darker than a bright video around them\n\n---\n\nUnofficial Liquid Glass Navigation build from 9acfe36a1fe924ab0cf8a449068fdfb98181a908; upstream v2.8.0-dev.6 (c3e32ec0c267169ab9ae8d17ea68c0c2cf34091f). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.263-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.263-dev.1/patches-3.0.263-dev.1.mpp",
+  "created_at": "2026-12-25T11:18:28+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The player buttons are glass from the moment they appear. The glass used to follow a quarter of a second after the icons\n\n---\n\nUnofficial Liquid Glass Navigation build from e5d2fd4df9c57a7fb9e89c9421d53959a4512262; upstream v2.8.0-dev.6 (c3e32ec0c267169ab9ae8d17ea68c0c2cf34091f). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.8.0-dev.6",
   "upstream_commit": "c3e32ec0c267169ab9ae8d17ea68c0c2cf34091f",
-  "source_commit": "9acfe36a1fe924ab0cf8a449068fdfb98181a908"
+  "source_commit": "e5d2fd4df9c57a7fb9e89c9421d53959a4512262"
 }
