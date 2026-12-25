@@ -265,3 +265,14 @@
 - logcat, once for each size of the video: `v12.36 player glass active; copy=960x540 ... shade=app 62 27 1 27 62`, the darkness in percent at the top, 1/4, middle, 3/4 and bottom of the video. The middle must be the smallest number.
 - Pause, wait until the controls hide, touch the video: the glass is right within about a quarter of a second, also in portrait.
 - No stutter and no heat while the controls are shown for long: the copy is four times as large as in V12.35.
+
+## V12.37 player glass that moves with the video
+Look at it moving, with a screen recording. Screenshots cannot show what was wrong in V12.36.
+- Fullscreen, controls shown over a video with movement: something that passes a button moves in the glass at the same moment as beside it. No lag, no jumps, also with a 60 fps video and at another playback speed.
+- Touch the video: the icons fade in and the glass bulges out of the video within about a third of a second. No dark disc and no second faint picture of the video before it. As the controls hide, the glass flattens again.
+- Hold play, previous, next and fullscreen: the button grows a little, lights up from the finger, and swings back once. The click works as before. A button with no free space around it only lights up (`room=0` in logcat).
+- Pause: the glass stays still. Seek while paused: the new picture is there within a second. Another video, miniplayer, rotate, portrait: no picture of an earlier video.
+- "Remove animations" in the Android settings: the glass is there at once and does not swell. Battery saver and DRM video: rim only, as before.
+- logcat, after 2 seconds with the controls shown: `v12.37 player glass follows the video; pictures/s=24.0 copy=5ms behind=0/48`. pictures/s is the frame rate of the video, or half of it for 50 and 60 fps if a copy takes over 6 ms. behind is how many of 48 pictures came too late. `timed` in its place: the frames of the player are not followed, which is wrong for normal videos.
+- logcat, for the first two touches: `v12.37 player button pressed; room=.. swell=..%`. None: the app does not mark its buttons as pressed.
+- Heat and stutter with the controls held open for two minutes: the video is copied for each of its frames now, up to 60 times a second instead of about 13.
