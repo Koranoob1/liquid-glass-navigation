@@ -240,7 +240,7 @@ public final class LiquidGlassPlayer {
         try {
             dusk.show(video);
         } catch (RuntimeException ex) {
-            Log.w("LiquidGlassNavigation", "v12.39 player dusk off", ex);
+            Log.w("LiquidGlassNavigation", "v12.40 player dusk off", ex);
         }
     }
 
@@ -296,7 +296,7 @@ public final class LiquidGlassPlayer {
                 }
             } catch (RuntimeException ex) {
                 hide();
-                Log.w("LiquidGlassNavigation", "v12.39 player dusk off", ex);
+                Log.w("LiquidGlassNavigation", "v12.40 player dusk off", ex);
             }
             return true;
         }
@@ -565,11 +565,13 @@ public final class LiquidGlassPlayer {
                 shadeTop = usualShade(shape.top, video);
                 shadeBottom = usualShade(shape.bottom, video);
             }
-            lens.setFloatUniform("shade", shadeTop * (1 - dusk.at(shape.top, video)), shadeBottom * (1 - dusk.at(shape.bottom, video)),
-                    strength);
+            final float top = shadeTop * (1 - dusk.at(shape.top, video)), bottom = shadeBottom * (1 - dusk.at(shape.bottom, video));
+            lens.setFloatUniform("shade", top, bottom, strength);
             // V12.39: the glass is lighter than the video around it, up to a white the icons can still be seen on. Where the
             // video is not made darker, it is as light as the app's own buttons are over white, a bit less behind small text.
-            lens.setFloatUniform("tone", (half < 14 * density ? 0.64f : 0.7f) + 0.16f * dusk.amount, density, there);
+            // V12.40: whoever makes it darker. In portrait the app has a single layer over the whole video and no dusk is added.
+            final float dark = Math.min(1, (1 - (top + bottom) / 2) / Dusk.DARK);
+            lens.setFloatUniform("tone", (half < 14 * density ? 0.64f : 0.7f) + 0.16f * dark, density, there);
             lens.setFloatUniform("touch", motion.touchX, motion.touchY, half * (1 + 3 * motion.spread), motion.light());
             lensPaint.setAlpha(alpha);
             if (inset > 0) canvas.drawRoundRect(grown, radius, radius, lensPaint);
@@ -609,7 +611,7 @@ public final class LiquidGlassPlayer {
             left *= 1 - dusk.at(y, video);
             dark.append(' ').append(Math.round(100 * (1 - left)));
         }
-        Log.i("LiquidGlassNavigation", "v12.39 player glass active; copy=" + copy.getWidth() + "x" + copy.getHeight()
+        Log.i("LiquidGlassNavigation", "v12.40 player glass active; copy=" + copy.getWidth() + "x" + copy.getHeight()
                 + " video=" + Math.round(video.width()) + "x" + videoHeight + " shade=" + (shadeKnown ? "app" : "usual")
                 + dark);
     }
@@ -855,7 +857,7 @@ public final class LiquidGlassPlayer {
                     final float room = room(host);
                     swell = Math.min(0.1f, Math.min(room, 3.5f * host.getResources().getDisplayMetrics().density) / extent);
                     if (pressReports++ < 2) {
-                        Log.i("LiquidGlassNavigation", "v12.39 player button pressed; room=" + Math.round(room) + " swell="
+                        Log.i("LiquidGlassNavigation", "v12.40 player button pressed; room=" + Math.round(room) + " swell="
                                 + Math.round(swell * 100) + "%");
                     }
                 }

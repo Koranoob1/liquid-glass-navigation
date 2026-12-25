@@ -240,11 +240,6 @@ final class LiquidGlassRenderer {
         if (missing) {
             rawMissingRetries++;
             rawMissingSince = SystemClock.uptimeMillis();
-            if (rawMissingLogs < 12) { // V12.25.3 TEMPORARY diagnostics
-                rawMissingLogs++;
-                android.util.Log.i("LiquidGlassNavigation", "BAR_DIAG backdrop missing, retry " + rawMissingRetries
-                        + " displaced=" + displaced);
-            }
         }
         lastScan = -10000L;
         return true;
@@ -253,7 +248,7 @@ final class LiquidGlassRenderer {
     // by the closing player. The native copy can then be empty although its bounds are not, which shows
     // the page through the bar without any glass. Asked again a few times, 150 ms apart.
     private boolean rawMissing;
-    private int rawMissingRetries, rawMissingLogs;
+    private int rawMissingRetries;
     private long rawMissingSince;
     private boolean rawSources;
     // V12.22.4: a playing feed video (SurfaceView/TextureView) is never captured, so the raw
