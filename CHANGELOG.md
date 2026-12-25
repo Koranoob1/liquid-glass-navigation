@@ -2,6 +2,19 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.253-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.253-dev.1) (2026-12-25)
+
+<!-- liquid-glass: V12.36 -->
+<!-- upstream: v2.8.0-dev.5 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The video behind the glass of the player buttons is as clear as on iOS: text and edges are seen through it, bent at the rim. The colors are those of the video
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The play, previous and next buttons were darker than the video around them, and the pills at the bottom of the fullscreen player were milky
+
 ## [3.0.251-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.251-dev.1) (2026-12-25)
 
 <!-- liquid-glass: V12.35 -->
