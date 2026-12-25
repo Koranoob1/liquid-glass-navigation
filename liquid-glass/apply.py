@@ -122,6 +122,13 @@ EDITS = [
             if (shaped && liquid) {""", "LiquidGlassSettings"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomPlayerOverlayOpacityPatch.java", "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);",
      "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);\n        LiquidGlassPlayer.onScrim(scrimOverlay);"),
+    # V12.43: glass behind the buttons at the top of the player.
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/HidePlayerOverlayButtonsPatch.java", """                    pill.update(controlsLayout);
+                }
+""", """                    pill.update(controlsLayout);
+                }
+                LiquidGlassPlayer.styleTop(controlsLayout);
+"""),
     # V12.38: when the miniplayer is closed, YouTube moves the bar out of the screen at once and then slides it in again.
     # Until 2.8.0-dev.6, which never lets it, the official patch only stopped that if the bar is not hidden by scrolling.
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java", """    public static boolean disableAutoHidingNavigationBar() {
