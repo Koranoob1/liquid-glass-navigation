@@ -139,11 +139,13 @@
 ## 5. Shorts 버튼 규칙
 
 - 독립 ShortsLayer는 공식 reel_player_overlay_container 안에서 비대화형 레이어로 원을 그린다. 최대 8개 대상, WeakReference, geometry 변화 시 invalidate, 기존 pre-draw 재사용, 사운드/앨범아트 제외.
-- 영상 캡처 예외(사용자 승인, Shorts 영상 원 버튼 한정): Shorts 영상은 SurfaceView라 View 경로로 못 담는다. 원들이 보이는 영역만 PixelCopy로 1/4 축소·10fps·백그라운드 스레드에서 복사해 렌즈 셰이더로 그린다(API 33+). Liquid Glass 설정의 "Shorts 영상 유리"(기본 켜짐, 재시작 후 적용)로 끌 수 있다. 숨김/분리/원 없음에서 중지, 절전·심한 발열·반복 실패 시 일시 중지하고 그라데이션 원으로 대체. 다른 화면·하단바·메뉴로 캡처를 넓히거나 빈도/해상도를 올리려면 다시 사용자 승인을 받는다.
+- 영상 캡처 예외(사용자 승인, Shorts 영상 원 버튼 한정): Shorts 영상은 SurfaceView라 View 경로로 못 담는다. 원들이 보이는 영역만 PixelCopy로 1/8 축소·10fps·백그라운드 스레드에서 복사해 렌즈 셰이더로 그린다(API 33+). Liquid Glass 설정의 "Shorts 영상 유리"(기본 켜짐, 재시작 후 적용)로 끌 수 있다. 숨김/분리/원 없음에서 중지, 절전·심한 발열·반복 실패 시 일시 중지하고 그라데이션 원으로 대체. 다른 화면·하단바·메뉴로 캡처를 넓히거나 빈도/해상도를 올리려면 다시 사용자 승인을 받는다.
 - 하트는 공식 shortsIconStylePatch에 의존한다. PlayerIcons.shorts(String baseName, String appName)에서 like/like_fill을 heart/heart_fill로 매핑하고 _fluent fallback을 사용한다. 사라진 AppPlayerIconDrawable 생성자 anchor를 되살리지 않는다. 일반 영상/싫어요 및 선택한 다른 스타일을 유지한다.
 - 원 레이아웃(V12.9.3): 목표 지름 38dp, 원과 아이콘을 함께 Litho의 실제 위쪽 여유만큼(최대 7.5dp) 위로 이동한다. 기존 padding/클리핑/translation 소유를 확인하고, 네이티브 텍스트와 클릭 영역을 유지하며, detach/대상 변경 시 복원한다. 이전 버튼 텍스트와 겹치지 않도록 반경 제한을 유지한다. 특정 기기의 절대 좌표를 하드코딩하지 않는다. 특별한 요청 없이 다시 설계하지 않는다.
 - Litho 버튼은 ComponentHost 안의 ImageView이고, 숫자/라벨은 별도 View가 아닌 mount content일 수 있다. label View 탐색이나 개별 셀 경계에만 의존하면 원이 작아지거나 텍스트와 겹친다(과거 실패).
 - RenderNext(V12.30): YouTube가 오른쪽 버튼 줄이나 상단 바 전체를 View 하나로 직접 그릴 수 있다. 버튼별 View나 아이콘 View가 있다고 가정하지 않는다. `renderNextHookPatch`에 의존하고, 그려진 이미지 위치(`getDrawnUnits`/`getBounds`)로 아이콘을 찾는다. 글자를 옮길 수 없으므로 오른쪽 원은 34dp로 통일한다. 상단은 그 View의 background(`HeaderGlass`)로 38dp 원을 아이콘 아래에 그린다. 같은 화면에 옛 방식이 섞일 수 있다.
+- Shorts 원 모양(V12.31, 사용자 참고 사진 픽셀 실측): 모든 Shorts 원은 `drawShortsCircle` 하나로 그린다. 고른 막 `0x73525252`(검정 위 37, 흰색 위 177)와 한 바퀴 같은 밝기의 얇은 테두리 `0x48FFFFFF`. 대각선 그라데이션 반사는 되살리지 않는다. 영상 유리가 켜져 있으면 흐림 10dp(두 고리 16회 + 중심)와 밝은 막을 쓰고, 밝은 영상은 더 어둡게 해 흰 아이콘 가독성을 지킨다. 셰이더를 바꾸면 skia-python으로 컴파일과 결과를 먼저 확인한다(런타임 컴파일 실패는 앱 종료로 이어질 수 있다).
+- Shorts 상단 위치(V12.31): 서버가 상단을 element로 보내면 앱은 `elements_top_bar_container`(Shorts 페이지 안)를 쓰고 `toolbar`는 숨긴다. 컨테이너를 먼저 확인하고, 보이지 않으면 `toolbar`를 쓴다.
 - Shorts 상단 바(검색·추가 작업)는 app toolbar hook 대상이 아니다. `Toolbar@toolbar` > FrameLayout > FrameLayout > Litho host 아래 clickable ComponentHost(40dp)와 그 안 ImageView(24dp) 하나로 되어 있다. 기존 Shorts 버튼 스캔에서 이 셀의 background에만 원(지름 38dp, 액션 원과 동일)을 설치하고, 재활용 대비로 contentDescription에 묶는다. View 추가와 레이아웃 변경은 하지 않는다. 소리 버튼과 "Shorts" 제목은 별도 View가 아니다.
 - Shorts 이미지 게시물의 액션 버튼은 `reel_player_overlay_container` 밖(`posts_content_root` 아래 Litho 트리)에 있고 영상보다 높이 배치된다. upstream 버튼 탐색은 이를 찾지 못한다. 게시물 유리 원은 z 위치(이미지 위·아이콘 아래)를 확인한 뒤 구현한다. Litho ComponentHost에 View를 추가하지 않고, 아이콘을 덮는 ViewOverlay를 쓰지 않으며, upstream 추가 버튼(Column)을 게시물로 확장하지 않는다.
 
