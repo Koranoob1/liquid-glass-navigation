@@ -7,7 +7,9 @@
  * real glass of iOS that the user took. Since V12.35 the brightness and the rim are as in that photo on the screen, with
  * what the app draws over the video and over the glass taken into account. V12.36 is as clear as that glass. V12.37
  * changes together with the video ({@link LiquidGlassVideo}) and moves. V12.39 is measured from the real glass over the
- * same picture in one recording: the bend is as large compared to the button, and the video around it is darker.
+ * same picture in one recording: the bend is as large compared to the button, and the video around it is darker. V12.42
+ * is measured from Apple's film of the player of iOS 26 and from a picture of an iPhone: the colours of the video stay
+ * alive in the glass, its edge is one soft light instead of two lines, and the buttons are as large as on an iPhone.
  * 2026-12-25.
  */
 package app.morphe.extension.youtube.patches;
@@ -67,7 +69,7 @@ public final class LiquidGlassPlayer {
         uniform float2 size;
         uniform float4 glass;
         uniform float3 shade;
-        uniform float3 tone;
+        uniform float4 tone;
         uniform float4 touch;
         float edge(float2 v) {
             float2 e = min(v, size - v) / map.xy;
@@ -81,8 +83,7 @@ public final class LiquidGlassPlayer {
             float depth = max(0.0, glass.x - len - min(max(q.x, q.y), 0.0));
             float2 n = len > 0.0 ? o / len : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
             n *= float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
-            // V12.39: the bend begins at the line of light, which is inside the dark one.
-            float t = clamp(1.0 - (depth - 0.8 * tone.y) / glass.y, 0.0, 0.98);
+            float t = clamp(1.0 - depth / glass.y, 0.0, 0.985);
             float2 from = p - n * ((1.0 - sqrt(1.0 - t * t)) * glass.z);
             float2 at = from * map.xy + map.zw;
             float2 blur = glass.w * map.xy;
@@ -95,36 +96,48 @@ public final class LiquidGlassPlayer {
             float down = clamp((from.y - box.y) / (2.0 * box.w) + 0.5, 0.0, 1.0);
             c *= half(mix(shade.x, shade.y, down) * clamp(edge(at) / (2.0 * glass.w) + 0.5, 0.0, 1.0));
             float luma = dot(float3(c), float3(0.2126, 0.7152, 0.0722));
-            // V12.37: as the glass appears it is the plain video at first, so the video is not seen twice.
-            float light = (0.075 + 0.05 * n.y * n.y * exp(-depth / (1.6 * tone.y))) * tone.z;
-            float gain = 1.0 + 0.03 * tone.z;
-            float3 lit = float3(c) * gain + light;
+            // V12.42: the glass is a bit brighter than the video and its colours a bit stronger. V12.37: as the glass appears
+            // it is the plain video at first, so the video is not seen twice.
+            float light = 0.075 * tone.z;
+            float bright = max(luma * (1.0 + 0.2 * tone.z) + light, 0.001);
             // White video is held back, as the icons on the glass are white.
-            float bright = max(luma * gain + light, 0.001);
-            float top = mix(1.2, tone.x, tone.z);
-            float knee = top - 0.14;
-            float held = bright < knee ? bright : top - 0.14 * exp((knee - bright) / 0.14);
+            float knee = tone.x - 0.3;
+            float held = bright < knee ? bright : tone.x - 0.3 * exp((knee - bright) / 0.3);
+            float3 lit = max(held + (float3(c) - luma) * ((1.0 + 0.25 * tone.z) * held / bright), float3(0.0));
+            // V12.42: the light on the edge comes from above left, and through the glass to below right. It is strongest at
+            // the very edge and gone a density pixel further in, less seen on bright glass, and takes some of its colour.
+            float side = 0.14 + 0.86 * abs(dot(n, float2(0.5, 0.8660254)));
+            float line = tone.w * side * clamp(1.0 - (depth - 0.18 * tone.y) / (0.81 * tone.y), 0.0, 1.0) * tone.z;
+            float seen = clamp(dot(lit, float3(0.2126, 0.7152, 0.0722)), 0.02, 1.0);
+            lit += line * (1.0 - 0.8 * seen) * (0.6 + 0.4 * lit / seen);
             // V12.39: a touch lights up the whole glass, most of all under the finger.
             float2 far = (p - touch.xy) / touch.z;
             float touched = touch.w * exp(-dot(far, far));
-            lit = clamp((lit * (held / bright) + touched) * shade.z, 0.0, 1.0);
+            lit = clamp((lit + touched) * shade.z, 0.0, 1.0);
             // Beside the video only the light is drawn, over what the app shows there.
             float over = clamp(edge(p * map.xy + map.zw) + 1.0, 0.0, 1.0);
-            return half4(half3(lit), 1.0) * half(over) + half4(half((light + touched) * shade.z)) * half(1.0 - over);
+            return half4(half3(lit), 1.0) * half(over)
+                    + half4(half((light + 0.9 * line + touched) * shade.z)) * half(1.0 - over);
         }
         """;
 
     /** How opaque the app draws its black shapes behind the buttons, unless the settings change it. */
     private static final float APP_OPACITY = 0.3f;
+    /**
+     * V12.42: on an iPhone the glass in the middle is a fifth of the width of the screen, here it was a seventh. So the glass
+     * of the three buttons in the middle is larger than the circles of the app, 76dp and 54dp instead of 56dp and 40dp.
+     */
+    private static final float LARGE = 1.355f;
+    /** V12.42: how much larger than that it is as it comes, before it settles, and as it is gone. */
+    private static final float COMES = 1.16f, GOES = 1.22f;
 
     private static final Paint lensPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint addPaint = new Paint();
     private static final Matrix rimMatrix = new Matrix();
     private static RuntimeShader lens;
-    private static LinearGradient rim, rimEdge;
+    private static LinearGradient rim;
     private static Bitmap lensCopy;
     private static int lensCopyGeneration;
     private static boolean failed, powerSave, warm;
@@ -135,8 +148,11 @@ public final class LiquidGlassPlayer {
     private static Shade[] shades;
     /** The view they are in. */
     private static WeakReference<View> shadesParent = new WeakReference<>(null);
-    /** Of the shape that is drawn next: its corner radius, and how much of the glass the app's own black leaves. */
-    private static float cornerRadius, strength;
+    /** The glass that is drawn next, its corner radius, and how much larger than the shape of the app it is. */
+    private static final RectF glassShape = new RectF();
+    private static float cornerRadius, growth;
+    /** How much of the glass the app's own black leaves, and how far the dark layers of the app are faded in. */
+    private static float strength, layers;
     /** How much of the video the dark layers leave at the top and at the bottom of the shape. */
     private static float shadeTop, shadeBottom;
     private static boolean shadeKnown;
@@ -155,8 +171,8 @@ public final class LiquidGlassPlayer {
     private static final Choreographer.FrameCallback move = LiquidGlassPlayer::move;
     private static boolean moving;
     private static long lastMove;
-    /** The shape while the glass appears. */
-    private static final RectF grown = new RectF();
+    /** The ids of the three buttons in the middle. */
+    private static int[] middle;
 
     private LiquidGlassPlayer() {
     }
@@ -174,7 +190,6 @@ public final class LiquidGlassPlayer {
     static void setShape(View host, RectF shape, float radius, GradientDrawable background) {
         if (!ENABLED) return;
         drawn = false;
-        cornerRadius = radius;
         if (background == null) {
             strength = 1 / (1 - APP_OPACITY);
         } else {
@@ -188,18 +203,23 @@ public final class LiquidGlassPlayer {
         motion = host == null ? STILL : motions.computeIfAbsent(host, view -> new Motion());
         // The quick actions are all drawn by one view, which is not pressed itself.
         if (host != null) motion.onDraw(host, shape, background != null);
+        final float half = Math.min(shape.width(), shape.height()) / 2, more = motion.more(half);
+        glassShape.set(shape);
+        glassShape.inset(-more, -more);
+        cornerRadius = Math.max(0, Math.min(radius, half) + more);
+        growth = 1 + more / Math.max(1, half);
         float darkest = 0;
-        boolean shown = false;
+        layers = 0;
         if (shades != null && host != null) {
             for (Shade shade : shades) {
                 if (!shade.update(host)) continue;
-                shown = true;
+                layers = Math.max(layers, shade.shown);
                 darkest = Math.max(darkest, shade.darkest);
-                shadeTop *= 1 - shade.at(shape.centerX(), shape.top);
-                shadeBottom *= 1 - shade.at(shape.centerX(), shape.bottom);
+                shadeTop *= 1 - shade.at(glassShape.centerX(), glassShape.top);
+                shadeBottom *= 1 - shade.at(glassShape.centerX(), glassShape.bottom);
             }
         }
-        shadeKnown = shades != null && (!shown || darkest > 0 || Settings.PLAYER_OVERLAY_OPACITY.get() == 0);
+        shadeKnown = shades != null && (layers == 0 || darkest > 0 || Settings.PLAYER_OVERLAY_OPACITY.get() == 0);
     }
 
     /**
@@ -240,7 +260,7 @@ public final class LiquidGlassPlayer {
         try {
             dusk.show(video);
         } catch (RuntimeException ex) {
-            Log.w("LiquidGlassNavigation", "v12.41 player dusk off", ex);
+            Log.w("LiquidGlassNavigation", "v12.42 player dusk off", ex);
         }
     }
 
@@ -281,6 +301,8 @@ public final class LiquidGlassPlayer {
         @Override
         public boolean onPreDraw() {
             try {
+                // Here, as the app may begin to fade a button in any frame, and the glass would be cut off in that one.
+                for (Map.Entry<View, Motion> entry : motions.entrySet()) entry.getValue().beforeDraw(entry.getKey());
                 View video = videoRef.get();
                 final float next = video == null ? 0 : wanted();
                 if (next == 0 && !LiquidGlassVideo.isWanted()) {
@@ -296,7 +318,7 @@ public final class LiquidGlassPlayer {
                 }
             } catch (RuntimeException ex) {
                 hide();
-                Log.w("LiquidGlassNavigation", "v12.41 player dusk off", ex);
+                Log.w("LiquidGlassNavigation", "v12.42 player dusk off", ex);
             }
             return true;
         }
@@ -526,11 +548,11 @@ public final class LiquidGlassPlayer {
      * Draws the copy of the video through the lens.
      *
      * @param video Where the video is on the canvas.
-     * @param shape The shape of the button on the canvas.
+     * @param shape The shape of the button on the canvas, as given to {@link #setShape}.
      * @return If it was drawn, which it is not beside the video.
      */
     static boolean draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
-        if (failed || video.isEmpty() || !RectF.intersects(video, shape)) return false;
+        if (failed || video.isEmpty() || !RectF.intersects(video, glassShape)) return false;
         try {
             if (lens == null) {
                 lens = new RuntimeShader(LENS);
@@ -546,36 +568,33 @@ public final class LiquidGlassPlayer {
                 lens.setInputShader("video", shader);
                 lens.setFloatUniform("size", copy.getWidth(), copy.getHeight());
             }
-            // V12.39, measured from the real glass over the same picture: the bend is 0.44 of the radius of the button in the
-            // middle wide and 0.84 of it far, and 0.63 and 1.2 of it at the smaller ones beside it. So 12dp and 23dp for the
-            // buttons of this app, which are smaller. The 20dp and 41dp of iOS bent all of a button until nothing was left to
-            // see in it. Even smaller ones bend up to 3/4 and 7/4 of their radius. Of small text a third of the detail is left.
-            final float half = Math.min(shape.width(), shape.height()) / 2;
-            final float there = motion.there(), inset = motion.inset(half);
-            grown.set(shape);
-            grown.inset(inset, inset);
-            final float radius = Math.max(0, Math.min(cornerRadius, half) - inset);
+            // V12.42, measured from Apple's film of its player: the video is bent within a bit less than half of the radius
+            // of the button, by up to 0.84 of it. V12.39: of small text a third of the detail is left.
+            final float half = Math.min(glassShape.width(), glassShape.height()) / 2, there = motion.there();
             final float scaleX = copy.getWidth() / video.width(), scaleY = copy.getHeight() / video.height();
-            lens.setFloatUniform("box", shape.centerX(), shape.centerY(), grown.width() / 2, grown.height() / 2);
+            lens.setFloatUniform("box", glassShape.centerX(), glassShape.centerY(), glassShape.width() / 2, glassShape.height() / 2);
             lens.setFloatUniform("map", scaleX, scaleY, -video.left * scaleX, -video.top * scaleY);
-            lens.setFloatUniform("glass", radius, Math.max(1f, Math.min(12.2f * density, half * 0.75f)),
-                    Math.min(23.4f * density, half * 1.75f) * motion.bend * (1 + 0.25f * motion.press),
-                    Math.max(0.01f, density * there));
+            lens.setFloatUniform("glass", cornerRadius, Math.max(1, 0.46f * half),
+                    0.84f * half * motion.bend * (1 + 0.25f * motion.press), Math.max(0.01f, density * there));
             if (!shadeKnown) {
-                shadeTop = usualShade(shape.top, video);
-                shadeBottom = usualShade(shape.bottom, video);
+                shadeTop = usualShade(glassShape.top, video);
+                shadeBottom = usualShade(glassShape.bottom, video);
             }
-            final float top = shadeTop * (1 - dusk.at(shape.top, video)), bottom = shadeBottom * (1 - dusk.at(shape.bottom, video));
+            final float top = shadeTop * (1 - dusk.at(glassShape.top, video));
+            final float bottom = shadeBottom * (1 - dusk.at(glassShape.bottom, video));
             lens.setFloatUniform("shade", top, bottom, strength);
             // V12.39: the glass is lighter than the video around it, up to a white the icons can still be seen on. Where the
             // video is not made darker, it is as light as the app's own buttons are over white, a bit less behind small text.
             // V12.40: whoever makes it darker. In portrait the app has a single layer over the whole video and no dusk is added.
             final float dark = Math.min(1, (1 - (top + bottom) / 2) / Dusk.DARK);
-            lens.setFloatUniform("tone", (half < 14 * density ? 0.64f : 0.7f) + 0.16f * dark, density, there);
+            // V12.42: it is held back only as far as the video around it is dark yet, or it is a gray disc as it appears.
+            final float held = Math.min(there, Math.max(layers, motion.age / Motion.APPEARS));
+            lens.setFloatUniform("tone", 1.2f - (0.5f + (half < 14 * density ? 0.06f : 0) - 0.1f * dark) * held, density, there,
+                    0.62f * (1 + 0.7f * motion.glow));
             lens.setFloatUniform("touch", motion.touchX, motion.touchY, half * (1 + 3 * motion.spread), motion.light());
             lensPaint.setAlpha(alpha);
-            if (inset > 0) canvas.drawRoundRect(grown, radius, radius, lensPaint);
-            else canvas.drawPath(clip, lensPaint);
+            if (glassShape.equals(shape)) canvas.drawPath(clip, lensPaint);
+            else canvas.drawRoundRect(glassShape, cornerRadius, cornerRadius, lensPaint);
             drawn = true;
             return true;
         } catch (RuntimeException ex) {
@@ -611,7 +630,7 @@ public final class LiquidGlassPlayer {
             left *= 1 - dusk.at(y, video);
             dark.append(' ').append(Math.round(100 * (1 - left)));
         }
-        Log.i("LiquidGlassNavigation", "v12.41 player glass active; copy=" + copy.getWidth() + "x" + copy.getHeight()
+        Log.i("LiquidGlassNavigation", "v12.42 player glass active; copy=" + copy.getWidth() + "x" + copy.getHeight()
                 + " video=" + Math.round(video.width()) + "x" + videoHeight + " shade=" + (shadeKnown ? "app" : "usual")
                 + dark);
     }
@@ -619,22 +638,26 @@ public final class LiquidGlassPlayer {
     /**
      * V12.35: the black shape of the app made the glass a gray disc. The lens is as dark as the settings ask for, so the
      * shape is left out over it. What shows that a button is focused is kept: it is added as light, to which black adds
-     * nothing. V12.37: a touched button lights up from the finger instead of the ripple.
+     * nothing. V12.37: a touched button lights up from the finger instead of the ripple. V12.42: without a picture of the
+     * video the shape is drawn as large as the glass.
      *
      * @return If this drew the background, otherwise the app's is drawn as it is.
      */
     static boolean drawBackground(Canvas canvas, Drawable background) {
         if (!ENABLED || background == null) return false;
         // The first picture comes in a moment, and the black shape would flash before it.
-        if (!drawn) return LiquidGlassVideo.isStarting();
+        if (!drawn && LiquidGlassVideo.isStarting()) return true;
         if (isMarked(background)) lastMarked = SystemClock.uptimeMillis();
-        if (!isOnlyShape(background) && SystemClock.uptimeMillis() - lastMarked < 800L) {
+        if (drawn && (isOnlyShape(background) || SystemClock.uptimeMillis() - lastMarked >= 800L)) return true;
+        final int save = canvas.save();
+        canvas.scale(growth, growth, glassShape.centerX(), glassShape.centerY());
+        if (drawn) {
             addPaint.setBlendMode(BlendMode.PLUS);
             Rect bounds = background.getBounds();
-            final int save = canvas.saveLayer(bounds.left, bounds.top, bounds.right, bounds.bottom, addPaint);
-            background.draw(canvas);
-            canvas.restoreToCount(save);
+            canvas.saveLayer(bounds.left, bounds.top, bounds.right, bounds.bottom, addPaint);
         }
+        background.draw(canvas);
+        canvas.restoreToCount(save);
         return true;
     }
 
@@ -651,85 +674,45 @@ public final class LiquidGlassPlayer {
     }
 
     /**
-     * Draws the tint and the rim of the glass.
+     * Draws the tint of the glass, and its rim if there is no lens, which has its own.
      *
      * @return If they were drawn, otherwise the official ones are.
      */
-    static boolean drawFinish(Canvas canvas, Path clip, RectF shape, int alpha, float density, int tint) {
+    static boolean drawFinish(Canvas canvas, int alpha, float density, int tint) {
         if (!ENABLED) return false;
-        drawFinish(canvas, clip, shape, alpha, density, tint, null);
-        return true;
-    }
-
-    private static void drawFinish(Canvas canvas, Path clip, RectF shape, int alpha, float density, int tint, PillRims rims) {
-        final float inset = motion.inset(Math.min(shape.width(), shape.height()) / 2);
-        final int there = Math.round(alpha * motion.there());
-        if (inset == 0) drawTint(canvas, clip, there, tint);
-        grown.set(shape);
-        grown.inset(inset, inset);
-        if (rims == null || !rims.add(grown, there)) {
-            drawRim(canvas, grown, Math.max(0, cornerRadius - inset), there, density);
-            // The rim lights up as well.
-            if (motion.glow > 0.02f) drawLight(canvas, grown, cornerRadius - inset, Math.round(there * motion.glow), density);
+        final int there = Math.round(alpha * motion.there()), tintAlpha = (tint >>> 24) * there / 255;
+        if (tintAlpha > 0) {
+            tintPaint.setColor(tint);
+            tintPaint.setAlpha(tintAlpha);
+            canvas.drawRoundRect(glassShape, cornerRadius, cornerRadius, tintPaint);
         }
-    }
-
-    /** As {@link #drawFinish} for a pill of the quick actions, whose rim is drawn by {@link PillRims}. */
-    static boolean drawPillFinish(Canvas canvas, View container, Path clip, RectF shape, int alpha, float density, int tint) {
-        if (!ENABLED) return false;
-        drawFinish(canvas, clip, shape, alpha, density, tint, container.getForeground() instanceof PillRims rims ? rims : null);
+        if (!drawn && !LiquidGlassVideo.isStarting()) drawRim(canvas, there, density);
         return true;
     }
 
-    private static void drawTint(Canvas canvas, Path clip, int alpha, int tint) {
-        final int tintAlpha = (tint >>> 24) * alpha / 255;
-        if (tintAlpha <= 0) return;
-        tintPaint.setColor(tint);
-        tintPaint.setAlpha(tintAlpha);
-        canvas.drawPath(clip, tintPaint);
-    }
-
-    /**
-     * V12.35: a thin dark line at the very edge, and inside it a hairline of light, which is added as on the real glass.
-     * V12.34: lit from above and below alike and dark at the sides, as measured. The height within a circle or a pill is
-     * the sine of the angle of its rim, so this is a vertical gradient. V12.39: the light is almost white at the top and
-     * the bottom and gone at the sides, where the dark line is stronger. An even ring looks drawn.
-     */
-    private static void drawRim(Canvas canvas, RectF shape, float radius, int alpha, float density) {
+    /** The light on the edge about as in the lens, over the black shape of the app, such as over a video that cannot be copied. */
+    private static void drawRim(Canvas canvas, int alpha, float density) {
         if (rim == null) {
-            final int[] lights = new int[17], darks = new int[17];
+            final int[] lights = new int[9];
             for (int i = 0; i < lights.length; i++) {
-                final float height = (float) Math.pow(Math.abs(i / 8f - 1), 1.7);
-                lights[i] = Math.round(255 * (0.03f + 0.6f * height)) << 24 | 0xFFFFFF;
-                darks[i] = Math.round(255 * (0.5f - 0.2f * height)) << 24;
+                // The height within a circle or a pill is the sine of the angle of its edge.
+                lights[i] = Math.round(255 * (0.08f + 0.47f * Math.abs(i / 4f - 1))) << 24 | 0xFFFFFF;
             }
-            rim = new LinearGradient(0, 0, 0, 1, lights, null, Shader.TileMode.CLAMP);
-            rimEdge = new LinearGradient(0, 0, 0, 1, darks, null, Shader.TileMode.CLAMP);
+            rim = new LinearGradient(0, -1, 0, 1, lights, null, Shader.TileMode.CLAMP);
             rimPaint.setStyle(Paint.Style.STROKE);
             rimPaint.setShader(rim);
             rimPaint.setBlendMode(BlendMode.PLUS);
-            edgePaint.setStyle(Paint.Style.STROKE);
-            edgePaint.setShader(rimEdge);
         }
-        rimMatrix.setScale(1, shape.height());
-        rimMatrix.postTranslate(0, shape.top);
+        final float half = glassShape.height() / 2, width = 0.7f * density;
+        rimMatrix.setScale(half, half);
+        if (glassShape.width() == glassShape.height()) rimMatrix.postRotate(-30);
+        rimMatrix.postTranslate(glassShape.centerX(), glassShape.centerY());
         rim.setLocalMatrix(rimMatrix);
-        rimEdge.setLocalMatrix(rimMatrix);
-        final float edge = 0.5f * density, inset = edge / 2;
-        edgePaint.setAlpha(alpha);
-        edgePaint.setStrokeWidth(edge);
-        canvas.drawRoundRect(shape.left + inset, shape.top + inset, shape.right - inset, shape.bottom - inset,
-                Math.max(0, radius - inset), Math.max(0, radius - inset), edgePaint);
-        drawLight(canvas, shape, radius, alpha, density);
-    }
-
-    /** The hairline of light of {@link #drawRim}. */
-    private static void drawLight(Canvas canvas, RectF shape, float radius, int alpha, float density) {
-        final float light = 0.6f * density, inset = 0.5f * density + light / 2;
         rimPaint.setAlpha(alpha);
-        rimPaint.setStrokeWidth(light);
-        canvas.drawRoundRect(shape.left + inset, shape.top + inset, shape.right - inset, shape.bottom - inset,
-                Math.max(0, radius - inset), Math.max(0, radius - inset), rimPaint);
+        rimPaint.setStrokeWidth(width);
+        final float inset = width / 2, radius = Math.max(0, cornerRadius - inset);
+        canvas.drawRoundRect(glassShape.left + inset, glassShape.top + inset, glassShape.right - inset, glassShape.bottom - inset,
+                radius, radius, rimPaint);
     }
 
     /** Called where a finger touches a view with glass, and where it moves on it. */
@@ -752,12 +735,27 @@ public final class LiquidGlassPlayer {
         if (moving) Choreographer.getInstance().postFrameCallback(move);
     }
 
+    /** If a view is one of the three buttons in the middle of the player. */
+    private static boolean isInTheMiddle(View host) {
+        if (middle == null) {
+            String[] names = {"player_control_previous_button", "player_control_play_pause_replay_button", "player_control_next_button"};
+            middle = new int[names.length];
+            for (int i = 0; i < names.length; i++) middle[i] = ResourceUtils.getIdentifier(ResourceType.ID, names[i]);
+        }
+        for (int id : middle) if (id != 0 && id == host.getId()) return true;
+        return false;
+    }
+
     /**
      * V12.37: how the glass of a view moves. Apple describes its glass so: it does not fade in, but bends the light more
-     * and more as it appears, and where it is touched it flexes like gel and lights up from the finger on.
+     * and more as it appears, and where it is touched it flexes like gel and lights up from the finger on. V12.42: as in
+     * Apple's film it comes a bit too large and settles like a drop of water, and swells as it goes.
      */
     private static final class Motion {
         private static final float STEP = 0.004f;
+        /** After how many seconds the app has surely made the video darker, if it does. */
+        private static final float APPEARS = 0.6f;
+        private static final RectF area = new RectF();
 
         /** How far the lens bends the video and how far the glass is pressed: 0 to 1, and a bit beyond as it swings. */
         float bend = 1, press;
@@ -769,6 +767,15 @@ public final class LiquidGlassPlayer {
         private float alpha, steady;
         /** How far the lens is about to bend the video. */
         private float bent;
+        /** How large the glass is compared to when it is still, and is about to be. */
+        private float size = 1, sizeSpeed, sizeTo = 1;
+        /** For how many seconds the button is shown, up to {@link #APPEARS}. */
+        float age = APPEARS;
+        /** If the glass is larger than the shape of the app, and the most of the button and around it that it covers. */
+        private boolean large;
+        private final RectF reach = new RectF();
+        /** How far the glass of another button can grow on it. */
+        private float free;
         /** The scale that was set to the view here. */
         private float scale = 1;
         /** Half the longer side of the glass, or 0 if it is not one button. */
@@ -785,12 +792,17 @@ public final class LiquidGlassPlayer {
 
         /** V12.39, measured from the real glass: brightest a tenth of a second after the touch, then a bit less. */
         float light() {
-            return glow * (0.17f + 0.16f * flash);
+            return glow * (0.2f + 0.18f * flash);
         }
 
-        /** How much smaller the glass is yet. The pills of the quick actions are as large as what Litho draws over them. */
-        float inset(float half) {
-            return extent > 0 ? 0.22f * half * (1 - there()) : 0;
+        /** How much larger the glass is than the shape of the app on each side. */
+        float more(float half) {
+            return large ? half * (LARGE * size - 1) : Math.min(free, half * (size - 1));
+        }
+
+        /** The pills are as large as what is drawn over them: the times, or the black pills of the quick actions by Litho. */
+        private boolean grows() {
+            return large || free > 0;
         }
 
         void onDraw(View host, RectF shape, boolean single) {
@@ -799,11 +811,21 @@ public final class LiquidGlassPlayer {
                 touchX = shape.centerX();
                 touchY = shape.centerY();
             }
+            large = single && isInTheMiddle(host);
+            extent = single ? Math.max(shape.width(), shape.height()) / 2 * (large ? LARGE : 1) : 0;
+            free = single ? Math.max(0, Math.min(Math.min(shape.left, shape.top),
+                    Math.min(host.getWidth() - shape.right, host.getHeight() - shape.bottom))) : 0;
+            final float most = extent * GOES;
+            reach.set(shape.centerX() - most, shape.centerY() - most, shape.centerX() + most, shape.centerY() + most);
             // The buttons begin to fade in.
-            if (drawnAt == 0 || buttonAlpha < 0.5f && buttonAlpha != alpha && now - drawnAt > 200) bend = bendSpeed = 0;
+            if (drawnAt == 0 || buttonAlpha < 0.5f && buttonAlpha != alpha && now - drawnAt > 200) appear();
             drawnAt = now;
-            extent = single ? Math.max(shape.width(), shape.height()) / 2 : 0;
             if (buttonAlpha != alpha || bend != bent || host.isPressed()) start();
+        }
+
+        private void appear() {
+            bend = bendSpeed = sizeSpeed = age = 0;
+            size = grows() ? COMES : 1;
         }
 
         void start() {
@@ -822,21 +844,28 @@ public final class LiquidGlassPlayer {
             // V12.41: it is glass from the first moment the button is seen. It used to begin to bend the video once the button
             // was half seen, so that the video is not seen twice, but then the icon was there a quarter of a second before the
             // glass. It bends so fast now that this is not seen. As the button goes, the glass flattens before it is gone.
-            final boolean shows = now > alpha + 0.002f;
+            final boolean shown = now >= 0.01f, shows = now > alpha + 0.002f;
+            if (shown && alpha < 0.01f) appear();
             steady = now == alpha ? steady + seconds : 0;
             alpha = now;
             // A button that is not enabled stays faded.
-            bent = now < 0.01f ? 0 : shows || steady > 0.1f ? 1 : hides ? Math.max(0, Math.min(1, (now - 0.45f) * 2)) : bent;
+            bent = !shown ? 0 : shows || steady > 0.1f ? 1 : hides ? Math.max(0, Math.min(1, (now - 0.45f) * 2)) : bent;
+            sizeTo = !grows() || shows || steady > 0.1f ? 1 : hides ? GOES : sizeTo;
+            if (shown && large) makeRoom(host);
             final float pressed = touched ? 1 : 0;
-            final float before = bend + press + glow + spread + flash;
+            final float before = bend + press + glow + spread + flash + size;
+            if (shown) age = Math.min(APPEARS, age + seconds);
             if (!ValueAnimator.areAnimatorsEnabled()) {
                 bend = bent;
-                press = bendSpeed = pressSpeed = 0;
+                size = sizeTo = 1;
+                press = bendSpeed = pressSpeed = sizeSpeed = 0;
             }
             for (float left = seconds; left > 0 && ValueAnimator.areAnimatorsEnabled(); left -= STEP) {
                 final float time = Math.min(left, STEP);
                 bendSpeed += pull(bent - bend, bendSpeed, 34, hides ? 1 : 0.6f) * time;
                 bend += bendSpeed * time;
+                sizeSpeed += pull(sizeTo - size, sizeSpeed, sizeTo > 1 ? 15 : 13, sizeTo > 1 ? 0.9f : 0.78f) * time;
+                size += sizeSpeed * time;
                 pressSpeed += pull(pressed - press, pressSpeed, touched ? 30 : 21, touched ? 0.85f : 0.3f) * time;
                 press += pressSpeed * time;
             }
@@ -845,11 +874,13 @@ public final class LiquidGlassPlayer {
             glow += (pressed - glow) * (1 - (float) Math.exp(-seconds * (touched ? 30 : 6)));
             spread = touched ? spread + (1 - spread) * (1 - (float) Math.exp(-seconds * 14)) : glow < 0.02f ? 0 : spread;
             final boolean moves = Math.abs(bent - bend) > 0.003f || Math.abs(bendSpeed) > 0.03f || Math.abs(pressed - press) > 0.003f
-                    || Math.abs(pressSpeed) > 0.03f || Math.abs(pressed - glow) > 0.01f || touched && flash > 0.02f;
+                    || Math.abs(pressSpeed) > 0.03f || Math.abs(pressed - glow) > 0.01f || touched && flash > 0.02f
+                    || shown && (Math.abs(sizeTo - size) > 0.001f || Math.abs(sizeSpeed) > 0.01f || age < APPEARS);
             if (!moves) {
                 bend = bent;
+                size = sizeTo;
                 press = glow = pressed;
-                bendSpeed = pressSpeed = 0;
+                bendSpeed = pressSpeed = sizeSpeed = 0;
             }
             // The end of a touch is not told in all cases.
             running = moves || touched || bent < 1 && steady <= 0.1f;
@@ -857,20 +888,55 @@ public final class LiquidGlassPlayer {
             if (host.getScaleX() == 1 && host.getScaleY() == 1) scale = 1;
             if (extent > 0 && host.getScaleX() == scale && host.getScaleY() == scale) {
                 if (scale == 1 && touched) {
-                    final float room = room(host);
-                    swell = Math.min(0.1f, Math.min(room, 3.5f * host.getResources().getDisplayMetrics().density) / extent);
-                    if (pressReports++ < 2) {
-                        Log.i("LiquidGlassNavigation", "v12.41 player button pressed; room=" + Math.round(room) + " swell="
-                                + Math.round(swell * 100) + "%");
-                    }
+                    final float room = large ? Float.MAX_VALUE : room(host);
+                    swell = Math.min(0.1f, Math.min(room, 3 * host.getResources().getDisplayMetrics().density) / extent);
+                    if (pressReports++ < 2) reportPress(host);
                 }
                 scale = running ? 1 + press * swell : 1;
                 host.setScaleX(scale);
                 host.setScaleY(scale);
             }
             Drawable background = host.getBackground();
-            if (background != null && bend + press + glow + spread + flash != before) background.invalidateSelf();
+            if (background != null && (!running || bend + press + glow + spread + flash + size != before)) background.invalidateSelf();
             return running;
+        }
+
+        void beforeDraw(View host) {
+            if (large) makeRoom(host);
+        }
+
+        /**
+         * V12.42: lets the glass be seen where it is larger than its button. No layout may cut it off there, nor may the
+         * button or a layout first be drawn as a picture of its own size, as the system does to fade it. And where nothing
+         * but layouts is over the surface of the video, the system leaves out what is drawn.
+         */
+        private void makeRoom(View view) {
+            area.set(reach);
+            for (int i = 0; i < 4 && view.getParent() instanceof ViewGroup parent; i++) {
+                if (area.left >= 0 && area.top >= 0 && area.right <= view.getWidth() && area.bottom <= view.getHeight()) return;
+                if (view.getHasOverlappingRendering()) {
+                    view.forceHasOverlappingRendering(false);
+                    view.invalidate();
+                }
+                if (view.getLayerType() == View.LAYER_TYPE_HARDWARE) view.setLayerType(View.LAYER_TYPE_NONE, null);
+                if (view.getClipToOutline()) view.setClipToOutline(false);
+                if (view.willNotDraw()) view.setWillNotDraw(false);
+                area.offset(view.getX() - parent.getScrollX(), view.getY() - parent.getScrollY());
+                parent.setClipChildren(false);
+                parent.setClipToPadding(false);
+                view = parent;
+            }
+        }
+
+        /** Logs the size of the glass, of the button and of the layouts it is in, in case one still cuts the glass off. */
+        private void reportPress(View host) {
+            StringBuilder sizes = new StringBuilder();
+            View view = host;
+            for (int i = 0; i < 4 && view != null; i++, view = above(view)) {
+                sizes.append(' ').append(view.getWidth()).append('x').append(view.getHeight());
+            }
+            Log.i("LiquidGlassNavigation", "v12.42 player button pressed; glass=" + Math.round(2 * extent) + " in" + sizes
+                    + " swell=" + Math.round(swell * 100) + "%");
         }
 
         /** How far a view can be drawn beyond its bounds until a layout above cuts it off. */
@@ -895,59 +961,6 @@ public final class LiquidGlassPlayer {
         /** A damped spring, of a frequency in radians a second. */
         private static float pull(float distance, float speed, float frequency, float damping) {
             return frequency * (frequency * distance - 2 * damping * speed);
-        }
-    }
-
-    /** Called where the container of the quick actions gets its glass. */
-    static void onQuickActions(View container) {
-        if (ENABLED && container.getForeground() == null) container.setForeground(new PillRims());
-    }
-
-    /** Called before the glass of the quick actions is drawn, also if there is none now. */
-    static void clearPills(View container) {
-        if (ENABLED && container.getForeground() instanceof PillRims rims) rims.count = 0;
-    }
-
-    /**
-     * V12.35: the rims of the pills of the quick actions. Litho draws its black pills over the glass, which made the rims
-     * gray, so they are the foreground of the container. It is drawn right after the glass and the pills.
-     */
-    private static final class PillRims extends Drawable {
-        private final RectF[] shapes = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
-        private final int[] alphas = new int[shapes.length];
-        private int count;
-
-        boolean add(RectF shape, int alpha) {
-            if (count == shapes.length) return false;
-            shapes[count].set(shape);
-            alphas[count++] = alpha;
-            return true;
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            if (count == 0 || !(getCallback() instanceof View container)) return;
-            final float density = container.getResources().getDisplayMetrics().density;
-            canvas.save();
-            // The glass is drawn by the background, which does not scroll.
-            canvas.translate(container.getScrollX(), container.getScrollY());
-            for (int i = 0; i < count; i++) {
-                drawRim(canvas, shapes[i], Math.min(shapes[i].width(), shapes[i].height()) / 2, alphas[i], density);
-            }
-            canvas.restore();
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter filter) {
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
         }
     }
 }
