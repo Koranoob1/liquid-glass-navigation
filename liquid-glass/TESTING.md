@@ -281,3 +281,12 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Home with the miniplayer: close it with X, and by dragging it down. The bar and its glass stay where they are. Before, YouTube put the bar 180 px below its place at once and slid it in again within about 0.25 seconds (`BAR_DIAG` log of V12.35: `PivotBar ty=180` right before `WATCH_WHILE_SLIDING_MINIMIZED_DISMISSED`).
 - The maximized and the fullscreen player still hide the bar, and it comes back with the miniplayer. Hiding the bar by scrolling still works.
 - Prerelease with official 2.8.0-dev.6 or later: the official patch does the same, nothing of ours is changed there.
+
+## V12.39 player glass as on iOS over the same video
+- Fullscreen, controls shown: the whole video is darker, also in the middle (about 70% of its lightness), and evenly so together with YouTube's own layers at the top and the bottom. As the controls hide, all of it is as light as before again. Nothing dark stays: next video, miniplayer, rotate, close the player, lock and unlock.
+- Play over text: the text is clear in the middle of the button and bent like petals toward its rim. Previous and next over a plain bright wall are lighter than the wall beside them. The icons are readable on white video.
+- Hold play: the whole button lights up, most near the finger, brightest right after the touch. It fades out within about half a second.
+- As the controls fade out, no gray disc is seen in the place of a button.
+- "Player overlay opacity" of the official settings at 50%: the middle is about half as much darker. At 0%: the video is not darker, and the glass is a bit darker than white video, as in V12.37.
+- logcat, once for each size of the video, about half a second after the controls: `v12.39 player glass active; ... shade=app 62 43 31 43 62`. The middle was 1 before. `player dusk off`: an error, the middle is not made darker.
+- Heat and stutter as in V12.37. The darker layer is drawn in the window of the app, only when it changes.
