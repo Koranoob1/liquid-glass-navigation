@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.33] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The buttons of the video player (play, next, time, fullscreen, quick actions) are clear Liquid Glass that bends the video at the edge. It copies the video only while the buttons are shown, and can be turned off with "Player button glass" in the Liquid Glass settings. Needs Android 13+
+
 ## [V12.32] (2026-12-25)
 
 ### 🐛 Bug Fixes

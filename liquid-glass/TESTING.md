@@ -234,3 +234,10 @@
 - Start the app on Home, then open Shorts: sound, AI, search and more have a 38dp circle in the first second. Also: start directly on Shorts, Home > Shorts > Home > Shorts, Short opened from the feed.
 - Home, Subscriptions, You and search pages: no circles in the top bar.
 - `SHORTS_DIAG top toolbar` with the Litho cells (`bg=ButtonBackground`) is the correct result.
+
+## V12.33 player button glass
+- Portrait and fullscreen, bright and dark video: play, previous, next, time, fullscreen and quick action buttons show the video bent at the edge, a thin rim brightest at the top left, icons readable on white video.
+- The glass follows the moving video while the controls are shown, fades with them, and shows no picture of the previous video. Buttons over the black bars in fullscreen have no hole. Press feedback as before.
+- "Player button glass" off (restart): the buttons look as in the app. Battery saver on: rim only. DRM video: rim only.
+- Prerelease with the official "Liquid glass" player buttons on: the official glass is drawn, not both.
+- logcat: one `v12.33 player glass active` line, no `player glass off`. Heat and stutter with the controls held open.

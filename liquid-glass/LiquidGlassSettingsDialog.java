@@ -48,7 +48,7 @@ final class LiquidGlassSettingsDialog {
     private final TextView[] choices = new TextView[4];
     private final SeekBar[] bars = new SeekBar[4];
     private final TextView[] numbers = new TextView[4];
-    private Switch enabled, power, touch, haptic, minimize, shortsVideo;
+    private Switch enabled, power, touch, haptic, minimize, shortsVideo, playerVideo;
     private LinearLayout controls;
     private TextView presetSummary, valuesSummary;
     private Preview preview;
@@ -215,6 +215,8 @@ final class LiquidGlassSettingsDialog {
         View videoDivider=new View(context); videoDivider.setBackgroundColor(stroke); add(performance,videoDivider,1,8);
         // V12.14.1: independent of the bar's Liquid Glass switch; used by the Liquid Glass buttons patch.
         shortsVideo=toggle(performance,tr("Shorts 영상 유리","Shorts video glass"),tr("Shorts 버튼 원에 영상 굴절 (초당 10회 영상 복사, 배터리 사용 증가)","Refract the video in Shorts button circles (copies the video 10 times a second, uses more battery)"),Settings.LIQUID_GLASS_SHORTS_VIDEO.get());
+        View playerDivider=new View(context); playerDivider.setBackgroundColor(stroke); add(performance,playerDivider,1,8);
+        playerVideo=toggle(performance,tr("플레이어 버튼 유리","Player button glass"),tr("영상 플레이어 버튼에 영상 굴절 (버튼이 보일 때만 초당 최대 15회 영상 복사)","Refract the video in the player buttons (copies the video up to 15 times a second, only while they are shown)"),Settings.LIQUID_GLASS_PLAYER_VIDEO.get());
         add(root,text(tr("저장 후 앱을 재시작하면 적용됩니다.","Changes apply after restarting YouTube."),12,secondary,false),-2,12);
         enabled.setOnCheckedChangeListener((b,on)->refresh());
         refresh();
@@ -233,7 +235,7 @@ final class LiquidGlassSettingsDialog {
                 .addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
                 .setNeutralButton(tr("초기화","Reset"),()->{
                     System.arraycopy(PRESETS[0],0,custom,0,4); selected=0; quality=1;
-                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); minimize.setChecked(true); shortsVideo.setChecked(true); refresh();
+                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); minimize.setChecked(true); shortsVideo.setChecked(true); playerVideo.setChecked(true); refresh();
                 }).keepOpenOnNeutralClick()
                 .setCancelButton()
                 .setOkButton(tr("저장","Save"),this::save)
@@ -284,7 +286,8 @@ final class LiquidGlassSettingsDialog {
                 || Settings.LIQUID_GLASS_TOUCH.get()!=touch.isChecked()
                 || Settings.LIQUID_GLASS_HAPTIC.get()!=haptic.isChecked()
                 || Settings.LIQUID_GLASS_MINIMIZE.get()!=minimize.isChecked()
-                || Settings.LIQUID_GLASS_SHORTS_VIDEO.get()!=shortsVideo.isChecked();
+                || Settings.LIQUID_GLASS_SHORTS_VIDEO.get()!=shortsVideo.isChecked()
+                || Settings.LIQUID_GLASS_PLAYER_VIDEO.get()!=playerVideo.isChecked();
         for(int i=0;i<4;i++) changed|=SETTINGS[i].get()!=custom[i];
         if(!changed)return;
         Settings.LIQUID_GLASS_ENABLED.save(enabled.isChecked());
@@ -296,6 +299,7 @@ final class LiquidGlassSettingsDialog {
         Settings.LIQUID_GLASS_HAPTIC.save(haptic.isChecked());
         Settings.LIQUID_GLASS_MINIMIZE.save(minimize.isChecked());
         Settings.LIQUID_GLASS_SHORTS_VIDEO.save(shortsVideo.isChecked());
+        Settings.LIQUID_GLASS_PLAYER_VIDEO.save(playerVideo.isChecked());
         AbstractPreferenceFragment.setRestartNeeded();
     }
     /** Small illustrative Canvas preview, no live backdrop, shaders beyond a cached gradient, or animation loop. */
