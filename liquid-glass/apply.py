@@ -102,15 +102,14 @@ EDITS = [
     (PLAYER, "glass = shaped && drawBlur(canvas, host);", "glass = shaped && (drawBlur(canvas, host) || LiquidGlassPlayer.ENABLED);", "LiquidGlassSettings"),
     (PLAYER, """                finish.drawClipped(canvas, path, shape, getAlpha(), host.getResources().getDisplayMetrics().density,
                         tint());""", """                final float finishDensity = host.getResources().getDisplayMetrics().density;
-                if (!LiquidGlassPlayer.drawFinish(canvas, path, shape, getAlpha(), finishDensity, tint())) {
+                if (!LiquidGlassPlayer.drawFinish(canvas, getAlpha(), finishDensity, tint())) {
                     finish.drawClipped(canvas, path, shape, getAlpha(), finishDensity, tint());
                 }"""),
     (PLAYER, "                    finish.drawClipped(canvas, path, pill.shape, pill.finishAlpha, density, tint);",
-     """                    if (!LiquidGlassPlayer.drawPillFinish(canvas, container, path, pill.shape, pill.finishAlpha, density, tint)) {
+     """                    if (!LiquidGlassPlayer.drawFinish(canvas, pill.finishAlpha, density, tint)) {
                         finish.drawClipped(canvas, path, pill.shape, pill.finishAlpha, density, tint);
                     }"""),
-    # V12.35: leave out the black shape of the app over the lens, draw the rims of the quick actions over their pills,
-    # and find how dark the app makes the video around the glass.
+    # V12.35: leave out the black shape of the app over the lens, and find how dark the app makes the video around the glass.
     (PLAYER, "            super.draw(canvas);\n\n            if (glass) {", """            if (!glass || !LiquidGlassPlayer.drawBackground(canvas, getDrawable())) {
                 super.draw(canvas);
             }
@@ -121,16 +120,6 @@ EDITS = [
             }
 
             if (shaped && liquid) {""", "LiquidGlassSettings"),
-    (PLAYER, "            container.setBackground(new QuickActionsGlass(container.getBackground()));",
-     "            container.setBackground(new QuickActionsGlass(container.getBackground()));\n            LiquidGlassPlayer.onQuickActions(container);"),
-    (PLAYER, """            if (!(getCallback() instanceof ViewGroup container)) {
-                return;
-            }
-""", """            if (!(getCallback() instanceof ViewGroup container)) {
-                return;
-            }
-            LiquidGlassPlayer.clearPills(container);
-"""),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomPlayerOverlayOpacityPatch.java", "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);",
      "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);\n        LiquidGlassPlayer.onScrim(scrimOverlay);"),
     # V12.38: when the miniplayer is closed, YouTube moves the bar out of the screen at once and then slides it in again.

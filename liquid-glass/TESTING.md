@@ -299,3 +299,13 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 ## V12.41 the glass is there with the icons
 - Touch the video, in portrait and fullscreen, playing and paused: each button appears as glass together with its icon, no icon without glass first. A slow playback of a recording shows the ring from the first few frames on.
 - The video is not clearly seen twice in the buttons while they fade in. As they hide, the glass flattens as before, without a dark disc.
+
+## V12.42 the glass of Apple's player, as large as on an iPhone
+- Fullscreen, controls shown over a colorful video: the glass of play is about a fifth of the width of a phone held upright (76dp), previous and next 54dp. All three are full circles, never cut off by a straight line, also as they appear, disappear and are touched. They do not touch each other. The icons and what a touch does are as before.
+- The colors in the glass are a bit brighter and stronger than beside it. Its edge is one thin light, brightest above left and below right, nearly gone in between. No dark line and no shadow. The time, chapter, fullscreen and quick action pills have the same edge.
+- Touch the video: the glass is there with the icon, a bit too large, and settles within about half a second. It is not a gray disc at first. As the controls hide it gets larger and thinner.
+- Hold play: the whole glass lights up and grows by 8%, then swings back once.
+- Portrait player and a small player (split screen): the larger circles do not cover the title, the seek bar or each other.
+- Video that cannot be copied (DRM), battery saver: the black circles are as large as the glass and have the soft edge.
+- logcat, for the first two touches: `v12.42 player button pressed; glass=228 in 168x168 240x240 .. swell=8%`: the size of the glass, then of the button and of the layouts it is in. Needed if a circle is cut off.
+- Heat and stutter as in V12.37: the video is copied as before, but the three circles are 1.8 times as large to draw.
