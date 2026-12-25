@@ -246,3 +246,7 @@
 - Fullscreen: pause, wait 5 seconds, zoom the video to fill and back, seek while paused: within about a second the glass shows the video that is behind it, at the right place. Same with "play for under a second, then pause".
 - While paused with the controls shown the glass does not flicker. Hide the controls: no more copies. `v12.33 player video not copied` in logcat means the video could not be copied, then only the rim is drawn.
 - `SHORTS_DIAG` is removed; the earlier sections that name it no longer apply.
+
+## V12.34 player glass measured from the iOS photo
+- Next to a straight edge in the video, a round button shows the edge curled into an island near its side; text behind a pill appears upside down in its upper half. Rim bright at the top and bottom, nearly gone at the sides.
+- White video: icons and the time still readable. Dark video: the glass is not brighter than about 10% above black. No shimmer at the rim while the video moves.
