@@ -9,6 +9,16 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.36] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The video behind the glass of the player buttons is as clear as on iOS: text and edges are seen through it, bent at the rim. The colors are those of the video
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The play, previous and next buttons were darker than the video around them, and the pills at the bottom of the fullscreen player were milky
+
 ## [V12.35] (2026-12-25)
 
 ### ✨ New Features
