@@ -2,6 +2,17 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.264-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.264-dev.1) (2026-12-25)
+
+<!-- upstream: v2.8.0-dev.7 -->
+
+Official Morphe Patches 2.8.0-dev.7:
+
+### 🐛 Bug Fixes
+
+* **YouTube - Captions:** Prefer uploaded regional captions over auto-generated captions ([#7064](https://github.com/MorpheApp/morphe-patches/issues/7064)) ([8e2f73a](https://github.com/MorpheApp/morphe-patches/commit/8e2f73aa4b49d54a58785a8e906fc1045161c2f9))
+* **YouTube Music - Downloads:** 1080p is saved in 720p if the AV1 decoder stops at 720p ([#7058](https://github.com/MorpheApp/morphe-patches/issues/7058)) ([5374015](https://github.com/MorpheApp/morphe-patches/commit/53740150b8a4182b55931d31d1507db7c3aa17da))
+
 ## [3.0.263-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.263-dev.1) (2026-12-25)
 
 <!-- liquid-glass: V12.41 -->
