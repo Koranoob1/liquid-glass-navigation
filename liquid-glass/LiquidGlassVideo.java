@@ -153,11 +153,16 @@ public final class LiquidGlassVideo {
             failures = 0;
             lastChange = SystemClock.uptimeMillis();
             wanted = true;
+            main.post(() -> LiquidGlassPlayer.onShown(video));
             copyWithoutFrame(video);
             main.removeCallbacks(tick);
             main.postDelayed(tick, 50);
         }
         return shown;
+    }
+
+    static boolean isWanted() {
+        return wanted;
     }
 
     /** If the first picture is on its way, since the glass was shown a moment ago. */
@@ -321,7 +326,7 @@ public final class LiquidGlassVideo {
         if (shown != null) give(shown);
         shown = null;
         redraw();
-        if (failureReports++ < 3) Log.i("LiquidGlassNavigation", "v12.37 player video not copied");
+        if (failureReports++ < 3) Log.i("LiquidGlassNavigation", "v12.39 player video not copied");
     }
 
     /** Main thread. */
@@ -354,7 +359,7 @@ public final class LiquidGlassVideo {
         report(next.seenAt != 0);
     }
 
-    private static void redraw() {
+    static void redraw() {
         for (Drawable glass : glasses) glass.invalidateSelf();
     }
 
@@ -367,7 +372,7 @@ public final class LiquidGlassVideo {
         }
         if (pictures != 49 || reports >= 3) return;
         reports++;
-        Log.i("LiquidGlassNavigation", "v12.37 player glass follows the video; pictures/s="
+        Log.i("LiquidGlassNavigation", "v12.39 player glass follows the video; pictures/s="
                 + Math.round(480_000f / Math.max(1, now - firstPicture)) / 10f + " copy=" + Math.round(cost) + "ms "
                 + (ofFrame ? "behind=" + behind + "/48" : "timed"));
     }
