@@ -13,6 +13,7 @@
 - **공식 v2.8.0 정식판이 나옴(2026-12-25). 공식 dev manifest도 2.8.0이라 지금은 main만 배포하고 dev는 `[skip ci]`로 소스만 맞춘다(CLAUDE.md 0장 배포 조건).**
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - 이제 Stable도 MicroG 8(`app.morphe.android.gms`)이 필요함(공식 2.8.0부터). MicroG 8.0.0 정식판이 나와 있음: morphe.software/microg.
+- **진행 중: Manager 버전 기록에 Stable도 나오게 하는 수정(`build.yml` 배포 단계, `release_notes.py`)이 작업 브랜치에 있음, main/dev 반영은 승인 대기.** main에 push하면 새 Release 없이 dev의 CHANGELOG.md에 빠진 Stable 항목이 채워짐. dev에는 `[skip ci]`로 같은 파일을 맞춤.
 - 자동 확인(`track-upstream.yml`)은 60분마다 스스로 이어지고 새 공식 버전을 자동 빌드함(#237로 확인). 추적 실행 1–2개가 waiting인 것은 정상. push 전에는 `build.yml` 실행만 확인.
 
 **사용자 확인 대기 (실기기 미검증)**
