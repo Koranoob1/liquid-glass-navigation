@@ -143,7 +143,7 @@
 - 하트는 공식 shortsIconStylePatch에 의존한다. PlayerIcons.shorts(String baseName, String appName)에서 like/like_fill을 heart/heart_fill로 매핑하고 _fluent fallback을 사용한다. 사라진 AppPlayerIconDrawable 생성자 anchor를 되살리지 않는다. 일반 영상/싫어요 및 선택한 다른 스타일을 유지한다.
 - 원 레이아웃(V12.9.3): 목표 지름 38dp, 원과 아이콘을 함께 Litho의 실제 위쪽 여유만큼(최대 7.5dp) 위로 이동한다. 기존 padding/클리핑/translation 소유를 확인하고, 네이티브 텍스트와 클릭 영역을 유지하며, detach/대상 변경 시 복원한다. 이전 버튼 텍스트와 겹치지 않도록 반경 제한을 유지한다. 특정 기기의 절대 좌표를 하드코딩하지 않는다. 특별한 요청 없이 다시 설계하지 않는다.
 - Litho 버튼은 ComponentHost 안의 ImageView이고, 숫자/라벨은 별도 View가 아닌 mount content일 수 있다. label View 탐색이나 개별 셀 경계에만 의존하면 원이 작아지거나 텍스트와 겹친다(과거 실패).
-- RenderNext 버튼(V12.29): 버튼 View가 아이콘과 글자를 직접 그려 아이콘 View가 없다. 위치는 `findGlassIconBounds`로 얻고, 글자를 옮길 수 없으므로 이런 버튼이 있는 열은 원을 34dp로 통일한다. 같은 화면에 두 방식이 섞일 수 있으니 아이콘 View가 있다고 가정하지 않는다.
+- RenderNext(V12.30): YouTube가 오른쪽 버튼 줄이나 상단 바 전체를 View 하나로 직접 그릴 수 있다. 버튼별 View나 아이콘 View가 있다고 가정하지 않는다. `renderNextHookPatch`에 의존하고, 그려진 이미지 위치(`getDrawnUnits`/`getBounds`)로 아이콘을 찾는다. 글자를 옮길 수 없으므로 오른쪽 원은 34dp로 통일한다. 상단은 그 View의 background(`HeaderGlass`)로 38dp 원을 아이콘 아래에 그린다. 같은 화면에 옛 방식이 섞일 수 있다.
 - Shorts 상단 바(검색·추가 작업)는 app toolbar hook 대상이 아니다. `Toolbar@toolbar` > FrameLayout > FrameLayout > Litho host 아래 clickable ComponentHost(40dp)와 그 안 ImageView(24dp) 하나로 되어 있다. 기존 Shorts 버튼 스캔에서 이 셀의 background에만 원(지름 38dp, 액션 원과 동일)을 설치하고, 재활용 대비로 contentDescription에 묶는다. View 추가와 레이아웃 변경은 하지 않는다. 소리 버튼과 "Shorts" 제목은 별도 View가 아니다.
 - Shorts 이미지 게시물의 액션 버튼은 `reel_player_overlay_container` 밖(`posts_content_root` 아래 Litho 트리)에 있고 영상보다 높이 배치된다. upstream 버튼 탐색은 이를 찾지 못한다. 게시물 유리 원은 z 위치(이미지 위·아이콘 아래)를 확인한 뒤 구현한다. Litho ComponentHost에 View를 추가하지 않고, 아이콘을 덮는 ViewOverlay를 쓰지 않으며, upstream 추가 버튼(Column)을 게시물로 확장하지 않는다.
 

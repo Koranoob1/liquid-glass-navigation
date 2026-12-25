@@ -217,3 +217,9 @@
 - Pause and resume a Short 5 times: every button of the top bar (sound, AI, search, more) has its circle from the first frame, in both states. Swipe to the next Short, open an image post, go to Home and back: no circle on a wrong or empty place, none in the Home top bar.
 - Temporary `SHORTS_DIAG` lines (at most 40 per process): `buttons=` with `targets=`, the tree of the first action button, `circles` with radius and opacity. Remove after the action button circles are confirmed.
 - RenderNext buttons (icon and label drawn by the button): like, comment, share and remix all have a circle of the same size, centred on the icon, not touching the label; none on the sound button. Like and unlike, swipe, clear screen, hidden labels. Accounts with the old layout: 38dp circles as before.
+
+## V12.30 Shorts buttons drawn in one view (RenderNext)
+- Side: like, comment, share, remix (also dislike) each have a 34dp circle centred on the icon, none on the sound picture, none on chips, channel or title. Like and unlike: the circle stays. Swipe quickly: circles move with the icons, none left behind. Shorts with hidden buttons or without sound.
+- Top: sound, AI, search, more have a 38dp circle, the arrow of the "Shorts" title has none; pause and resume 5 times. Home, Subscriptions and You: no circles in the top bar after Shorts.
+- Old layout (views per button): 38dp circles and ripple as before.
+- Temporary `SHORTS_DIAG`: `top`, `side` and `circles` lines, at most 15 each. `nobounds` or an empty image list explains a missing circle.

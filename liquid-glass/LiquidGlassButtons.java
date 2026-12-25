@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 
 /**
  * V12.7 separate Shorts glass drawing layer. Native click targets and icon/label content are unchanged.
@@ -111,6 +112,8 @@ public final class LiquidGlassButtons {
             long missingSince;
             // V12.29: where the icon is in its view if the view draws it itself, or null if the view is the icon.
             RectF drawn;
+            // V12.30: the view draws other icons too, so its ripple is not that of this circle.
+            boolean shared;
             WeakReference<View> label = new WeakReference<>(null);
             // Label we have translated, and the translationY we applied (0 when untouched).
             WeakReference<View> shifted = new WeakReference<>(null);
@@ -225,26 +228,153 @@ public final class LiquidGlassButtons {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
 
-        public void setTargets(List<View> cells, List<View> icons) {
-            try { scanShortsToolbar(this); } catch (RuntimeException ignored) {}
+        /**
+         * V12.30: called from the upstream button scan. With RenderNext one view can draw all action buttons
+         * of a Short, so there is no view per button. Its icons are then found by where they are drawn, next to
+         * the buttons that still have a view (such as like or sound).
+         *
+         * @param buttons Action buttons with a view of their own, from top to bottom. The last one is the sound.
+         */
+        public void scan(ViewGroup overlay, List<View> buttons) {
+            try { scanShortsToolbar(overlay); } catch (RuntimeException ignored) {}
+            if (getParent() == null) overlay.addView(this, 0, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            List<Icon> icons = new ArrayList<>();
+            try {
+                icons = findDrawnColumn(overlay, buttons);
+            } catch (RuntimeException ignored) {
+            }
+            if (icons.isEmpty()) {
+                for (int i = 0; i + 1 < buttons.size(); i++) {
+                    View button = buttons.get(i), icon = ShortsActionButtonsPatch.findGlassIcon(button);
+                    if ((icon != button || drawsIcon(button)) && icon.getWidth() > 0 && icon.getHeight() > 0)
+                        icons.add(new Icon(button, icon, null, 0f, 0f, true));
+                }
+            }
+            diagButtons(overlay, buttons, icons);
+            setTargets(icons);
+        }
+
+        private static final float MAX_ART_DP = 56f, MAX_ICON_DP = 36f;
+
+        /** The icons of the action buttons if any of them has no view of its own, else an empty list. */
+        private List<Icon> findDrawnColumn(ViewGroup overlay, List<View> buttons) {
+            List<Icon> all = new ArrayList<>();
+            iconBudget = 300;
+            collectIcons(overlay, 0f, 0f, buttons, 16f*density, MAX_ART_DP*density, all);
+            int width = overlay.getWidth(), height = overlay.getHeight();
+            all.removeIf(i -> i.x-i.width()/2f < width-110f*density || i.x+i.width()/2f > width
+                    || i.y < height*0.25f || i.y > height);
+            if (all.isEmpty()) return all;
+            overlay.getLocationInWindow(layerLocation);
+            for (View button : buttons) {
+                View icon = ShortsActionButtonsPatch.findGlassIcon(button);
+                RectF b = ShortsActionButtonsPatch.findGlassIconBounds(icon);
+                if (icon.getWidth() <= 0 || icon.getHeight() <= 0) continue;
+                icon.getLocationInWindow(location);
+                // The bounds are only needed where the button draws the icon itself.
+                boolean own = icon == button && drawnIcon(button) != null;
+                Icon found = new Icon(button, icon, null, location[0]-layerLocation[0]+(own ? b.centerX() : icon.getWidth()/2f),
+                        location[1]-layerLocation[1]+(own ? b.centerY() : icon.getHeight()/2f), true);
+                found.button = true;
+                found.usable = icon != button || own;
+                all.add(found);
+            }
+            // An animation takes the place of an icon for a moment, such as after a like. Its circle stays.
+            for (Target t : targets) {
+                View view = t.cell.get();
+                if (!t.shared || view == null || visibleAlpha(view, overlay) <= 0.01f) continue;
+                view.getLocationInWindow(location);
+                float x = location[0]-layerLocation[0]+t.drawn.centerX(), y = location[1]-layerLocation[1]+t.drawn.centerY();
+                boolean known = false;
+                for (Icon i : all) known |= Math.abs(i.x-x) < 12f*density && Math.abs(i.y-y) < 12f*density;
+                if (!known && isCovered(view, t.drawn.centerX(), t.drawn.centerY()))
+                    all.add(new Icon(view, view, t.drawn, x, y, true));
+            }
+            // The icons of the action buttons are the column with the most icons on the right side.
+            float column = 0f;
+            int most = 0;
+            for (Icon i : all) {
+                int count = 0;
+                for (Icon other : all) if (Math.abs(other.x-i.x) <= 1.5f*density) count++;
+                if (count > most) { most = count; column = i.x; }
+            }
+            final float x = column;
+            all.removeIf(i -> Math.abs(i.x-x) > 1.5f*density);
+            all.sort((a, b) -> Float.compare(a.y, b.y));
+            // The current and the next image of one icon, or an image and its border.
+            for (int i = all.size()-1; i > 0; i--) {
+                Icon a = all.get(i-1), b = all.get(i);
+                if (b.y-a.y < 12f*density) all.remove(!a.button && (b.button || b.named && !a.named) ? i-1 : i);
+            }
+            if (all.size() < 2) { all.clear(); return all; }
+            if (isSound(all)) all.remove(all.size()-1);
+            all.removeIf(i -> i.button ? !i.usable : i.width() > MAX_ICON_DP*density || i.height() > MAX_ICON_DP*density);
+            return all;
+        }
+
+        /** If the last one is the sound: a picture (32dp, not an icon of the app) below the 24dp icons. */
+        private boolean isSound(List<Icon> all) {
+            Icon last = all.get(all.size()-1);
+            if (last.button) return true;
+            boolean named = false;
+            float size = 0f;
+            for (Icon i : all) {
+                if (i == last || i.button) continue;
+                named |= i.named;
+                size = size == 0f ? i.width() : Math.min(size, i.width());
+            }
+            return size > 0f && Math.abs(last.width()-size) > 3f*density || named && !last.named;
+        }
+
+        /** If the view or a view in it draws something of about icon size centred there, such as an animation. */
+        private boolean isCovered(View view, float x, float y) {
+            for (Object unit : RenderNextElementsPatch.getDrawnUnits(view)) {
+                if (!RenderNextElementsPatch.hasBounds(unit)) continue;
+                Rect b = RenderNextElementsPatch.getBounds(view, unit);
+                if (centred(b.exactCenterX(), b.exactCenterY(), b.width(), b.height(), x, y)) return true;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View child = group.getChildAt(i);
+                    if (child.getVisibility() == View.VISIBLE && centred(child.getX()+child.getWidth()/2f,
+                            child.getY()+child.getHeight()/2f, child.getWidth(), child.getHeight(), x, y)) return true;
+                }
+            }
+            return false;
+        }
+
+        private boolean centred(float cx, float cy, float w, float h, float x, float y) {
+            return w >= 16f*density && h >= 16f*density && w <= 72f*density && h <= 72f*density
+                    && Math.abs(cx-x) <= 4f*density && Math.abs(cy-y) <= 4f*density;
+        }
+
+        private void setTargets(List<Icon> icons) {
             diagCircles();
             // Preserve the same target objects on ordinary 250ms scans.
-            boolean same = cells.size() == targets.size();
-            for (int i=0; same && i<cells.size(); i++)
-                same = targets.get(i).cell.get()==cells.get(i) && targets.get(i).icon.get()==icons.get(i);
+            boolean same = Math.min(8, icons.size()) == targets.size();
+            for (int i=0; same && i<targets.size(); i++) {
+                Target t = targets.get(i);
+                Icon n = icons.get(i);
+                same = t.cell.get()==n.cell && t.icon.get()==n.icon && t.shared==(n.drawn!=null);
+            }
             if (!same) {
                 for (Target t:targets) { releaseLabel(t); releaseIcon(t); t.ripple.release(); }
                 targets.clear();
-                for (int i=0; i<cells.size() && i<8; i++)
-                    targets.add(new Target(cells.get(i),icons.get(i)));
+                for (int i=0; i<icons.size() && i<8; i++) {
+                    Target t = new Target(icons.get(i).cell,icons.get(i).icon);
+                    t.shared = icons.get(i).drawn != null;
+                    targets.add(t);
+                }
                 invalidate();
             }
+            for (int i=0; i<targets.size(); i++) if (targets.get(i).shared) targets.get(i).drawn=icons.get(i).drawn;
             drawnIcons=false;
             for (Target t:targets) {
                 View cell=t.cell.get(), icon=t.icon.get();
                 if(cell==null||icon==null) continue;
                 // A child view of icon size is the icon, wherever it draws it (V12.9.3 layout).
-                if(icon==cell||icon.getHeight()>36f*density) {
+                if(!t.shared&&(icon==cell||icon.getHeight()>36f*density)) {
                     RectF drawn=drawnIcon(icon);
                     if(drawn!=null) t.drawn=drawn;
                     else if(icon!=cell) t.drawn=null;
@@ -264,15 +394,14 @@ public final class LiquidGlassButtons {
             }
         }
 
-        // V12.29 TEMPORARY diagnostics: what the last frame drew for each target.
+        // V12.30 TEMPORARY diagnostics: what the last frame drew for each target.
         private void diagCircles() {
-            if(diagLines>=DIAG_MAX||diagChecks>=400||targets.isEmpty()||!isShown()) return;
-            diagChecks++;
+            if(targets.isEmpty()||!isShown()||!diagOpen(2)) return;
             StringBuilder out=new StringBuilder("circles layer=").append(getWidth()).append('x').append(getHeight())
                     .append(" video=").append(videoGlass!=null);
             for(Target t:targets) out.append(" | r=").append(Math.round(t.radius)).append(" a=").append(Math.round(t.opacity*100f))
                     .append(t.label.get()!=null?" label":"");
-            diag(out.toString());
+            diag(2, out.toString());
         }
 
         private int labelBudget, nearestTop;
@@ -415,7 +544,7 @@ public final class LiquidGlassButtons {
                     }
                 }
                 if(radius<10f*density) a=0f;
-                t.ripple.fit(cell, x+layerLocation[0], y+layerLocation[1], a>0f?radius:0f);
+                if(!t.shared) t.ripple.fit(cell, x+layerLocation[0], y+layerLocation[1], a>0f?radius:0f);
                 if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
                     t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
                 }
@@ -1097,6 +1226,137 @@ public final class LiquidGlassButtons {
     private static WeakReference<View> shortsToolbar = new WeakReference<>(null);
     private static int toolbarId = -1;
 
+    /** An icon of a RenderNext view, or of an action button with a view of its own. */
+    private static final class Icon {
+        final View cell, icon;
+        /** Where the view draws it, or null if the icon is a view of its own. */
+        final RectF drawn;
+        /** Centre in the root of the search. */
+        final float x, y;
+        /** If it is an icon of the app, not a picture. */
+        final boolean named;
+        boolean button, usable;
+
+        Icon(View cell, View icon, RectF drawn, float x, float y, boolean named) {
+            this.cell = cell; this.icon = icon; this.drawn = drawn; this.x = x; this.y = y; this.named = named;
+        }
+        float width() { return drawn != null ? drawn.width() : icon.getWidth(); }
+        float height() { return drawn != null ? drawn.height() : icon.getHeight(); }
+    }
+
+    private static int iconBudget;
+
+    /** Finds the images of icon size that RenderNext views draw themselves or show with an image view. */
+    private static void collectIcons(View v, float x, float y, List<View> skip, float min, float max, List<Icon> out) {
+        if (iconBudget-- <= 0 || v.getVisibility() != View.VISIBLE || skip.contains(v) || out.size() >= 24) return;
+        if (v instanceof ImageView image) {
+            if (image.getDrawable() != null && RenderNextElementsPatch.isRenderNextView(v.getParent()))
+                addIcon(v, new RectF(0f, 0f, v.getWidth(), v.getHeight()), x, y, true, min, max, out);
+            return;
+        }
+        for (Object unit : RenderNextElementsPatch.getDrawnUnits(v)) {
+            if (unit instanceof RenderNextElementsPatch.ImagePaintUnitInterface && RenderNextElementsPatch.hasBounds(unit))
+                addIcon(v, new RectF(RenderNextElementsPatch.getBounds(v, unit)), x, y,
+                        !RenderNextElementsPatch.getImageIcons(unit).isEmpty(), min, max, out);
+        }
+        if (v instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                collectIcons(child, x + child.getLeft() + child.getTranslationX() - group.getScrollX(),
+                        y + child.getTop() + child.getTranslationY() - group.getScrollY(), skip, min, max, out);
+            }
+        }
+    }
+
+    private static void addIcon(View v, RectF b, float x, float y, boolean named, float min, float max, List<Icon> out) {
+        if (b.width() >= min && b.height() >= min && b.width() <= max && b.height() <= max)
+            out.add(new Icon(v, v, b, x + b.centerX(), y + b.centerY(), named));
+    }
+
+    /**
+     * V12.30: circles of a Shorts top bar that RenderNext draws in one view, as the background of that view, so
+     * below its icons. The icons are found whenever the view is drawn again, so both always change together.
+     */
+    private static final class HeaderGlass extends Drawable {
+        private final WeakReference<View> owner;
+        private final float density;
+        private final int[] at = new int[2];
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix matrix = new Matrix();
+        private final LinearGradient fillGradient = new LinearGradient(0,0,1,1,
+                new int[]{0x40FFFFFF,0x33151515,0x64101010,0x38FFFFFF}, new float[]{0f,0.30f,0.76f,1f},Shader.TileMode.CLAMP);
+        private final LinearGradient rimGradient = new LinearGradient(0,0,1,1,
+                new int[]{0xB0FFFFFF,0x48FFFFFF,0x18FFFFFF,0x78FFFFFF}, new float[]{0f,0.25f,0.70f,1f},Shader.TileMode.CLAMP);
+        private int drawnKey;
+
+        HeaderGlass(View view) {
+            owner = new WeakReference<>(view);
+            density = view.getResources().getDisplayMetrics().density;
+            fill.setShader(fillGradient);
+            rim.setShader(rimGradient);
+            rim.setStyle(Paint.Style.STROKE);
+            rim.setStrokeWidth(Math.max(0.8f, 0.85f*density));
+        }
+
+        /** The buttons of the header, without the arrow of its title. None while no Short is shown. */
+        private List<Icon> find() {
+            List<Icon> icons = new ArrayList<>();
+            View view = owner.get();
+            if (view == null || android.os.SystemClock.uptimeMillis() - toolbarScanned > 1500L) return icons;
+            iconBudget = 100;
+            collectIcons(view, 0f, 0f, java.util.Collections.emptyList(), 16f*density, 36f*density, icons);
+            view.getLocationInWindow(at);
+            final float start = view.getRootView().getWidth()*0.4f - at[0];
+            icons.removeIf(i -> i.x < start || i.x-19f*density < -density || i.x+19f*density > view.getWidth()+density);
+            for (int i = icons.size()-1; i > 0; i--)
+                for (int j = 0; j < i; j++)
+                    if (Math.abs(icons.get(i).x-icons.get(j).x) < 12f*density
+                            && Math.abs(icons.get(i).y-icons.get(j).y) < 12f*density) { icons.remove(i); break; }
+            return icons;
+        }
+
+        private static int key(List<Icon> icons) {
+            int key = 1;
+            for (Icon i : icons) key = 31*(31*key+Math.round(i.x))+Math.round(i.y);
+            return key;
+        }
+
+        /** Called on the 250ms scan, for icons that changed without a new drawing of the view. */
+        void check() {
+            if (key(find()) != drawnKey) invalidateSelf();
+        }
+
+        @Override public void draw(Canvas canvas) {
+            try {
+                List<Icon> icons = find();
+                drawnKey = key(icons);
+                final float d = 38f*density;
+                for (Icon i : icons) {
+                    final float r = Math.min(d/2f, Math.min(i.y, getBounds().height()-i.y)-rim.getStrokeWidth()/2f);
+                    if (r < 12f*density) continue;
+                    matrix.setScale(2f*r,2f*r);
+                    matrix.postTranslate(i.x-r,i.y-r);
+                    fillGradient.setLocalMatrix(matrix);
+                    rimGradient.setLocalMatrix(matrix);
+                    canvas.drawCircle(i.x,i.y,r,fill);
+                    canvas.drawCircle(i.x,i.y,r,rim);
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter filter) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    private static void styleDrawnHeader(View view) {
+        if (view.getBackground() instanceof HeaderGlass glass) {
+            if (toolbarScan) glass.check();
+        } else if (toolbarScan && view.getBackground() == null && view.getWidth() > 0) {
+            view.setBackground(new HeaderGlass(view));
+        }
+    }
+
     static void scanShortsToolbar(View from) {
         if (from == null || !from.isAttachedToWindow()) return;
         View toolbar = shortsToolbar.get();
@@ -1106,20 +1366,25 @@ public final class LiquidGlassButtons {
             if (toolbarId == 0) return;
             toolbar = from.getRootView().findViewById(toolbarId);
             shortsToolbar = new WeakReference<>(toolbar);
-            if (toolbar == null) return;
+            if (toolbar == null) {
+                if (diagOpen(0)) diag(0, "top not found");
+                return;
+            }
         }
         toolbarScanned = android.os.SystemClock.uptimeMillis();
-        diagScan = true;
+        toolbarScan = true;
         try {
             if (toolbar.isShown()) visitShortsToolbar(toolbar, 0, from.getResources().getDisplayMetrics().density);
         } finally {
-            diagScan = false;
+            toolbarScan = false;
         }
+        diagHeader(toolbar);
     }
 
     // V12.29: the header changes its buttons when a Short is paused or resumed. The toolbar found by a
     // recent scan is checked again in the same frame, so a new button is never drawn without its circle.
     private static long toolbarScanned = -10000L;
+    private static boolean toolbarScan;
 
     private static void refreshShortsToolbar() {
         View toolbar = shortsToolbar.get();
@@ -1133,84 +1398,89 @@ public final class LiquidGlassButtons {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             if (child.getVisibility() != View.VISIBLE) continue;
+            if (RenderNextElementsPatch.isRenderNextView(child)) {
+                styleDrawnHeader(child);
+                continue;
+            }
             CharSequence desc = child.getContentDescription();
             if (child.isClickable() && lithoLike(child) && child instanceof ViewGroup cell && cell.getChildCount() == 1
                     && cell.getChildAt(0) instanceof ImageView icon && desc != null && desc.length() > 0
                     && icon.getWidth() > 0 && icon.getWidth() <= 32f * density) {
                 installBound(cell, icon, desc.toString());
             } else {
-                if (diagScan && child.isClickable()) diagSkippedCell(child);
                 visitShortsToolbar(child, depth + 1, density);
             }
         }
     }
 
-    // V12.29 TEMPORARY diagnostics: what the Shorts action buttons look like to the circles. Upstream 250ms scan only,
-    // changed lines only, at most 40 lines and 400 checks per process. Class names, sizes and states only,
-    // never the text of a view. No pixels, no extra frames.
-    private static final int DIAG_MAX = 40;
-    private static int diagLines, diagChecks, diagTopChecks, diagTopLines;
-    private static boolean diagScan;
+    // V12.30 TEMPORARY diagnostics: what the Shorts buttons look like to the circles. Upstream 250ms scan only,
+    // changed lines only, at most 15 lines per kind and 45 in all, 400 checks per kind and process. Class names,
+    // sizes, states and names of app icons only, never the text of a view. No pixels, no extra frames.
+    private static final int DIAG_KINDS = 3, DIAG_MAX = 15, DIAG_CHECKS = 400;
+    private static final int[] diagLines = new int[DIAG_KINDS], diagChecks = new int[DIAG_KINDS];
     private static final java.util.Set<String> diagSeen = new java.util.HashSet<>();
 
-    private static void diag(String line) {
-        if (diagLines >= DIAG_MAX || !diagSeen.add(line)) return;
-        diagLines++;
-        android.util.Log.i("LiquidGlassNavigation", "SHORTS_DIAG " + line);
+    private static boolean diagOpen(int kind) {
+        return diagLines[kind] < DIAG_MAX && diagChecks[kind]++ < DIAG_CHECKS;
     }
 
-    private static String diagView(View v) {
-        CharSequence desc = v.getContentDescription();
-        return v.getClass().getName() + " " + v.getWidth() + "x" + v.getHeight() + "@" + v.getLeft() + "," + v.getTop()
-                + (v.isClickable() ? " click" : "") + (desc != null && desc.length() > 0 ? " desc" : "")
-                + (v.getVisibility() == View.VISIBLE ? "" : " hidden") + (v.getAlpha() == 1f ? "" : " a=" + v.getAlpha());
+    private static void diag(int kind, String line) {
+        if (!diagSeen.add(line)) return;
+        diagLines[kind]++;
+        android.util.Log.i("LiquidGlassNavigation", "SHORTS_DIAG " + line);
     }
 
     private static void diagTree(View v, int depth, int maxDepth, int[] budget, StringBuilder out) {
         if (budget[0]-- <= 0) return;
-        out.append(depth == 0 ? "" : " ").append(depth).append(":[").append(diagView(v)).append(']');
+        out.append(' ').append(depth).append(":[").append(v.getClass().getName()).append(' ').append(v.getWidth()).append('x')
+                .append(v.getHeight()).append('@').append(v.getLeft()).append(',').append(v.getTop())
+                .append(v.isClickable() ? " click" : "").append(v.getVisibility() == View.VISIBLE ? "" : " hidden");
+        if (v.getBackground() != null) out.append(" bg=").append(v.getBackground().getClass().getSimpleName());
+        for (Object unit : RenderNextElementsPatch.getDrawnUnits(v)) {
+            if (!(unit instanceof RenderNextElementsPatch.ImagePaintUnitInterface)) continue;
+            Rect b = RenderNextElementsPatch.getBounds(v, unit);
+            out.append(" img ").append(b.width()).append('x').append(b.height()).append('@').append(b.left).append(',').append(b.top)
+                    .append(RenderNextElementsPatch.hasBounds(unit) ? "" : " nobounds").append(RenderNextElementsPatch.getImageIcons(unit));
+        }
+        out.append(']');
         if (depth < maxDepth && v instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) diagTree(group.getChildAt(i), depth + 1, maxDepth, budget, out);
         }
     }
 
-    private static void diagSkippedCell(View cell) {
-        // Has its own small budget, so it cannot use up the one of the action buttons.
-        if (diagTopChecks >= 300 || diagTopLines >= 10) return;
-        diagTopChecks++;
-        StringBuilder out = new StringBuilder("top skipped ");
-        diagTree(cell, 0, 2, new int[]{6}, out);
-        final int before = diagLines;
-        diag(out.toString());
-        if (diagLines != before) diagTopLines++;
+    private static void diagHeader(View toolbar) {
+        if (!diagOpen(0)) return;
+        StringBuilder out = new StringBuilder("top shown=").append(toolbar.isShown());
+        diagTree(toolbar, 0, 7, new int[]{16}, out);
+        diag(0, out.toString());
     }
 
-    /** Called from the upstream button scan with every action button it found (the last one is the sound). */
-    static void diagShortsButtons(ViewGroup overlay, List<View> buttons, int targets) {
-        if (diagLines >= DIAG_MAX || diagChecks >= 400 || !overlay.isShown()) return;
-        diagChecks++;
+    private static void diagButtons(ViewGroup overlay, List<View> buttons, List<Icon> icons) {
+        if (!overlay.isShown() || !diagOpen(1)) return;
         try {
-            StringBuilder out = new StringBuilder("buttons=").append(buttons.size()).append(" targets=").append(targets)
-                    .append(" overlay=").append(overlay.getWidth()).append('x').append(overlay.getHeight());
-            for (View button : buttons) {
-                View icon = ShortsActionButtonsPatch.findGlassIcon(button);
-                out.append(" | ").append(button.getWidth()).append('x').append(button.getHeight()).append(" icon=")
-                        .append(icon == button ? "self" : icon.getClass().getSimpleName() + " " + icon.getWidth() + "x" + icon.getHeight())
-                        .append(" drawn=").append(ShortsActionButtonsPatch.findGlassIconBounds(icon).toShortString());
-            }
-            diag(out.toString());
-            if (!buttons.isEmpty()) {
-                StringBuilder tree = new StringBuilder("first ");
-                diagTree(buttons.get(0), 0, 4, new int[]{10}, tree);
-                diag(tree.toString());
-            } else {
-                StringBuilder tree = new StringBuilder("overlay ");
-                diagTree(overlay, 0, 8, new int[]{30}, tree);
-                diag(tree.toString());
-            }
+            StringBuilder out = new StringBuilder("side buttons=").append(buttons.size()).append(" circles=").append(icons.size());
+            for (Icon i : icons) out.append(' ').append(Math.round(i.width())).append('x').append(Math.round(i.height()))
+                    .append('@').append(Math.round(i.x)).append(',').append(Math.round(i.y)).append(i.drawn != null ? "d" : "v");
+            // Without the feed-like left side: only views that end at the right side.
+            diagRight(overlay, 0, new int[]{200, 6}, out);
+            diag(1, out.toString());
         } catch (RuntimeException ex) {
-            diagLines = DIAG_MAX;
+            diagLines[1] = DIAG_MAX;
         }
+    }
+
+    /** The RenderNext views on the right side and what they draw. */
+    private static void diagRight(View v, int depth, int[] budget, StringBuilder out) {
+        if (budget[0]-- <= 0 || budget[1] <= 0 || depth > 12 || v.getVisibility() != View.VISIBLE) return;
+        if (RenderNextElementsPatch.isRenderNextView(v) && v.getWidth() > 0
+                && v.getWidth() <= 110f * v.getResources().getDisplayMetrics().density) {
+            budget[1]--;
+            out.append(" |");
+            diagTree(v, 0, 2, new int[]{8}, out);
+            return;
+        }
+        if (v instanceof ViewGroup group)
+            for (int i = 0; i < group.getChildCount(); i++) diagRight(group.getChildAt(i), depth + 1, budget, out);
     }
 
     /** Called from the upstream Shorts pre-draw listener. */
