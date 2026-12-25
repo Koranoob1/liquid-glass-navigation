@@ -30,7 +30,7 @@
 
 ### 검증된 작업 절차
 - **Prerelease 배포 조건(사용자 결정)**: 공식 dev manifest 버전이 `-dev.N`(공식 Stable보다 새 Prerelease)일 때만 dev를 빌드·배포한다. 공식 dev가 Stable과 같은 버전이면 main만 배포하고, 같은 기능 코드는 dev에 `[skip ci]` cherry-pick으로 소스만 맞춘다(다음 공식 Prerelease 자동 빌드가 옛 코드로 나가지 않게). 이 경우만 코드 커밋에 `[skip ci]`를 쓴다. main/dev push 승인 규칙은 그대로다.
-- **코드 배포**: `git checkout -B main-apply origin/main` → 변경 커밋(또는 작업 브랜치 커밋 cherry-pick) → `git push origin HEAD:refs/heads/main` → Actions에 새 run 번호가 붙었는지 확인 → `git checkout -B dev-apply origin/dev` → `git cherry-pick <main 커밋>` → 변경 파일 sha256이 main과 같은지 확인 → `git push origin HEAD:refs/heads/dev` → 두 run 완료 대기(약 3–5분) → 양쪽 manifest의 version/upstream_tag/description의 소스 SHA/public_key, Release(draft=false, 자산 7개) 확인 → 세션 로그·STATE 갱신.
+- **코드 배포**: push 직전에 공식 main/dev manifest 버전을 다시 확인한다. 시험한 태그보다 새 버전이면 그 태그로 이식 2회와 로컬 빌드를 먼저 통과시킨다(앵커가 바뀌면 배포가 실패함). 그다음 `git checkout -B main-apply origin/main` → 변경 커밋(또는 작업 브랜치 커밋 cherry-pick) → `git push origin HEAD:refs/heads/main` → Actions에 새 run 번호가 붙었는지 확인 → `git checkout -B dev-apply origin/dev` → `git cherry-pick <main 커밋>` → 변경 파일 sha256이 main과 같은지 확인 → `git push origin HEAD:refs/heads/dev` → 두 run 완료 대기(약 3–5분) → 양쪽 manifest의 version/upstream_tag/description의 소스 SHA/public_key, Release(draft=false, 자산 7개) 확인 → 세션 로그·STATE 갱신.
 - 코드 빌드 run이 끝나 manifest 커밋이 올라오기 전에는 main/dev에 문서 커밋도 push하지 않는다. 브랜치가 앞서가면 publish 단계가 stale로 판단해 배포를 건너뛴다. 이 경우 빌드 완료 후 `workflow_dispatch`로 재실행한다.
 - main/dev에 다른 세션·사용자 커밋이 있어 fast-forward가 안 되면 최신 HEAD 위에 cherry-pick한다. force push 금지.
 - **로컬 검증**(dl.google.com이 열려 있으면 scratchpad에 Android SDK 36을 설치해 `:patches:buildAndroid`까지 로컬로 확인한다. 막혀 있으면 아래 javac 구문 검사만 하고 Actions에서 컴파일을 확인한다):
