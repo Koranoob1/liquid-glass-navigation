@@ -1,15 +1,15 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-25 15:13 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따르고, 이 "지금 상태"를 아래의 오래된 항목보다 우선한다.
+마지막 갱신: 2026-12-25 15:20 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따르고, 이 "지금 상태"를 아래의 오래된 항목보다 우선한다.
 
 ## 지금 상태 (새 세션은 여기부터)
 
 | 채널 | 버전 | 소스 | 공식 | Actions |
 |---|---|---|---|---|
-| Stable (main) | 3.0.240 | bfa3cd4 | v2.7.0 | #240 |
-| Prerelease (dev) | 3.0.241-dev.1 | dc34f53 | v2.8.0-dev.5 | #241 |
+| Stable (main) | 3.0.242 | 2e8bc67 | v2.7.0 | #242 |
+| Prerelease (dev) | 3.0.243-dev.1 | 733920b | v2.8.0-dev.5 | #243 |
 
-- 양쪽 모두 코드는 V12.30(Shorts 버튼 줄·상단을 View 하나로 그리는 RenderNext 대응, 임시 SHORTS_DIAG·BAR_DIAG 포함). 승인 대기 없음. 사용자 기기는 YouTube 21.50(실험)으로 추정.
+- 양쪽 모두 코드는 V12.31(새 Shorts 상단 컨테이너 대응, 참고 사진 모양의 Shorts 원, 임시 SHORTS_DIAG·BAR_DIAG 포함). 승인 대기 없음. 사용자 기기는 YouTube 21.50(실험)으로 추정.
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - Prerelease는 MicroG 8(`app.morphe.android.gms`) 필요. 확인 시점에 시험판 8.0.0-dev.1만 있음. Stable은 MicroG 7.
 - 자동 확인(`track-upstream.yml`)은 60분마다 스스로 이어지고 새 공식 버전을 자동 빌드함(#237로 확인). 추적 실행 1–2개가 waiting인 것은 정상. push 전에는 `build.yml` 실행만 확인.
@@ -19,7 +19,7 @@
 2. V12.27: 통합 패치 하나로 하단바·메뉴·Shorts 유리가 모두 나오는지.
 3. 미해결: 미니플레이어를 X로 닫을 때 하단바가 번쩍임. 사용자 `LiquidGlassNavigation` logcat(BAR_DIAG) 필요. 원인 수정 후 임시 BAR_DIAG 제거.
 4. V12.25.x: Shorts 좋아요 누를 때 원 유지, 스크롤 렉·배터리 체감.
-5. V12.30 실기기: 오른쪽 원 성공, 상단 원 없음(숨겨진 홈 toolbar를 보고 있었음, 로그 확인). V12.31(작업 브랜치, main/dev 승인 대기): 상단 컨테이너 `elements_top_bar_container` 사용(공식 2.8 코드 근거, 실기기 미확인) + 참고 사진 모양의 Shorts 원. 사용자 기기는 "Shorts 영상 유리" 꺼짐(`video=false`) → 켜면 참고 사진처럼 배경이 흐려짐. 확인 후 SHORTS_DIAG 제거.
+5. V12.30 실기기: 오른쪽 원 성공, 상단 원 없음(숨겨진 홈 toolbar를 보고 있었음, 로그 확인). V12.31(배포됨, 실기기 미검증): 상단 컨테이너 `elements_top_bar_container` 사용(공식 2.8 코드 근거, 실기기 미확인) + 참고 사진 모양의 Shorts 원. 사용자 기기는 "Shorts 영상 유리" 꺼짐(`video=false`) → 켜면 참고 사진처럼 배경이 흐려짐. 확인 후 SHORTS_DIAG 제거.
 
 ## 배포 이력 (오래된 기록 포함)
 
