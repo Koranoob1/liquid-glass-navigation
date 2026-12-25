@@ -9,6 +9,18 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.39] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the player buttons looks as on iOS over the same video: what is behind a button is clear in its middle and bent like petals toward its rim, and the glass is lighter than the video around it. Before, a button was bent so much that nothing could be seen through it
+* **YouTube - Liquid Glass UI:** The whole video gets a bit darker while the player buttons are shown, as on iOS. It follows the "Player overlay opacity" setting
+* **YouTube - Liquid Glass UI:** A touch lights up the whole player button, most of all under the finger
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The player buttons were darker than the video around them for a moment as they went away
+
 ## [V12.38] (2026-12-25)
 
 ### 🐛 Bug Fixes
