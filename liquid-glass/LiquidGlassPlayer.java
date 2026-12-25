@@ -240,7 +240,7 @@ public final class LiquidGlassPlayer {
         try {
             dusk.show(video);
         } catch (RuntimeException ex) {
-            Log.w("LiquidGlassNavigation", "v12.40 player dusk off", ex);
+            Log.w("LiquidGlassNavigation", "v12.41 player dusk off", ex);
         }
     }
 
@@ -296,7 +296,7 @@ public final class LiquidGlassPlayer {
                 }
             } catch (RuntimeException ex) {
                 hide();
-                Log.w("LiquidGlassNavigation", "v12.40 player dusk off", ex);
+                Log.w("LiquidGlassNavigation", "v12.41 player dusk off", ex);
             }
             return true;
         }
@@ -611,7 +611,7 @@ public final class LiquidGlassPlayer {
             left *= 1 - dusk.at(y, video);
             dark.append(' ').append(Math.round(100 * (1 - left)));
         }
-        Log.i("LiquidGlassNavigation", "v12.40 player glass active; copy=" + copy.getWidth() + "x" + copy.getHeight()
+        Log.i("LiquidGlassNavigation", "v12.41 player glass active; copy=" + copy.getWidth() + "x" + copy.getHeight()
                 + " video=" + Math.round(video.width()) + "x" + videoHeight + " shade=" + (shadeKnown ? "app" : "usual")
                 + dark);
     }
@@ -819,11 +819,14 @@ public final class LiquidGlassPlayer {
             if (!running) return false;
             final float now = host.isAttachedToWindow() && host.isShown() ? shownAlpha(host) : 0;
             final boolean hides = now < alpha - 0.002f || now < 0.01f, touched = now > 0.5f && host.isPressed();
-            // The glass bends the video once the button is mostly seen, as the video is also seen through it before.
-            // A button that is not enabled stays faded.
+            // V12.41: it is glass from the first moment the button is seen. It used to begin to bend the video once the button
+            // was half seen, so that the video is not seen twice, but then the icon was there a quarter of a second before the
+            // glass. It bends so fast now that this is not seen. As the button goes, the glass flattens before it is gone.
+            final boolean shows = now > alpha + 0.002f;
             steady = now == alpha ? steady + seconds : 0;
             alpha = now;
-            bent = now < 0.02f ? 0 : steady > 0.1f ? 1 : Math.max(0, Math.min(1, (now - 0.45f) * 2));
+            // A button that is not enabled stays faded.
+            bent = now < 0.01f ? 0 : shows || steady > 0.1f ? 1 : hides ? Math.max(0, Math.min(1, (now - 0.45f) * 2)) : bent;
             final float pressed = touched ? 1 : 0;
             final float before = bend + press + glow + spread + flash;
             if (!ValueAnimator.areAnimatorsEnabled()) {
@@ -832,7 +835,7 @@ public final class LiquidGlassPlayer {
             }
             for (float left = seconds; left > 0 && ValueAnimator.areAnimatorsEnabled(); left -= STEP) {
                 final float time = Math.min(left, STEP);
-                bendSpeed += pull(bent - bend, bendSpeed, hides ? 34 : 17, hides ? 1 : 0.5f) * time;
+                bendSpeed += pull(bent - bend, bendSpeed, 34, hides ? 1 : 0.6f) * time;
                 bend += bendSpeed * time;
                 pressSpeed += pull(pressed - press, pressSpeed, touched ? 30 : 21, touched ? 0.85f : 0.3f) * time;
                 press += pressSpeed * time;
@@ -857,7 +860,7 @@ public final class LiquidGlassPlayer {
                     final float room = room(host);
                     swell = Math.min(0.1f, Math.min(room, 3.5f * host.getResources().getDisplayMetrics().density) / extent);
                     if (pressReports++ < 2) {
-                        Log.i("LiquidGlassNavigation", "v12.40 player button pressed; room=" + Math.round(room) + " swell="
+                        Log.i("LiquidGlassNavigation", "v12.41 player button pressed; room=" + Math.round(room) + " swell="
                                 + Math.round(swell * 100) + "%");
                     }
                 }

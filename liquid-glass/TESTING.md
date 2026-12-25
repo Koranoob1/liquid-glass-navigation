@@ -295,3 +295,7 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Portrait player, controls shown, bright video: play, previous and next are about as light as the video around them or lighter, not a gray disc. The icons are readable on white video. Fullscreen looks as in V12.39.
 - logcat in portrait: `v12.40 player glass active; ... shade=app 62 43 23 5 0`. The app has a single layer there, from the top down, and no layer of ours is added.
 - `BAR_DIAG` is removed; the earlier sections that name it no longer apply. The bar still stays in place as the miniplayer is closed.
+
+## V12.41 the glass is there with the icons
+- Touch the video, in portrait and fullscreen, playing and paused: each button appears as glass together with its icon, no icon without glass first. A slow playback of a recording shows the ring from the first few frames on.
+- The video is not clearly seen twice in the buttons while they fade in. As they hide, the glass flattens as before, without a dark disc.
