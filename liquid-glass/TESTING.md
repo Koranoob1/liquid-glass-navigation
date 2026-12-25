@@ -212,3 +212,8 @@
 - Same Home position, dark theme, one screenshot per style (restart after saving). Clear: shapes and colours behind readable, white icons still readable over a white thumbnail. Tinted: no readable text behind the icons. Balanced: same brightness as V12.27, colours a little deeper.
 - Custom: moving blur from 0 to 45% and tint below 25% changes the bar. Quality Eco/Balanced/High: same blur on the raw path; High only updates more often and splits colours at the ends.
 - Light theme: icons readable in all styles. No `Backdrop lens fallback` in logcat.
+
+## V12.29 Shorts top bar circles and SHORTS_DIAG
+- Pause and resume a Short 5 times: every button of the top bar (sound, AI, search, more) has its circle from the first frame, in both states. Swipe to the next Short, open an image post, go to Home and back: no circle on a wrong or empty place, none in the Home top bar.
+- Temporary `SHORTS_DIAG` lines (at most 40 per process): `buttons=` with `targets=`, the tree of the first action button, `circles` with radius and opacity. Remove after the action button circles are confirmed.
+- RenderNext buttons (icon and label drawn by the button): like, comment, share and remix all have a circle of the same size, centred on the icon, not touching the label; none on the sound button. Like and unlike, swipe, clear screen, hidden labels. Accounts with the old layout: 38dp circles as before.
