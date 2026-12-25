@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.38] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The bottom bar jumped out of the screen and slid in again when the miniplayer was closed. The official Prerelease 2.8.0-dev.6 has the same fix
+
 ## [V12.37] (2026-12-25)
 
 ### ✨ New Features
