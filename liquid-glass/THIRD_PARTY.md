@@ -8,3 +8,6 @@ Apache-2.0 text: LICENSE-APACHE-2.0. The combined Morphe derivative remains subj
 ## V11.2 menu optics
 - AndroidLiquidGlass 2.0.2 `backdrop/.../internal/Shaders.kt` (Kyant, copyright 2025): circular refraction curve and normal-based lighting adapted to the existing one-sample Java/AGSL menu lens; inward bounded sampling, blended edge shoulder and analytic bevel are local modifications.
 - Haze 2.2.0 `haze-glass/.../GlassOptics.kt` (Christopher Banes and Haze contributors, copyright 2026): Clear shallow-diffusion and width-based edge refraction design reference. No Compose library or additional detail pass is embedded. The newly supplied ZIP contains these files.
+
+## V12.33 player button glass
+- iDroid `site/phone.js` (`lens()`) and `site/phone.css` (`.gl`), tiann and the iDroid contributors, GPL-3.0-or-later (read at commit 0ade1af): the rim displacement profile, raised saturation and the rim lit from the top left. Rewritten as AGSL in `LiquidGlassPlayer.java` with a stronger bend, a light film and dimmer highlights. No iDroid file is embedded. https://github.com/tiann/iDroid

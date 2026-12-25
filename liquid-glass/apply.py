@@ -12,7 +12,64 @@ FRAGMENT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settin
 MENU = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/GlassMenusPatch.java"
 BACKDROP = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/AppBackdropDrawable.java"
 OFFICIAL = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/liquidglass/LiquidGlassSettings.java"
+PLAYER = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/GlassPlayerControlsPatch.java"
 EDITS = [
+    # V12.33: the official glass of the player buttons draws its copy of the video through our lens.
+    # Official 2.7 and 2.8 differ where a condition is given.
+    (PLAYER, """            && isPatchIncluded()
+            && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()
+""", """            && (isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get() || LiquidGlassPlayer.ENABLED)
+""", "!LiquidGlassSettings"),
+    (PLAYER, """            || LiquidGlassSettings.isPatchIncluded())
+            && !Settings""", """            || LiquidGlassSettings.isPatchIncluded() || LiquidGlassPlayer.ENABLED)
+            && !Settings""", "LiquidGlassSettings"),
+    (PLAYER, "BLUR = isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get();",
+     "BLUR = isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()\n            || LiquidGlassPlayer.ENABLED;", "LiquidGlassSettings"),
+    (PLAYER, "COPY_WIDTH = 160;", "COPY_WIDTH = LiquidGlassPlayer.ENABLED ? LiquidGlassPlayer.COPY_WIDTH : 160;"),
+    (PLAYER, "            return enabled && ", "            return !LiquidGlassPlayer.ENABLED && enabled && "),
+    (PLAYER, """        final Bitmap videoCopy(View video) {
+""", """        final Bitmap videoCopy(View video) {
+            if (LiquidGlassPlayer.isPaused(video)) {
+                drawnWithCopy = false;
+                return null;
+            }
+""", "!LiquidGlassSettings"),
+    (PLAYER, """        final Bitmap videoCopy(View video) {
+""", """        final Bitmap videoCopy(View video) {
+            if (!isLiquidGlassDrawnWithCopy() && LiquidGlassPlayer.isPaused(video)) {
+                drawnWithCopy = false;
+                return null;
+            }
+""", "LiquidGlassSettings"),
+    (PLAYER, """        boolean draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
+""", """        boolean draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
+            if (LiquidGlassPlayer.ENABLED) {
+                return LiquidGlassPlayer.draw(canvas, copy, video, shape, clip, alpha, density);
+            }
+""", "!LiquidGlassSettings"),
+    (PLAYER, """        void draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
+""", """        void draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
+            if (LiquidGlassPlayer.ENABLED) {
+                LiquidGlassPlayer.draw(canvas, copy, video, shape, clip, alpha, density);
+                return;
+            }
+""", "LiquidGlassSettings"),
+    (PLAYER, "            path.addRoundRect(shape, radii, Path.Direction.CW);",
+     "            path.addRoundRect(shape, radii, Path.Direction.CW);\n            LiquidGlassPlayer.setCornerRadius(radii[0]);"),
+    (PLAYER, "                path.addRoundRect(pill.shape, radii, Path.Direction.CW);",
+     "                path.addRoundRect(pill.shape, radii, Path.Direction.CW);\n                LiquidGlassPlayer.setCornerRadius(radii[0]);"),
+    # The rim is also drawn where the video is not copied: beside it, before the first copy and while saving power.
+    (PLAYER, "                    && drawBlur(canvas, host);", "                    && (drawBlur(canvas, host) || LiquidGlassPlayer.ENABLED);", "!LiquidGlassSettings"),
+    (PLAYER, "glass = shaped && drawBlur(canvas, host);", "glass = shaped && (drawBlur(canvas, host) || LiquidGlassPlayer.ENABLED);", "LiquidGlassSettings"),
+    (PLAYER, """                finish.drawClipped(canvas, path, shape, getAlpha(), host.getResources().getDisplayMetrics().density,
+                        tint());""", """                final float finishDensity = host.getResources().getDisplayMetrics().density;
+                if (!LiquidGlassPlayer.drawFinish(canvas, path, shape, getAlpha(), finishDensity, tint())) {
+                    finish.drawClipped(canvas, path, shape, getAlpha(), finishDensity, tint());
+                }"""),
+    (PLAYER, "                    finish.drawClipped(canvas, path, pill.shape, pill.finishAlpha, density, tint);",
+     """                    if (!LiquidGlassPlayer.drawFinish(canvas, path, pill.shape, pill.finishAlpha, density, tint)) {
+                        finish.drawClipped(canvas, path, pill.shape, pill.finishAlpha, density, tint);
+                    }"""),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerIcons.java", "    public static String shorts(String baseName, String appName) {\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }", "    public static String shorts(String baseName, String appName) {\n        // Shared by both the original constructor wrappers and the attribute-based\n        // wrappers introduced in Morphe v2.6.0-dev.8.\n        if (app.morphe.extension.youtube.patches.LiquidGlassButtons.isPatchIncluded()) {\n            String heart = null;\n            if (baseName.equals(\"morphe_shorts_like\")) heart = \"morphe_shorts_heart\";\n            else if (baseName.equals(\"morphe_shorts_like_fill\")) heart = \"morphe_shorts_heart_fill\";\n            if (heart != null) {\n                String candidate = shorts(SHORTS_STYLE, heart, heart);\n                if (exists(candidate)) return candidate;\n                if (exists(heart + \"_fluent\")) return heart + \"_fluent\";\n                if (exists(heart)) return heart;\n            }\n        }\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (!HIDE_LABELS && !isAnyButtonShown()) {", "            if (!LiquidGlassButtons.isPatchIncluded() && !HIDE_LABELS && !isAnyButtonShown()) {", "!private static boolean isViewCountShown() {"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", "            if (!HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()) {", "            if (!LiquidGlassButtons.isPatchIncluded() && !HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()) {", "private static boolean isViewCountShown() {"),
@@ -156,6 +213,7 @@ EDITS = [
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_SHORTS_VIDEO = new BooleanSetting("morphe_liquid_glass_shorts_video", TRUE, true);
+    public static final BooleanSetting LIQUID_GLASS_PLAYER_VIDEO = new BooleanSetting("morphe_liquid_glass_player_video", TRUE, true);
     public enum LiquidGlassQuality { ECONOMY, BALANCED, HIGH }
     public static final EnumSetting<LiquidGlassQuality> LIQUID_GLASS_QUALITY = new EnumSetting<>("morphe_liquid_glass_quality", LiquidGlassQuality.BALANCED, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_ENABLED = new BooleanSetting("morphe_liquid_glass_enabled", TRUE, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
@@ -1161,6 +1219,8 @@ EDITS = [
         }"""),
 ]
 ADDITIONS = {
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassPlayer.java": "LiquidGlassPlayer.java",
+    "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/LiquidGlassPlayerPatch.kt": "LiquidGlassPlayerPatch.kt",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassButtons.java": "LiquidGlassButtons.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassButtonsPatch.kt": "LiquidGlassButtonsPatch.kt",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/LiquidGlassMenuStyle.java": "LiquidGlassMenuStyle.java",
