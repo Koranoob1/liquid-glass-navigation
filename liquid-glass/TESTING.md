@@ -229,3 +229,8 @@
 - "Shorts video glass" on: the video behind the circles is only seen as soft colors, no pattern of dots, follows the video. Off: even film only.
 - Top: sound, AI, search, more, and the back arrow of Shorts opened from the feed. No circle on the arrow of the "Shorts" title. Home top bar unchanged.
 - Temporary `SHORTS_DIAG top` line: `element` or `toolbar` is the header found; `none` lists what is shown at its place with the view ids.
+
+## V12.32 Shorts top bar after Home
+- Start the app on Home, then open Shorts: sound, AI, search and more have a 38dp circle in the first second. Also: start directly on Shorts, Home > Shorts > Home > Shorts, Short opened from the feed.
+- Home, Subscriptions, You and search pages: no circles in the top bar.
+- `SHORTS_DIAG top toolbar` with the Litho cells (`bg=ButtonBackground`) is the correct result.

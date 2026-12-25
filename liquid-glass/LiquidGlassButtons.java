@@ -1371,12 +1371,37 @@ public final class LiquidGlassButtons {
             shortsHeaderElement = new WeakReference<>(header);
         }
         if (header instanceof ViewGroup group && group.getChildCount() > 0 && header.isShown()) return header;
+        // V12.32: every page of the app has a toolbar with this id. That of the page below (such as Home) stays
+        // attached but hidden and can come first, so only a shown one with buttons of the Shorts is used.
         View toolbar = shortsToolbar.get();
-        if (toolbarId != 0 && (toolbar == null || !toolbar.isAttachedToWindow())) {
-            toolbar = from.getRootView().findViewById(toolbarId);
+        if (toolbarId != 0 && (toolbar == null || !toolbar.isAttachedToWindow() || !toolbar.isShown()
+                || !hasElement(toolbar, 0))) {
+            iconBudget = 1500;
+            toolbar = findShownToolbar(from.getRootView());
             shortsToolbar = new WeakReference<>(toolbar);
         }
-        return toolbar != null && toolbar.isShown() ? toolbar : null;
+        return toolbar;
+    }
+
+    private static View findShownToolbar(View v) {
+        if (iconBudget-- <= 0 || v.getVisibility() != View.VISIBLE) return null;
+        if (v.getId() == toolbarId) return hasElement(v, 0) ? v : null;
+        if (v instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findShownToolbar(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** If the toolbar shows an element (Litho or RenderNext), as that of the Shorts does and that of Home does not. */
+    private static boolean hasElement(View v, int depth) {
+        if (v.getVisibility() != View.VISIBLE) return false;
+        if (lithoLike(v) || RenderNextElementsPatch.isRenderNextView(v)) return true;
+        if (depth < 6 && v instanceof ViewGroup group)
+            for (int i = 0; i < group.getChildCount(); i++) if (hasElement(group.getChildAt(i), depth + 1)) return true;
+        return false;
     }
 
     static void scanShortsToolbar(View from) {
@@ -1418,9 +1443,9 @@ public final class LiquidGlassButtons {
             }
             CharSequence desc = child.getContentDescription();
             if (child.isClickable() && lithoLike(child) && child instanceof ViewGroup cell && cell.getChildCount() == 1
-                    && cell.getChildAt(0) instanceof ImageView icon && desc != null && desc.length() > 0
+                    && cell.getChildAt(0) instanceof ImageView icon
                     && icon.getWidth() > 0 && icon.getWidth() <= 32f * density) {
-                installBound(cell, icon, desc.toString());
+                installBound(cell, icon, desc == null ? "" : desc.toString());
             } else {
                 visitShortsToolbar(child, depth + 1, density);
             }
@@ -2053,8 +2078,9 @@ public final class LiquidGlassButtons {
         private void updateShape(Rect b) {
             float w = b.width(), h = b.height();
             View host = owner.get(), icon = anchor.get();
-            if (host != null && boundDesc != null && (host.getContentDescription() == null
-                    || !boundDesc.contentEquals(host.getContentDescription()))) {
+            // V12.32: a button without a description is bound to "".
+            if (host != null && boundDesc != null && !boundDesc.contentEquals(
+                    host.getContentDescription() == null ? "" : host.getContentDescription())) {
                 shape.setEmpty();
                 return;
             }
