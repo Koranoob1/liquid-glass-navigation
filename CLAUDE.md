@@ -113,6 +113,7 @@
 | `LiquidGlassNavigationPatch.kt` | Manager에 보이는 통합 패치 `Liquid Glass UI`, 메뉴·버튼 패치 의존 |
 | `LiquidGlassMenuStyle.java`, `LiquidGlassMenusPatch.kt` | 메뉴 광학 스타일, 공식 Glass menus 연동 |
 | `LiquidGlassButtons.java`, `LiquidGlassButtonsPatch.kt` | toolbar 원형 표면, ShortsLayer, 하트 스타일, 의존성 |
+| `LiquidGlassPlayer.java`, `LiquidGlassPlayerPatch.kt` | 영상 플레이어 버튼 렌즈·테두리, 공식 플레이어 버튼 유리 패치 의존 |
 | `sign_mpp.py` | 서명 프로토콜, signer pin 검증 |
 | `CHANGELOG.md`, `release_notes.py` | 우리 변경 내역 원본, Manager용 루트 CHANGELOG.md 항목·Release 본문 생성 |
 | `TESTING.md`, `THIRD_PARTY.md` | 회귀 테스트, 라이선스 고지 |
@@ -140,6 +141,7 @@
 
 - 독립 ShortsLayer는 공식 reel_player_overlay_container 안에서 비대화형 레이어로 원을 그린다. 최대 8개 대상, WeakReference, geometry 변화 시 invalidate, 기존 pre-draw 재사용, 사운드/앨범아트 제외.
 - 영상 캡처 예외(사용자 승인, Shorts 영상 원 버튼 한정): Shorts 영상은 SurfaceView라 View 경로로 못 담는다. 원들이 보이는 영역만 PixelCopy로 1/8 축소·10fps·백그라운드 스레드에서 복사해 렌즈 셰이더로 그린다(API 33+). Liquid Glass 설정의 "Shorts 영상 유리"(기본 켜짐, 재시작 후 적용)로 끌 수 있다. 숨김/분리/원 없음에서 중지, 절전·심한 발열·반복 실패 시 일시 중지하고 그라데이션 원으로 대체. 다른 화면·하단바·메뉴로 캡처를 넓히거나 빈도/해상도를 올리려면 다시 사용자 승인을 받는다.
+- 플레이어 버튼 유리(V12.33, `LiquidGlassPlayer`): 공식 `GlassPlayerControlsPatch`의 버튼 찾기와 영상 복사(버튼이 보일 때만, 66ms 간격)를 그대로 쓰고, 복사 폭만 480으로 올려 흐림 대신 렌즈로 그린다. 복사 간격이나 폭을 더 올리려면 사용자 승인을 받는다. 앱의 어두운 버튼 배경은 유리 위에 남긴다(아이콘 가독성, ripple, 투명도 설정). 공식 `Liquid glass`의 플레이어 버튼이 켜져 있으면 공식 것이 우선한다. 공식 2.7과 2.8의 anchor가 다르다.
 - 하트는 공식 shortsIconStylePatch에 의존한다. PlayerIcons.shorts(String baseName, String appName)에서 like/like_fill을 heart/heart_fill로 매핑하고 _fluent fallback을 사용한다. 사라진 AppPlayerIconDrawable 생성자 anchor를 되살리지 않는다. 일반 영상/싫어요 및 선택한 다른 스타일을 유지한다.
 - 원 레이아웃(V12.9.3): 목표 지름 38dp, 원과 아이콘을 함께 Litho의 실제 위쪽 여유만큼(최대 7.5dp) 위로 이동한다. 기존 padding/클리핑/translation 소유를 확인하고, 네이티브 텍스트와 클릭 영역을 유지하며, detach/대상 변경 시 복원한다. 이전 버튼 텍스트와 겹치지 않도록 반경 제한을 유지한다. 특정 기기의 절대 좌표를 하드코딩하지 않는다. 특별한 요청 없이 다시 설계하지 않는다.
 - Litho 버튼은 ComponentHost 안의 ImageView이고, 숫자/라벨은 별도 View가 아닌 mount content일 수 있다. label View 탐색이나 개별 셀 경계에만 의존하면 원이 작아지거나 텍스트와 겹친다(과거 실패).
