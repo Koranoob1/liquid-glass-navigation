@@ -3,12 +3,7 @@ package app.morphe.extension.youtube.settings.preference;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -28,7 +23,7 @@ import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.youtube.settings.Settings;
 
-/** Runtime-only settings panel. No additional APK resource IDs, XML or GPU backdrop capture. */
+/** Runtime-only settings panel. No additional APK resource IDs or XML. */
 @SuppressWarnings("deprecation")
 final class LiquidGlassSettingsDialog {
     private static final int[][] PRESETS = {{28,65,25,50},{16,85,10,64},{90,45,65,40}};
@@ -51,7 +46,8 @@ final class LiquidGlassSettingsDialog {
     private Switch enabled, power, touch, haptic, minimize, shortsVideo, playerVideo;
     private LinearLayout controls;
     private TextView presetSummary, valuesSummary;
-    private Preview preview;
+    private LiquidGlassBarPreview preview;
+    private TextView previewNote;
     private int selected;
     private int quality;
     private final TextView[] qualityChoices=new TextView[3];
@@ -131,16 +127,22 @@ final class LiquidGlassSettingsDialog {
     private void open() {
         LinearLayout root=column();
         root.setPadding(0,0,0,dp(8));
+        // V12.44: the real glass, above the scrolling part, so it stays in view while a slider is dragged.
+        LinearLayout top=column();
+        preview=new LiquidGlassBarPreview(context,ko);
+        add(top,preview,LiquidGlassBarPreview.HEIGHT_DP,0);
+        previewNote=text("",11,secondary,false);
+        add(top,previewNote,-2,6);
+        final int screen=context.getResources().getDisplayMetrics().heightPixels;
+        // A low screen, such as in landscape, has no room for both. The preview then scrolls too.
+        final boolean pinned=screen>=dp(560);
+        final int maximum=Math.round(screen*0.63f)-(pinned?dp(LiquidGlassBarPreview.HEIGHT_DP+36):0);
+        if(!pinned) add(root,top,-2,0);
         if (!Settings.NAVIGATION_BAR_GLASS.get()) {
             add(root,text(tr("기본 글래스 하단바를 먼저 켜세요.","Enable the standard glass navigation bar first."),13,secondary,false),-2,0);
         }
         LinearLayout master=panel(root,0);
         enabled=toggle(master,tr("리퀴드 글래스","Liquid Glass"),tr("커스텀 유리 효과 사용","Use custom glass optics"),Settings.LIQUID_GLASS_ENABLED.get());
-
-        heading(root,tr("스타일 미리보기","STYLE PREVIEW"));
-        preview=new Preview(context);
-        add(root,preview,100,8);
-        add(root,text(tr("간단한 스타일 예시 · 실제 렌더링과 다름","Style illustration · not the actual renderer"),11,secondary,false),-2,5);
 
         heading(root,tr("유리 스타일","GLASS STYLE"));
         String[] names=ko?new String[]{"균형","투명","틴트","사용자 지정"}:new String[]{"Balanced","Clear","Tinted","Custom"};
@@ -223,16 +225,18 @@ final class LiquidGlassSettingsDialog {
 
         ScrollView scroll=new ScrollView(context){
             @Override protected void onMeasure(int w,int h){
-                int maximum=(int)(getResources().getDisplayMetrics().heightPixels*0.63f);
                 int supplied=MeasureSpec.getMode(h)==MeasureSpec.UNSPECIFIED?maximum:Math.min(maximum,MeasureSpec.getSize(h));
                 super.onMeasure(w,MeasureSpec.makeMeasureSpec(supplied,MeasureSpec.AT_MOST));
             }
         };
         scroll.setFillViewport(false); scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(root,new ScrollView.LayoutParams(-1,-2));
-        CustomDialog dialog=new CustomDialog.Builder(context)
-                .setTitle(tr("리퀴드 글래스","Liquid Glass"))
-                .addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
+        CustomDialog.Builder builder=new CustomDialog.Builder(context).setTitle(tr("리퀴드 글래스","Liquid Glass"));
+        if(pinned){
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+            p.bottomMargin=dp(12); builder.addContent(top,p);
+        }
+        CustomDialog dialog=builder.addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
                 .setNeutralButton(tr("초기화","Reset"),()->{
                     System.arraycopy(PRESETS[0],0,custom,0,4); selected=0; quality=1;
                     enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); minimize.setChecked(true); shortsVideo.setChecked(true); playerVideo.setChecked(true); refresh();
@@ -248,7 +252,10 @@ final class LiquidGlassSettingsDialog {
     private void updatePreview(){
         int[] v=values();
         valuesSummary.setText(tr("흐림 ","Blur ")+v[0]+"%  ·  "+tr("굴절 ","Lens ")+v[1]+"%  ·  "+tr("틴트 ","Tint ")+v[2]+"%");
-        preview.invalidate();
+        preview.show(enabled.isChecked(),v,quality);
+        previewNote.setText(quality==0&&enabled.isChecked()
+                ?tr("실제 하단바와 같은 유리 · 절전은 앱이 주는 배경에 따라 조금 다를 수 있음","Same glass as the bar · with Eco the app's own backdrop can look slightly different")
+                :tr("실제 하단바와 같은 유리 · 위아래로 끌어 보기","Same glass as the bar · drag it up or down"));
     }
     private void refresh(){
         boolean active=enabled.isChecked();
@@ -301,43 +308,5 @@ final class LiquidGlassSettingsDialog {
         Settings.LIQUID_GLASS_SHORTS_VIDEO.save(shortsVideo.isChecked());
         Settings.LIQUID_GLASS_PLAYER_VIDEO.save(playerVideo.isChecked());
         AbstractPreferenceFragment.setRestartNeeded();
-    }
-    /** Small illustrative Canvas preview, no live backdrop, shaders beyond a cached gradient, or animation loop. */
-    private final class Preview extends View {
-        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF frame=new RectF(),bar=new RectF();
-        private LinearGradient gradient;
-        Preview(Context c){super(c);setContentDescription(tr("유리 스타일 예시","Glass style illustration"));}
-        @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
-            gradient=new LinearGradient(0,0,w,h,new int[]{0xff315982,0xff835579,0xffc48e65},null,Shader.TileMode.CLAMP);
-        }
-        @Override protected void onDraw(Canvas canvas){
-            super.onDraw(canvas);
-            int[] v=values(); boolean active=enabled.isChecked();
-            float w=getWidth(),h=getHeight();
-            if(w<=0||h<=0)return;
-            frame.set(0,0,w,h); paint.setShader(gradient);paint.setStyle(Paint.Style.FILL);paint.setAlpha(255);
-            canvas.drawRoundRect(frame,dp(16),dp(16),paint);paint.setShader(null);
-            int saved=canvas.save(); canvas.clipRect(frame);
-            paint.setColor(0x408dd6fa);canvas.drawCircle(w*.2f,h*.12f,h*.48f,paint);
-            paint.setColor(0x50741d5d);canvas.drawCircle(w*.72f,h*.9f,h*.62f,paint);
-            bar.set(dp(9),h*.38f,w-dp(9),h-dp(9));
-            float radius=bar.height()/2;
-            // V12.28: about as dark as the real bar in the dark theme.
-            float tint=v[2]/100f, film=Math.max(0.04f,0.05f+(tint-0.25f)*0.36f);
-            float gain=Math.max(0.15f,Math.min(0.62f,0.42f-(tint-0.25f)*(tint<0.25f?0.87f:0.35f)));
-            paint.setColor(Color.argb(active?Math.round(255*(1f-gain*(1f-film))):195,16,18,24));
-            canvas.drawRoundRect(bar,radius,radius,paint);
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1));
-            paint.setColor(Color.argb(active?Math.min(220,35+v[3]*2):45,255,255,255));
-            canvas.drawRoundRect(bar,radius,radius,paint);paint.setStyle(Paint.Style.FILL);
-            float step=bar.width()/5f,y=bar.centerY(),x=bar.left+step/2;
-            paint.setColor(0x32ffffff);
-            canvas.drawRoundRect(x-step*.43f,bar.top+dp(4),x+step*.43f,bar.bottom-dp(4),radius,radius,paint);
-            paint.setColor(Color.WHITE);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(dp(10));paint.setTextAlign(Paint.Align.CENTER);
-            String[] labels=ko?new String[]{"홈","Shorts","+","구독","내 페이지"}:new String[]{"Home","Shorts","+","Subs","You"};
-            for(int i=0;i<5;i++) canvas.drawText(labels[i],x+i*step,y-(paint.ascent()+paint.descent())/2,paint);
-            canvas.restoreToCount(saved);
-        }
     }
 }
