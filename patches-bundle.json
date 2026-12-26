@@ -1,11 +1,11 @@
 {
-  "version": "3.0.276-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.276-dev.1/patches-3.0.276-dev.1.mpp",
-  "created_at": "2026-12-26T14:49:37+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The render quality \"Eco\" now also lowers the battery use of the player button glass: it follows the video about 15 times a second instead of up to 30, so it is a bit less smooth. Balanced and High are as before\n\n---\n\nUnofficial Liquid Glass Navigation build from 4b6c6c3ebc2917bd507a9f0e9a561f6912074b88; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.277-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.277-dev.1/patches-3.0.277-dev.1.mpp",
+  "created_at": "2026-12-26T15:13:28+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The dot of the player seekbar grows into a clear drop of glass while you drag it, which bends the video and the line behind it, and is the dot again when you let go. It is part of the setting \"Player button glass\"; a custom seekbar thumb is kept\n\n---\n\nUnofficial Liquid Glass Navigation build from 76a0731ca95c64f1a297ee4bce8a8c3c6da583f5; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.1",
   "upstream_commit": "68e450279703dda7281423f46971771bd5ef681a",
-  "source_commit": "4b6c6c3ebc2917bd507a9f0e9a561f6912074b88"
+  "source_commit": "76a0731ca95c64f1a297ee4bce8a8c3c6da583f5"
 }

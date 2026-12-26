@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.277-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.277-dev.1) (2026-12-26)
+
+<!-- liquid-glass: V12.49 -->
+<!-- upstream: v2.9.0-dev.1 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The dot of the player seekbar grows into a clear drop of glass while you drag it, which bends the video and the line behind it, and is the dot again when you let go. It is part of the setting "Player button glass"; a custom seekbar thumb is kept
+
 ## [3.0.276-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.276-dev.1) (2026-12-26)
 
 <!-- liquid-glass: V12.48 -->
