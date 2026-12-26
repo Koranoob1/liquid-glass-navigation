@@ -352,3 +352,9 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Hold it still for 5 seconds over a paused video: it stays glass. After it is let go, the video must not be copied any more (`pictures/s` lines only while something is glass).
 - Power saver, "Player button glass" off, a video with DRM, Shorts and the miniplayer: the dot of the app. A custom seekbar thumb (official setting) is drawn instead of the glass.
 - "Seekbar thumbnail preview" off in full screen, where the app covers the video with a preview: the glass should show that preview.
+
+## V12.50 player button glass without the official glass code
+- Nothing may look or move differently from V12.49: buttons in portrait and full screen, the time, the quick actions (like, share) in full screen, the round glass at the top, the SponsorBlock skip button, the swipe overlay, the buttons of the official patches at the bottom, press, fade in and out.
+- "Glass player control buttons" tint (official setting): none, a color, and the colors of the video. The last one now reads the picture behind the glass instead of a copy of its own.
+- With the official Liquid glass and its player buttons on, the official glass is drawn after a restart, also in the miniplayer.
+- "Player button glass" off: the official glass (or the black circles) as before.

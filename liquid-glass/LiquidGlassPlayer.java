@@ -57,8 +57,8 @@ import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.videoplayer.PlayerTopButtons;
 
 /**
- * V12.33: Liquid Glass for the buttons of the video player. The official glass of the player buttons finds the
- * buttons and the video ({@link GlassPlayerControlsPatch}); this draws the picture of the video through a lens
+ * V12.33: Liquid Glass for the buttons of the video player. The backgrounds of the buttons find the
+ * shape and the video ({@link LiquidGlassPlayerButtons}); this draws the picture of the video through a lens
  * instead of a blur, and the rim over it. Main thread only.
  */
 public final class LiquidGlassPlayer {

@@ -14,120 +14,24 @@ BACKDROP = "extensions/shared-youtube/library/src/main/java/app/morphe/extension
 OFFICIAL = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/liquidglass/LiquidGlassSettings.java"
 PLAYER = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/GlassPlayerControlsPatch.java"
 EDITS = [
-    # V12.33: the official glass of the player buttons draws its copy of the video through our lens.
-    # Official 2.7 and 2.8 differ where a condition is given.
-    (PLAYER, """            && isPatchIncluded()
-            && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()
-""", """            && (isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get() || LiquidGlassPlayer.ENABLED)
-""", "!LiquidGlassSettings"),
+    # V12.50: the glass of the player buttons is our own (LiquidGlassPlayerButtons). The official class only hands over
+    # where a background is made, and its own drawing is as it was. Its liquid glass still goes first, if it is on.
     (PLAYER, "            && isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()\n",
-     "            && (isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get() || LiquidGlassPlayer.ENABLED)\n", "LiquidGlassSettings"),
-    (PLAYER, "            return enabled && ", "            return !LiquidGlassPlayer.ENABLED && enabled && "),
-    (PLAYER, """        final Bitmap videoCopy(View video) {
-""", """        final Bitmap videoCopy(View video) {
-            if (LiquidGlassPlayer.isPaused(video)) {
-                drawnWithCopy = false;
-                return null;
-            }
-""", "!LiquidGlassSettings"),
-    (PLAYER, """        final Bitmap videoCopy(View video) {
-""", """        final Bitmap videoCopy(View video) {
-            if (!isLiquidGlassDrawnWithCopy() && LiquidGlassPlayer.isPaused(video)) {
-                drawnWithCopy = false;
-                return null;
-            }
-            // V12.45: also before the first picture, as the video is not copied until the button is seen.
-            if (LiquidGlassPlayer.ENABLED && getCallback() instanceof View host) {
-                watch(host);
-            }
-""", "LiquidGlassSettings"),
-    (PLAYER, """        boolean draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
-""", """        boolean draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
-            if (LiquidGlassPlayer.ENABLED) {
-                return LiquidGlassPlayer.draw(canvas, copy, video, shape, clip, alpha, density);
-            }
-""", "!LiquidGlassSettings"),
-    (PLAYER, """        void draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
-""", """        void draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
-            if (LiquidGlassPlayer.ENABLED) {
-                LiquidGlassPlayer.draw(canvas, copy, video, shape, clip, alpha, density);
-                return;
-            }
-""", "LiquidGlassSettings"),
-    # V12.37: the picture of the video changes together with the video, and the glass lights up where it is touched.
-    # The official liquid glass of 2.8 keeps its own copy, as does the video in the feed.
-    (PLAYER, "        static void keepCopying(WatchedGlass glass, View video) {\n", """        static void keepCopying(WatchedGlass glass, View video) {
-            if (LiquidGlassPlayer.ENABLED) {
-                LiquidGlassVideo.picture(glass, video);
-                return;
-            }
-""", "!LiquidGlassSettings"),
-    (PLAYER, "                    VideoCopy.PLAYER.keepCopying(this, video);\n", """                    if (LiquidGlassPlayer.ENABLED && !isLiquidGlassDrawnWithCopy()) {
-                        LiquidGlassVideo.picture(this, video);
-                    } else {
-                        VideoCopy.PLAYER.keepCopying(this, video);
-                    }
-""", "LiquidGlassSettings"),
-    (PLAYER, "            keepCopying(glass, video);\n            return shown;", """            if (LiquidGlassPlayer.ENABLED) {
-                // V12.45: also before the first picture, as the video is not copied until the button is seen.
-                if (glass.getCallback() instanceof View host) {
-                    glass.watch(host);
-                }
-                return LiquidGlassVideo.picture(glass, video);
-            }
-            keepCopying(glass, video);
-            return shown;""", "!LiquidGlassSettings"),
-    (PLAYER, "            return VideoCopy.PLAYER.get(this, video);\n", """            return LiquidGlassPlayer.ENABLED && !isLiquidGlassDrawnWithCopy()
-                    ? LiquidGlassVideo.picture(this, video) : VideoCopy.PLAYER.get(this, video);
-""", "LiquidGlassSettings"),
-    (PLAYER, "        abstract boolean hasChanged(View host);\n", """        abstract boolean hasChanged(View host);
-
-        @Override
-        public void setHotspot(float x, float y) {
-            super.setHotspot(x, y);
-            LiquidGlassPlayer.onTouch(getCallback(), x, y);
-        }
+     "            && (isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get() || LiquidGlassPlayer.ENABLED)\n"),
+    (PLAYER, "    public static Drawable toGlass(Drawable background) {\n", """    public static Drawable toGlass(Drawable background) {
+        if (ENABLED && LiquidGlassPlayerButtons.isOn()) return LiquidGlassPlayerButtons.toGlass(background);
 """),
-    # Official 2.8 already follows a zoomed video.
-    (PLAYER, "        final void getVideoRect(View host, View video, RectF rect) {\n", """        final void getVideoRect(View host, View video, RectF rect) {
-            if (LiquidGlassPlayer.ENABLED) {
-                LiquidGlassPlayer.updateVideoRect(host, video, rect);
+    (PLAYER, "    public static Drawable withoutGlass(Drawable background) {\n", """    public static Drawable withoutGlass(Drawable background) {
+        if (LiquidGlassPlayerButtons.inGlass(background) != null) return LiquidGlassPlayerButtons.inGlass(background);
+"""),
+    (PLAYER, "    public static void onQuickActionsContainer(ViewGroup container) {\n        try {\n", """    public static void onQuickActionsContainer(ViewGroup container) {
+        try {
+            if (ENABLED && LiquidGlassPlayerButtons.isOn()) {
+                LiquidGlassPlayerButtons.onQuickActions(container);
                 return;
             }
-""", "!LiquidGlassSettings"),
-    (PLAYER, "        private int drawnTint;\n", "        private int drawnTint;\n        private final RectF liquidVideoRect = new RectF();\n", "!LiquidGlassSettings"),
-    (PLAYER, "                    VideoCopy.keepCopying(this, video);\n", """                    VideoCopy.keepCopying(this, video);
-                    if (LiquidGlassPlayer.ENABLED && LiquidGlassPlayer.updateVideoRect(host, video, liquidVideoRect)) {
-                        invalidateSelf();
-                    }
-""", "!LiquidGlassSettings"),
-    (PLAYER, "            path.addRoundRect(shape, radii, Path.Direction.CW);",
-     "            path.addRoundRect(shape, radii, Path.Direction.CW);\n            LiquidGlassPlayer.setShape(getCallback() instanceof View host ? host : null, shape, radii[0], gradient);"),
-    (PLAYER, "                path.addRoundRect(pill.shape, radii, Path.Direction.CW);",
-     "                path.addRoundRect(pill.shape, radii, Path.Direction.CW);\n                LiquidGlassPlayer.setShape(container, pill.shape, radii[0], null);"),
-    # The rim is also drawn where the video is not copied: beside it, before the first copy and while saving power.
-    (PLAYER, "                    && drawBlur(canvas, host);", "                    && (drawBlur(canvas, host) || LiquidGlassPlayer.ENABLED);", "!LiquidGlassSettings"),
-    (PLAYER, "glass = shaped && drawBlur(canvas, host);", "glass = shaped && (drawBlur(canvas, host) || LiquidGlassPlayer.ENABLED);", "LiquidGlassSettings"),
-    (PLAYER, """                finish.drawClipped(canvas, path, shape, getAlpha(), host.getResources().getDisplayMetrics().density,
-                        tint());""", """                final float finishDensity = host.getResources().getDisplayMetrics().density;
-                if (!LiquidGlassPlayer.drawFinish(canvas, getAlpha(), finishDensity, tint())) {
-                    finish.drawClipped(canvas, path, shape, getAlpha(), finishDensity, tint());
-                }"""),
-    (PLAYER, "                    finish.drawClipped(canvas, path, pill.shape, pill.finishAlpha, density, tint);",
-     """                    if (!LiquidGlassPlayer.drawFinish(canvas, pill.finishAlpha, density, tint)) {
-                        finish.drawClipped(canvas, path, pill.shape, pill.finishAlpha, density, tint);
-                    }"""),
-    # V12.35: leave out the black shape of the app over the lens, and find how dark the app makes the video around the glass.
-    (PLAYER, "            super.draw(canvas);\n\n            if (glass) {", """            if (!glass || !LiquidGlassPlayer.drawBackground(canvas, getDrawable())) {
-                super.draw(canvas);
-            }
-
-            if (glass) {""", "!LiquidGlassSettings"),
-    (PLAYER, "            super.draw(canvas);\n\n            if (shaped && liquid) {", """            if (!glass || !LiquidGlassPlayer.drawBackground(canvas, getDrawable())) {
-                super.draw(canvas);
-            }
-
-            if (shaped && liquid) {""", "LiquidGlassSettings"),
+"""),
+    # V12.35: finds how dark the app makes the video around the glass.
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomPlayerOverlayOpacityPatch.java", "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);",
      "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);\n        LiquidGlassPlayer.onScrim(scrimOverlay);"),
     # V12.43: glass behind the buttons at the top of the player.
@@ -1266,6 +1170,7 @@ EDITS = [
 ADDITIONS = {
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassSeekbar.java": "LiquidGlassSeekbar.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassPlayer.java": "LiquidGlassPlayer.java",
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassPlayerButtons.java": "LiquidGlassPlayerButtons.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassVideo.java": "LiquidGlassVideo.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/LiquidGlassPlayerPatch.kt": "LiquidGlassPlayerPatch.kt",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassButtons.java": "LiquidGlassButtons.java",
