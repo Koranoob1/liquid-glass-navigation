@@ -111,6 +111,7 @@
 | `LiquidGlassMotion.java` | 시간 기반 선택 렌즈 움직임 및 물리 보간 |
 | `LiquidGlassTabClip.java` | PivotBar 전체 외곽 클리핑 |
 | `LiquidGlassSettingsDialog.java` | 프리셋, 블러, 굴절, tint, 반사, 품질, 절전, 터치 설정 |
+| `LiquidGlassBarPreview.java` | 설정 창의 실시간 미리보기. 실제 하단바와 같은 `GlassCapsuleDrawable`·렌더러를 그린 가짜 화면 위에 쓴다. 따로 흉내 낸 그림으로 되돌리지 않고, 계속 도는 움직임을 넣지 않는다 |
 | `LiquidGlassNavigationPatch.kt` | Manager에 보이는 통합 패치 `Liquid Glass UI`, 메뉴·버튼 패치 의존 |
 | `LiquidGlassMenuStyle.java`, `LiquidGlassMenusPatch.kt` | 메뉴 광학 스타일, 공식 Glass menus 연동 |
 | `LiquidGlassButtons.java`, `LiquidGlassButtonsPatch.kt` | toolbar 원형 표면, ShortsLayer, 하트 스타일, 의존성 |
