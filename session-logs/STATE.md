@@ -1,20 +1,20 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-25 22:43 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따르고, 이 "지금 상태"를 아래의 오래된 항목보다 우선한다.
+마지막 갱신: 2026-12-26 10:04 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따르고, 이 "지금 상태"를 아래의 오래된 항목보다 우선한다.
 
 ## 지금 상태 (새 세션은 여기부터)
 
 | 채널 | 버전 | 소스 | 공식 | Actions |
 |---|---|---|---|---|
-| Stable (main) | 3.0.266 | 38dd5b9 (V12.42) | v2.8.0 | #266 |
+| Stable (main) | 3.0.267 | de3ad36 (V12.43) | v2.8.0 | #267 |
 | Prerelease (dev) | 3.0.264-dev.1 | f549c37 (코드는 e5d2fd4와 같음) | v2.8.0-dev.7 | #264 (자동) |
 
-- Stable은 V12.42, 배포된 Prerelease는 V12.41. 브랜치의 `liquid-glass/` 소스는 양쪽 모두 V12.42로 같음(dev는 7b31eff, `[skip ci]`). 사용자 기기는 YouTube 21.50(실험)으로 추정.
+- Stable은 V12.43, 배포된 Prerelease는 V12.41. 브랜치의 `liquid-glass/` 소스는 양쪽 모두 V12.43으로 같음(dev는 d2e193e, `[skip ci]`). 사용자 기기는 YouTube 21.50(실험)으로 추정.
 - **공식 v2.8.0 정식판이 나옴(2026-12-25). 공식 dev manifest도 2.8.0이라 지금은 main만 배포하고 dev는 `[skip ci]`로 소스만 맞춘다(CLAUDE.md 0장 배포 조건).**
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - 이제 Stable도 MicroG 8(`app.morphe.android.gms`)이 필요함(공식 2.8.0부터). MicroG 8.0.0 정식판이 나와 있음: morphe.software/microg.
-- **진행 중: V12.43(세로에서 가운데 유리 56·40dp로, 맨 위 버튼에 36dp 유리)이 작업 브랜치에 있음, main/dev 반영은 승인 대기.** 실기기 스크린샷에서 확인할 것: 접기·전송·자막·설정에 원이 있는지, 자동재생 스위치 뒤에는 없는지.
-- **진행 중: Manager 버전 기록에 Stable도 나오게 하는 수정(`build.yml` 배포 단계, `release_notes.py`)이 작업 브랜치에 있음, main/dev 반영은 승인 대기.** main에 push하면 새 Release 없이 dev의 CHANGELOG.md에 빠진 Stable 항목이 채워짐. dev에는 `[skip ci]`로 같은 파일을 맞춤.
+- **V12.43(세로에서 가운데 유리 56·40dp, 맨 위 버튼에 36dp 유리) Stable 3.0.267에 배포됨, 실기기 미확인.** 스크린샷에서 볼 것: 접기·전송·자막·설정에 원이 있는지, 자동재생 스위치 뒤에는 없는지.
+- Manager 버전 기록에 Stable도 나오게 하는 수정 배포됨(#267에서 동작 확인). main 배포 뒤 Actions가 dev의 CHANGELOG.md에 Stable 항목을 넣는 커밋을 함. Manager 화면은 미확인.
 - 자동 확인(`track-upstream.yml`)은 60분마다 스스로 이어지고 새 공식 버전을 자동 빌드함(#237로 확인). 추적 실행 1–2개가 waiting인 것은 정상. push 전에는 `build.yml` 실행만 확인.
 
 **사용자 확인 대기 (실기기 미검증)**
