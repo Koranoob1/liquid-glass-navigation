@@ -1,11 +1,11 @@
 {
-  "version": "3.0.267",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.267/patches-3.0.267.mpp",
-  "created_at": "2026-12-26T01:03:34+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The buttons at the top of the player are glass too: minimize, cast, captions, settings and the buttons added there. The autoplay switch is as before\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass of the previous, play and next buttons was too large when the player is above the page. It is large only in full screen now\n\n---\n\nUnofficial Liquid Glass Navigation build from de3ad36a9ea03328d93e385a3474116b6af51c2b; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.268",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.268/patches-3.0.268.mpp",
+  "created_at": "2026-12-26T01:46:01+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The settings show the real glass while you change them: styles and sliders take effect in the preview at once, and the page behind it can be dragged. The bar itself still changes after a restart\n\n---\n\nUnofficial Liquid Glass Navigation build from bf4cd164cf6c10316503728893309ca2ca28e26e; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.8.0",
   "upstream_commit": "8a75ee32c0dbe64e1172174682c547ba483f0a77",
-  "source_commit": "de3ad36a9ea03328d93e385a3474116b6af51c2b"
+  "source_commit": "bf4cd164cf6c10316503728893309ca2ca28e26e"
 }
