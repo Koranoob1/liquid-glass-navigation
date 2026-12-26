@@ -1,16 +1,17 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-26 20:19 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
+마지막 갱신: 2026-12-26 20:29 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
 
 ## 지금 상태 (새 세션은 여기부터)
 
 | 채널 | 버전 | 소스 | 공식 | Actions |
 |---|---|---|---|---|
 | Stable (main) | 3.0.272 | a686934 (V12.46) | v2.8.0 | #272 |
-| Prerelease (dev) | 3.0.264-dev.1 | f549c37 (코드는 e5d2fd4와 같음) | v2.8.0-dev.7 | #264 (자동) |
+| Prerelease (dev) | 3.0.274-dev.1 | b3f24b8 (V12.46) | v2.9.0-dev.1 | #274 |
 
-- Stable은 V12.46, 배포된 Prerelease는 V12.41. 브랜치 소스: main은 V12.46, dev는 아직 V12.45(830dae1). 사용자 기기는 YouTube 21.50(실험)으로 추정.
-- **공식 Stable v2.8.0, 공식 Prerelease v2.9.0-dev.1(2026-12-26). 우리 dev 자동 빌드 #270·#271은 하단바 anchor가 바뀌어 실패함.** 고친 `apply.py`(한 줄 anchor)는 작업 브랜치에 있고 네 공식 버전(2.7.0, 2.8.0-dev.7, 2.8.0, 2.9.0-dev.1)에서 확인함. V12.46과 함께 dev에 넣는 것은 승인 대기. 넣기 전까지 dev 소스를 따로 바꾸지 않는다(자동 추적이 다시 실패함). main에는 같은 수정을 `[skip ci]`로 맞춘다.
+- Stable은 V12.46(2.9 anchor 수정 없음), dev는 V12.46 + 2.9 anchor 수정. 사용자 기기는 YouTube 21.50(실험)으로 추정.
+- **main 동결(사용자 결정 2026-12-26): 공식 정식판이 새로 나올 때까지 main에는 아무것도 push하지 않는다(문서 포함). 그동안 코드는 dev, 문서는 dev와 작업 브랜치에만 넣는다.** 공식 정식판이 나오면 V12.47과 `apply.py`의 2.9 anchor 수정을 main에 옮겨야 한다(안 옮기면 main 자동 빌드가 실패함). 그때도 승인은 따로 받는다.
+- **V12.47(영상보다 아래에 있는 Shorts 버튼이 모두 같은 회색이던 것) 작업 브랜치에 준비됨, dev 승인 대기.**
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - 이제 Stable도 MicroG 8(`app.morphe.android.gms`)이 필요함(공식 2.8.0부터). MicroG 8.0.0 정식판이 나와 있음: morphe.software/microg.
 - **V12.46(Shorts 버튼 유리의 일 줄이기) Stable 3.0.272에 배포됨, 실기기 미확인.** 볼 것: logcat `v12.46 Shorts video glass in 60 s: copied, drawn`(전에는 둘 다 약 600). 실제 배터리 차이는 미측정.
