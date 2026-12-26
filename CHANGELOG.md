@@ -2,6 +2,19 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.267](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.267) (2026-12-26)
+
+<!-- liquid-glass: V12.43 -->
+<!-- upstream: v2.8.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The buttons at the top of the player are glass too: minimize, cast, captions, settings and the buttons added there. The autoplay switch is as before
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass of the previous, play and next buttons was too large when the player is above the page. It is large only in full screen now
+
 ## [3.0.266](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.266) (2026-12-25)
 
 <!-- liquid-glass: V12.42 -->

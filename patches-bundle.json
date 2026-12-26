@@ -1,11 +1,11 @@
 {
-  "version": "3.0.266",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.266/patches-3.0.266.mpp",
-  "created_at": "2026-12-25T13:41:05+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** New glass for the player buttons, measured from Apple's film of its player and from a picture of an iPhone: the colors of the video stay alive in it, and its edge is one soft light from above left instead of a dark and a white line\n* **YouTube - Liquid Glass UI:** The glass of the previous, play and next buttons is as large as on an iPhone. The icons and the areas that can be touched are as before\n* **YouTube - Liquid Glass UI:** The glass of these three buttons comes a bit too large and settles like a drop of water, and swells as it goes\n\n---\n\nUnofficial Liquid Glass Navigation build from 38dd5b92828ec051fb276698417355fe24a95012; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.267",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.267/patches-3.0.267.mpp",
+  "created_at": "2026-12-26T01:03:34+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The buttons at the top of the player are glass too: minimize, cast, captions, settings and the buttons added there. The autoplay switch is as before\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass of the previous, play and next buttons was too large when the player is above the page. It is large only in full screen now\n\n---\n\nUnofficial Liquid Glass Navigation build from de3ad36a9ea03328d93e385a3474116b6af51c2b; upstream v2.8.0 (8a75ee32c0dbe64e1172174682c547ba483f0a77). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.8.0",
   "upstream_commit": "8a75ee32c0dbe64e1172174682c547ba483f0a77",
-  "source_commit": "38dd5b92828ec051fb276698417355fe24a95012"
+  "source_commit": "de3ad36a9ea03328d93e385a3474116b6af51c2b"
 }
