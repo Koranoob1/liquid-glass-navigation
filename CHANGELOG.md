@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.275-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.275-dev.1) (2026-12-26)
+
+<!-- liquid-glass: V12.47 -->
+<!-- upstream: v2.9.0-dev.1 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Shorts buttons below a video that is not as tall as the screen all had the color of the bottom edge of the video. The glass of each button now shows what is really behind it, and a color of the last Short no longer stays if no button is over the video
+
 ## [3.0.274-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.274-dev.1) (2026-12-26)
 
 <!-- liquid-glass: V12.46 V12.45 V12.44 V12.43 V12.42 -->
