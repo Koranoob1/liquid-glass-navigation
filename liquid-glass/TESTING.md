@@ -339,3 +339,8 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - A square video: the buttons over the video have its colors, those over the black below it are dark like the circles at the top. A button on the edge is dark from there.
 - A wide video that no button is over: all circles are dark, also right after a Short that fills the screen, and get the colors again with the next one that does.
 - A video that fills the screen looks as before.
+
+## V12.48 less work for the player glass with the render quality "Eco"
+- Liquid Glass settings, render quality "Eco", restart: the glass of the player buttons follows the video a bit less smoothly, but its picture is never older than about a tenth of a second. It comes and goes, swells when touched and has the same look as before.
+- "Balanced" and "High": as smooth as before.
+- logcat: `v12.48 player glass follows the video; pictures/s=... slow` with 12 to 17 pictures a second for "Eco" (also when the device is warm), and up to about 30 without `slow` otherwise.

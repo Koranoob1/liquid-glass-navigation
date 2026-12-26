@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.48] (2026-12-26)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The render quality "Eco" now also lowers the battery use of the player button glass: it follows the video about 15 times a second instead of up to 30, so it is a bit less smooth. Balanced and High are as before
+
 ## [V12.47] (2026-12-26)
 
 ### 🐛 Bug Fixes
