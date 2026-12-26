@@ -46,7 +46,9 @@ final class LiquidGlassRenderer {
         uniform float frostLevel;
         uniform float outline;
         uniform float sheen;
-        uniform float dim;
+        uniform float gain;
+        uniform float glow;
+        uniform float vibrance;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -118,11 +120,15 @@ final class LiquidGlassRenderer {
             color.a += support;
             half a = color.a;
             if (darkTheme > 0.5) {
-                half peak = max(color.r,max(color.g,color.b));
-                color.rgb *= min(half(1.0), half(0.53+(0.25-tintStrength)*0.26)*a/max(peak,half(0.001)));
+                // V12.23: measured from the reference photos: every tone is scaled by the same
+                // factor. The former peak limit flattened all bright tones to one grey.
+                // V12.28: darkening makes colours look dull, so they are deepened first. Greys do not change.
+                half grey = dot(color.rgb, half3(0.299,0.587,0.114));
+                color.rgb = clamp(mix(half3(grey), color.rgb, half(vibrance)), half3(0.0), half3(a));
+                color.rgb *= half(gain);
             } else {
                 half low = min(color.r,min(color.g,color.b));
-                half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.20)*a-low);
+                half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.35)*a-low);
                 color.rgb = min(color.rgb+lift,half3(a));
             }
             // V12.21: even grey frosted body (iOS-style). Desaturate, then pull toward one
@@ -132,13 +138,16 @@ final class LiquidGlassRenderer {
                 half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.8)));
                 color.rgb = mix(color.rgb, grey, half(frost));
             }
-            // V12.22: darkened clear glass (reference photos): content keeps its colour and shape.
-            if (dim > 0.001) color.rgb *= half(1.0 - dim);
+            // V12.23: faint even light just inside the whole edge, fading over ~11% of the height.
+            if (glow > 0.001) {
+                float gw = max(1.0, 0.11*(capsule.w - capsule.y));
+                color.rgb = min(color.rgb + half3(half(glow*(1.0 - smoothstep(0.0, gw, depth)))*a), half3(a));
+            }
             // V12.21.2: soft light sheen in the upper part, so the grey reads as glass, not plastic.
             if (sheen > 0.001) {
                 float hgt = max(1.0, capsule.w - capsule.y);
-                half glow = half(sheen * (1.0 - smoothstep(0.0, 0.55*hgt, coord.y - capsule.y)));
-                color.rgb = min(color.rgb + half3(glow*a), half3(a));
+                half top = half(sheen * (1.0 - smoothstep(0.0, 0.55*hgt, coord.y - capsule.y)));
+                color.rgb = min(color.rgb + half3(top*a), half3(a));
             }
             // V12.21: thin dark outer outline; the specular rim stays just inside it.
             if (outline > 0.001) {
@@ -149,14 +158,32 @@ final class LiquidGlassRenderer {
             return color;
         }
         """;
-    private final float blurDp, bend, shine, tint;
-    private final int quality;
+    private float blurDp, bend, shine, tint;
+    private int quality;
+    /**
+     * V12.28: brightness of the content in the dark bar. Clear 10% -> 0.55, Balanced 25% -> 0.42,
+     * Tinted 65% -> 0.28. At most 0.62, so white icons stay readable over a white page.
+     */
+    static float darkGain(float tint) {
+        return Math.max(0.15f,Math.min(0.62f,0.42f-(tint-0.25f)*(tint<0.25f?0.87f:0.35f)));
+    }
     LiquidGlassRenderer(float blurDp, float bend, float shine, float tint, int quality) {
+        configure(blurDp, bend, shine, tint, quality);
+    }
+    /**
+     * V12.44: new values for the same shader, for the preview in the settings. The bar itself keeps
+     * the values it was made with until the app restarts.
+     */
+    void configure(float blurDp, float bend, float shine, float tint, int quality) {
         this.quality = quality;
         this.blurDp = blurDp;
         this.bend = bend;
         this.shine = shine;
         this.tint = tint;
+        // The effects are made again on the next draw.
+        lastWidth = 0;
+        cachedBlur = null;
+        previousProgress = -1f;
     }
     private final RuntimeShader shader = new RuntimeShader(SHADER);
     private final RenderNode node = new RenderNode("LiquidGlassNavigation");
@@ -208,12 +235,32 @@ final class LiquidGlassRenderer {
     private boolean staleOffscreen, frameStale;
     private int staleRetries;
     boolean needsVisibleRedraw(View target) {
-        if (!staleOffscreen || staleRetries >= 2) return false;
-        if (!target.isShown() || !target.getGlobalVisibleRect(targetVisible)) return false;
-        staleOffscreen = false;
-        staleRetries++;
+        final boolean offscreen = staleOffscreen && staleRetries < 2;
+        final boolean missing = rawMissing && rawMissingRetries < 6
+                && SystemClock.uptimeMillis() - rawMissingSince >= 150L;
+        if (!offscreen && !missing) return false;
+        if (!target.isShown()) return false;
+        // V12.25.3: while the miniplayer is shown the bar is reported below the window (V10.6), so
+        // asking the View alone always answered "not visible" and the redraw never happened.
+        resolveTargetLocation(target);
+        if (!targetRect(target)) return false;
+        if (offscreen) {
+            staleOffscreen = false;
+            staleRetries++;
+        }
+        if (missing) {
+            rawMissingRetries++;
+            rawMissingSince = SystemClock.uptimeMillis();
+        }
+        lastScan = -10000L;
         return true;
     }
+    // V12.25.3: a frame drawn without the page behind the bar, such as while the page is still hidden
+    // by the closing player. The native copy can then be empty although its bounds are not, which shows
+    // the page through the bar without any glass. Asked again a few times, 150 ms apart.
+    private boolean rawMissing;
+    private int rawMissingRetries;
+    private long rawMissingSince;
     private boolean rawSources;
     // V12.22.4: a playing feed video (SurfaceView/TextureView) is never captured, so the raw
     // copy shows the still thumbnail left below it. With the clear V12.22 glass that reads as
@@ -229,6 +276,25 @@ final class LiquidGlassRenderer {
     private int lastRawX, lastRawY;
     private final RectF rawBounds = new RectF();
     void reset() { ready = false; }
+    // V12.25: while hiding, the bar is shown smaller by a draw-only matrix, which locations do not include.
+    // V12.25.1: the inverse scale is in the small node that draws the backdrop, so a frame of the
+    // animation records one draw call, not the views behind the bar, and the bar is not drawn again.
+    private float visualScale = 1f, visualPivotX, visualPivotY;
+    private int boundsLeft, boundsTop;
+    void setVisualScale(float scale, float pivotX, float pivotY) {
+        if (scale == visualScale && pivotX == visualPivotX && pivotY == visualPivotY) return;
+        visualScale = scale; visualPivotX = pivotX; visualPivotY = pivotY;
+        if (captureW > 0 && node.hasDisplayList()) recordNode();
+    }
+    private void recordNode() {
+        RecordingCanvas cc=node.beginRecording(captureW,captureH);
+        try {
+            if(visualScale!=1f) cc.scale(1f/visualScale,1f/visualScale,visualPivotX-boundsLeft,visualPivotY-boundsTop);
+            cc.drawRenderNode(capture);
+        } finally {node.endRecording();}
+    }
+    /** Records the backdrop again on the next draw, whatever the capture interval. */
+    void refreshBackdrop() { lastRawRecord = -10000L; nativeDirty = true; }
     private final RectF lastCapsule = new RectF();
     private int lastWidth, lastHeight;
     private float lastRadius = -1;
@@ -292,7 +358,8 @@ final class LiquidGlassRenderer {
         final long normalInterval=quality==2?17L:quality==1?34L:67L;
         // Avoid coinciding expensive raw hierarchy recordings with spring frames.
         // Geometry changes still force immediate recording; normal cadence resumes at rest.
-        final long interval=moving?Math.max(rapid?50L:34L,normalInterval):normalInterval;
+        final long interval=visualScale!=1f?Math.max(100L,normalInterval)
+                :moving?Math.max(rapid?50L:34L,normalInterval):normalInterval;
         if(preferRaw) resolveTargetLocation(target);
         final boolean geometryChanged=lastRawX!=targetLocation[0]||lastRawY!=targetLocation[1]
                 || !rawBounds.equals(capsule)||captureW!=w||captureH!=h;
@@ -369,12 +436,13 @@ final class LiquidGlassRenderer {
             }
         } else {lastNativeBackground=null;nativeDirty=true;}
         sourceWasRaw=raw;
+        if(raw||!preferRaw) {rawMissing=false;rawMissingRetries=0;}
+        else if(!rawMissing) {rawMissing=true;rawMissingSince=now;}
         if(captureW!=w||captureH!=h||!node.hasDisplayList()) {
             capture.setPosition(0,0,w,h);
             node.setPosition(0,0,w,h);
-            RecordingCanvas cc=node.beginRecording(w,h);
-            try {cc.drawRenderNode(capture);} finally {node.endRecording();}
-            captureW=w;captureH=h;
+            captureW=w;captureH=h;boundsLeft=bounds.left;boundsTop=bounds.top;
+            recordNode();
         }
         final float l=capsule.left-bounds.left,t=capsule.top-bounds.top;
         final float rr=capsule.right-bounds.left,b=capsule.bottom-bounds.top;
@@ -387,28 +455,32 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("capsule",l,t,rr,b);
             shader.setFloatUniform("radius",Math.max(1f,Math.min(radius,Math.min(rr-l,b-t)/2)));
             shader.setFloatUniform("refractionHeight",Math.min(22f*density*bend,(b-t)*0.49f));
-            // V12.20: stronger edge refraction. A larger pull than the band width makes the
-            // outer few dp show content from deeper inside, flipped, like a thick glass rim.
-            // Same sample count; only the displacement changes.
-            shader.setFloatUniform("refractionAmount",Math.min(42f*density*bend,(b-t)*1.0f));
+            // V12.20: a larger pull than the band width makes the outer few dp show content from
+            // deeper inside, flipped, like a thick glass rim. V12.23: 42dp -> 30dp; the mirror line
+            // then sits at ~19% of the height as in the reference photos (~21%).
+            shader.setFloatUniform("refractionAmount",Math.min(30f*density*bend,(b-t)*1.0f));
             shader.setFloatUniform("chromaticAberration",quality==2&&bend>0f?0.10f:0f);
-            shader.setFloatUniform("edgeLight",Math.min(0.48f,0.25f*shine));
+            shader.setFloatUniform("edgeLight",Math.min(0.48f,(dark?0.10f:0.25f)*shine));
             shader.setFloatUniform("tintStrength",tint);
             shader.setFloatUniform("darkTheme",dark?1f:0f);
             shader.setFloatUniform("magnification",0f);
-            // V12.21: frosted grey body + dark outline (reference: iOS YouTube bar).
-            // V12.21.1: more neutral and darker grey (user feedback: body followed content colour).
             // V12.22: the reference bar is darkened clear glass, not grey frost: over white it is
-            // grey, over a face it is a darker face. No grey mix; dim instead; light blur.
+            // grey, over a face it is a darker face. No grey mix in dark; light blur.
             shader.setFloatUniform("frost",dark?0f:0.12f);
             shader.setFloatUniform("frostLevel",dark?0.27f:0.80f);
-            shader.setFloatUniform("sheen",dark?0.03f:0.02f);
-            shader.setFloatUniform("dim",dark?0.15f:0f);
-            shader.setFloatUniform("outline",2.0f*density);
+            shader.setFloatUniform("sheen",dark?0f:0.02f);
+            // V12.23: reference white 247 -> 98 and grey 190 -> 70. The caller adds a 5% dark
+            // fill, so 0.42 here gives ~0.40 on screen.
+            shader.setFloatUniform("gain",darkGain(tint));
+            shader.setFloatUniform("vibrance",1.35f);
+            shader.setFloatUniform("glow",dark?Math.min(0.12f,0.07f*shine):0f);
+            shader.setFloatUniform("outline",dark?0f:2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
-            float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
+            // V12.28: the quality setting no longer changes the blur, and the blur setting works over
+            // its whole range (the 2dp floor hid everything below ~45%). Balanced stays at 2dp.
+            float blurDpActual=raw?blurDp*0.72f:Math.max(0f,blurDp-2.8f);
             // V12.22: light blur floor on the raw path (reference: shapes stay readable).
-            if(raw) blurDpActual=Math.max(blurDpActual,3f);
+            if(raw) blurDpActual=Math.max(blurDpActual,dark?0.6f:3f);
             if(surfaceBlur) blurDpActual=Math.max(blurDpActual,SURFACE_BLUR_DP);
             if(blurDpActual>0.01f) {
                 if(cachedBlur==null||cachedDensity!=density||rawSources!=raw||blurSurface!=surfaceBlur) {
@@ -438,6 +510,9 @@ final class LiquidGlassRenderer {
         if (quality==0 || !ready || !canvas.isHardwareAccelerated() || GlassBackdrop.isRecording()) return false;
         final int fullW = bounds.width(), fullH = bounds.height();
         if (fullW <= 0 || fullH <= 0 || rect.isEmpty()) return false;
+        // V12.23: in the reference the selected tab is only a flat light film over the same glass,
+        // so the content runs through it unbroken. The caller draws that film; no second lens.
+        if (lastDark) return false;
         if (selectionNode == null) {
             selectionNode = new RenderNode("LiquidGlassSelection");
             selectionShader = new RuntimeShader(SHADER);
@@ -470,26 +545,28 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("magnification",Math.min(0.32f,(0.16f+0.08f*progress)*bend));
             // V12.21: brighter, separate lens: lighter grey at rest, clearer when held, strong rim.
             selectionShader.setFloatUniform("edgeLight",Math.min(0.85f,(0.50f+0.15f*progress)*shine));
-            selectionShader.setFloatUniform("frost",(lastDark?0.30f:0.20f)*(1f-0.7f*progress));
-            selectionShader.setFloatUniform("frostLevel",lastDark?0.62f:0.95f);
-            selectionShader.setFloatUniform("dim",0f);
+            selectionShader.setFloatUniform("frost",0.20f*(1f-0.7f*progress));
+            selectionShader.setFloatUniform("frostLevel",0.95f);
+            selectionShader.setFloatUniform("gain",1f);
+            selectionShader.setFloatUniform("vibrance",1f);
+            selectionShader.setFloatUniform("glow",0f);
             selectionShader.setFloatUniform("outline",0f);
-            selectionShader.setFloatUniform("sheen",lastDark?0.05f:0.03f);
-            // V12.22: brighter clear lens than the body (less dark-theme compression).
-            // V12.22.1: -0.6 left the lens as vivid, sharp raw content next to the dimmed body
-            // (looked like a sticker/glitch). Keep it lighter than the body, not unprocessed.
-            selectionShader.setFloatUniform("tintStrength",lastDark?tint-0.3f:tint);
-            selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
+            selectionShader.setFloatUniform("sheen",0.03f);
+            selectionShader.setFloatUniform("tintStrength",tint);
+            selectionShader.setFloatUniform("darkTheme",0f);
             selectionDark=lastDark;
             selectionDensity=density;
             previousProgress=progress;
             selectionNode.setPosition(0,0,w,h);
-            // V12.13: frosted at rest like the bar; the blur clears as the pill is held so
-            // the press lens reads sharp (LiquidBottomTabs/YTXTube). Progress is quantised
+            // V12.13: frosted at rest like the bar; the blur eases as the pill is held
+            // (LiquidBottomTabs/YTXTube), down to the V12.22.6 floor. Progress is quantised
             // to 1/20, so effects are rebuilt at most 20 times per press.
             RenderEffect selectionEffect=RenderEffect.createRuntimeShaderEffect(selectionShader,"content");
             // V12.22.1: at rest blur at least as much as the body (raw floor 3dp).
             float frost=Math.max(3f,Math.min(6f,Math.max(2f,blurDp*0.5f)))*density*(1f-progress);
+            // V12.22.6: a held lens keeps the body's 3dp floor. Fully sharp, it magnified lettering
+            // and outlines of the content below into hard black shapes with colour fringes.
+            frost=Math.max(frost,3f*density);
             // V12.22.4: over a playing video keep the lens blurred (less while held).
             if(blurSurface) frost=Math.max(frost,SURFACE_BLUR_DP*density*(1f-0.5f*progress));
             selectionSurface=blurSurface;

@@ -9,6 +9,231 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.45] (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass of the player buttons uses less battery: the picture of the video is smaller where that is not seen, a video that does not change is looked at less often, and nothing is copied for buttons that are hidden or left alone at the top
+
+## [V12.44] (2026-12-26)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The settings show the real glass while you change them: styles and sliders take effect in the preview at once, and the page behind it can be dragged. The bar itself still changes after a restart
+
+## [V12.43] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The buttons at the top of the player are glass too: minimize, cast, captions, settings and the buttons added there. The autoplay switch is as before
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass of the previous, play and next buttons was too large when the player is above the page. It is large only in full screen now
+
+## [V12.42] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** New glass for the player buttons, measured from Apple's film of its player and from a picture of an iPhone: the colors of the video stay alive in it, and its edge is one soft light from above left instead of a dark and a white line
+* **YouTube - Liquid Glass UI:** The glass of the previous, play and next buttons is as large as on an iPhone. The icons and the areas that can be touched are as before
+* **YouTube - Liquid Glass UI:** The glass of these three buttons comes a bit too large and settles like a drop of water, and swells as it goes
+
+## [V12.41] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The player buttons are glass from the moment they appear. The glass used to follow a quarter of a second after the icons
+
+## [V12.40] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** In portrait the player buttons were darker than a bright video around them
+
+## [V12.39] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the player buttons looks as on iOS over the same video: what is behind a button is clear in its middle and bent like petals toward its rim, and the glass is lighter than the video around it. Before, a button was bent so much that nothing could be seen through it
+* **YouTube - Liquid Glass UI:** The whole video gets a bit darker while the player buttons are shown, as on iOS. It follows the "Player overlay opacity" setting
+* **YouTube - Liquid Glass UI:** A touch lights up the whole player button, most of all under the finger
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The player buttons were darker than the video around them for a moment as they went away
+
+## [V12.38] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The bottom bar jumped out of the screen and slid in again when the miniplayer was closed. The official Prerelease 2.8.0-dev.6 has the same fix
+
+## [V12.37] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the player buttons changes together with the video. It has the picture of every frame of the video, at the moment that frame is seen, instead of about 13 pictures a second
+* **YouTube - Liquid Glass UI:** The player buttons do not just fade in: the glass bulges out of the video as it appears. Where it is touched it swells, lights up from the finger on, and swings back
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The video was seen twice in the player buttons while they faded in and out
+
+## [V12.36] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The video behind the glass of the player buttons is as clear as on iOS: text and edges are seen through it, bent at the rim. The colors are those of the video
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The play, previous and next buttons were darker than the video around them, and the pills at the bottom of the fullscreen player were milky
+
+## [V12.35] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The video player buttons are clear glass, a little lighter than the video around them as on iOS, instead of gray discs. The dark background of the app no longer covers the glass, the rim is a fine bright line, and the pills of the fullscreen quick actions have it too
+
+## [V12.34] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the video player buttons is matched to a photo of the real iOS glass: a stronger bend that reaches the middle of the button, natural colors, and a thin rim lit from above and below
+
+## [V12.33.1] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass of the video player buttons no longer keeps the picture of an earlier scene while the video is paused, and stays in place when the video is zoomed
+
+## [V12.33] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The buttons of the video player (play, next, time, fullscreen, quick actions) are clear Liquid Glass that bends the video at the edge. It copies the video only while the buttons are shown, and can be turned off with "Player button glass" in the Liquid Glass settings. Needs Android 13+
+
+## [V12.32] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The Shorts top bar buttons (sound, AI, search, more) have their glass circles again when the hidden top bar of Home is still open below the Shorts
+
+## [V12.31] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** Shorts circles have an even translucent fill with one thin rim, and "Shorts video glass" blurs the video behind them more
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The Shorts top bar buttons have their glass circles again with the new Shorts header of YouTube
+
+## [V12.30] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Shorts buttons have their glass circles again when YouTube draws all side buttons, or the whole top bar, in a single view (RenderNext)
+
+## [V12.29] (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass circles at the top of Shorts no longer disappear or appear late when a Short is paused or resumed
+* **YouTube - Liquid Glass UI:** The like, comment, share and remix buttons of Shorts have their glass circles again with the new YouTube button layout. The circles are slightly smaller there (34dp) so they do not touch the labels
+
+## [V12.28] (2026-12-25)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The bar styles now look clearly different. Clear lets the page show through, Tinted blurs the text behind for the most readable icons, and Balanced has more vivid colors and a slightly brighter edge
+* **YouTube - Liquid Glass UI:** The custom blur and tint sliders work over their whole range in the dark theme, and the render quality no longer changes the blur
+
+## [V12.27] (2026-12-24)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** One patch now replaces `Liquid Glass navigation`, `Liquid Glass menus` and `Liquid Glass buttons`. If Manager keeps an older patch selection, select `Liquid Glass UI` once
+
+## [V12.26] (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Works with official Morphe Patches 2.8.0-dev.3. If the new official `Liquid glass` patch is also selected, this bundle draws the navigation bar and menus, and the official patch draws the miniplayer and thumbnail badges
+
+## [V12.25.4] (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** The glass circle of the Shorts like button no longer disappears, and the icon and press ripple no longer jump down, while the like animation plays
+
+## [V12.25.3] (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** The bar no longer loses its glass after a video is minimized or the miniplayer is closed
+* **YouTube - Liquid Glass navigation:** A slight scroll no longer hides and shows the bar repeatedly, and the bar no longer turns dark while it comes back over the miniplayer
+
+## [V12.25.2] (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** The video behind the Shorts buttons is no longer copied while the Short is paused
+* **YouTube - Liquid Glass navigation:** The buttons of the bar are measured when the layout changes instead of on every frame
+
+## [V12.25.1] (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Hiding and showing the bar on scroll does less work: the page is not laid out again, the bar is not redrawn on every frame of the animation, and nothing is updated while the bar is hidden
+
+## [V12.25] (2026-12-22)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** When scrolling hides the bottom bar, it now shrinks and fades away, and grows back when it returns, instead of staying on screen at a smaller size. Turn off "Shrink away on scroll" in the Liquid Glass settings to slide it out as before
+
+## [V12.24] (2026-12-22)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** The bottom bar shrinks when scrolling down and grows back when scrolling up, touching the bar, or opening another tab or a video, instead of being hidden on scroll. Turn it off with "Shrink on scroll" in the Liquid Glass settings to hide the bar as before
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Pressing another tab moves the highlight to it, instead of showing a highlight on both tabs
+
+## [V12.23.1] (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Holding the selected tab no longer shows a second, smaller highlight inside the enlarged one, and the press glow is softer in the dark theme so the icon stays readable
+
+## [V12.23] (2026-12-22)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** Dark theme bar matched to the iOS reference photos: evenly darkened clear glass that keeps the detail and colors of the content below, a flat light highlight on the selected tab instead of a separate lens, a softer edge without the thick black outline
+
+## [V12.22.7] (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Removed the temporary diagnostic log (no visual change)
+
+## [V12.22.6] (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** The selected tab no longer shows sharp, distorted pieces of the content below while it is held; it keeps a light blur like the rest of the bar
+
+## [V12.22.5] (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Temporary diagnostic log for the video-behind-the-bar blur (no visual change)
+
 ## [V12.22.4] (2026-12-22)
 
 ### 🐛 Bug Fixes
