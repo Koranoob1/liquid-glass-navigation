@@ -36,6 +36,10 @@ EDITS = [
                 drawnWithCopy = false;
                 return null;
             }
+            // V12.45: also before the first picture, as the video is not copied until the button is seen.
+            if (LiquidGlassPlayer.ENABLED && getCallback() instanceof View host) {
+                watch(host);
+            }
 """, "LiquidGlassSettings"),
     (PLAYER, """        boolean draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
 """, """        boolean draw(Canvas canvas, Bitmap copy, RectF video, RectF shape, Path clip, int alpha, float density) {
@@ -65,6 +69,10 @@ EDITS = [
                     }
 """, "LiquidGlassSettings"),
     (PLAYER, "            keepCopying(glass, video);\n            return shown;", """            if (LiquidGlassPlayer.ENABLED) {
+                // V12.45: also before the first picture, as the video is not copied until the button is seen.
+                if (glass.getCallback() instanceof View host) {
+                    glass.watch(host);
+                }
                 return LiquidGlassVideo.picture(glass, video);
             }
             keepCopying(glass, video);
