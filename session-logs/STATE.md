@@ -14,6 +14,7 @@
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - 이제 Stable도 MicroG 8(`app.morphe.android.gms`)이 필요함(공식 2.8.0부터). MicroG 8.0.0 정식판이 나와 있음: morphe.software/microg.
 - **V12.43(세로에서 가운데 유리 56·40dp, 맨 위 버튼에 36dp 유리) Stable 3.0.267에 배포됨, 실기기 미확인.** 스크린샷에서 볼 것: 접기·전송·자막·설정에 원이 있는지, 자동재생 스위치 뒤에는 없는지.
+- **배터리: 사용자 "좀 닳긴하네"(2026-12-26, 수치 없음).** 버튼이 숨으면 영상 복사가 멈추는 것은 시험으로 확인. 유리 설정을 끄고 비교한 결과 대기.
 - Manager 버전 기록에 Stable도 나오게 하는 수정 배포됨(#267에서 동작 확인). main 배포 뒤 Actions가 dev의 CHANGELOG.md에 Stable 항목을 넣는 커밋을 함. Manager 화면은 미확인.
 - 자동 확인(`track-upstream.yml`)은 60분마다 스스로 이어지고 새 공식 버전을 자동 빌드함(#237로 확인). 추적 실행 1–2개가 waiting인 것은 정상. push 전에는 `build.yml` 실행만 확인.
 
