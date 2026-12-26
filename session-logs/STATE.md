@@ -13,7 +13,7 @@
 - **공식 v2.8.0 정식판이 나옴(2026-12-25). 공식 dev manifest도 2.8.0이라 지금은 main만 배포하고 dev는 `[skip ci]`로 소스만 맞춘다(CLAUDE.md 0장 배포 조건).**
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - 이제 Stable도 MicroG 8(`app.morphe.android.gms`)이 필요함(공식 2.8.0부터). MicroG 8.0.0 정식판이 나와 있음: morphe.software/microg.
-- **V12.46(Shorts 버튼 유리의 일 줄이기) 작업 브랜치에 준비됨, main/dev 승인 대기.** 배포 뒤 볼 것: logcat `v12.46 Shorts video glass in 60 s: copied, drawn`(전에는 둘 다 약 600). 실제 배터리 차이는 미측정.
+- **V12.46(Shorts 버튼 유리의 일 줄이기) 작업 브랜치에 준비됨, 세 공식 버전 빌드·시험 통과, main/dev 승인 대기.** 배포 뒤 볼 것: logcat `v12.46 Shorts video glass in 60 s: copied, drawn`(전에는 둘 다 약 600). 실제 배터리 차이는 미측정.
 - **V12.45(플레이어 버튼 유리의 일 줄이기) Stable 3.0.269에 배포됨, 실기기 미확인.** 볼 것: logcat의 `copy=640x360`(세로)·`768x432`(전체 화면)와 `v12.45 player glass follows the video`, 유리가 버튼과 함께 바로 켜지는지. 실제 배터리 차이는 미측정.
 - **V12.44(설정 창 실시간 유리 미리보기) Stable 3.0.268에 배포됨, 실기기 미확인.** 볼 것: 설정 창 맨 위 미리보기가 슬라이더에 바로 반응하는지, 실제 하단바와 비슷한지.
 - **V12.43(세로에서 가운데 유리 56·40dp, 맨 위 버튼에 36dp 유리) Stable 3.0.267에 배포됨, 실기기 미확인.** 스크린샷에서 볼 것: 접기·전송·자막·설정에 원이 있는지, 자동재생 스위치 뒤에는 없는지.
