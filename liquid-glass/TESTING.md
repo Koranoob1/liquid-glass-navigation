@@ -31,7 +31,10 @@
 - Repatch the same stock YouTube 21.49.124 APK with Liquid Glass enabled using Manager 2.11.0-dev.6 / Patcher 2.9.0-dev.6. Check that APK encoding finishes, then open the runtime Liquid Glass row and test saved preferences, cancel/reset, EN/KO and disabled patch. No new Android strings/arrays or preference XML are added by the optional patch. If encoding still fails, capture the first incremental-encoder warning and complete patch log; do not delete startup animation files.
 
 ## v7.2 settings appearance
-- Open from the settings list and search with the keyboard visible; keyboard should hide. Test dark/light theme, large font, landscape and scroll, all four preset tiles, custom sliders, save/cancel/reset, unchanged save, and restart. Check no extra resource XML or resource IDs are added. Static preview is illustrative and should not create a rendering loop.
+- Open from the settings list and search with the keyboard visible; keyboard should hide. Test dark/light theme, large font, landscape and scroll, all four preset tiles, custom sliders, save/cancel/reset, unchanged save, and restart. Check no extra resource XML or resource IDs are added. The preview should not create a rendering loop.
+
+## v12.44 live preview in the settings
+- Open the Liquid Glass row. The preview shows the real glass over a drawn feed and stays at the top while the settings scroll. Tap each style and drag each Custom slider: the glass changes at once. Drag the preview up and down: the page moves and the glass bends it. Compare with the real bar after saving and restarting. Check dark/light theme, landscape (the preview scrolls with the settings there), the Liquid Glass switch off, cancel (nothing saved) and Android 12 or older (plain tinted bar). With Eco the real bar uses the backdrop of the app, so it can look slightly different.
 
 ## v7.3 pressed effect containment
 - Long-press first, middle and last tabs, then release or cancel; confirm no native pressed feedback extends outside the capsule. Verify icons, badges, outer shadow, system gesture handle, tab long-press actions, landscape/navigation rail and disabled Liquid Glass. Check both native and power-saver rendering. Confirm no new resource changes and no per-frame outline invalidation when geometry is unchanged.

@@ -309,7 +309,7 @@ EDITS = [
     static boolean isEnabled() {"""),
     (YT, "        currentDrawable = new WeakReference<>(glass);", """        if (liquidGlassActive()) {
             int[] p = liquidGlassParameters();
-            glass.configureLiquidGlass(p[0]/10f, p[1]/65f, p[2]/100f, p[3]/40f,
+            glass.configureLiquidGlass(p,
                     Settings.LIQUID_GLASS_POWER_SAVER.get(), Settings.LIQUID_GLASS_TOUCH.get(), Settings.LIQUID_GLASS_QUALITY.get().ordinal());
             glass.setLiquidGlassEnabled(true);
         }
@@ -333,6 +333,14 @@ EDITS = [
         liquidAutoPower = power;
         liquidTouch = touch;
         liquidQuality = Math.max(0,Math.min(2,quality));
+        if (android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassRenderer != null) {
+            ((LiquidGlassRenderer) liquidGlassRenderer).configure(liquidBlur, liquidRefraction, liquidHighlight, liquidOpacity, liquidQuality);
+        }
+    }
+
+    /** V12.44: the four settings in percent (blur, refraction, opacity, reflection), for the bar and for its preview. */
+    public void configureLiquidGlass(int[] p, boolean power, boolean touch, int quality) {
+        configureLiquidGlass(p[0]/10f, p[1]/65f, p[2]/100f, p[3]/40f, power, touch, quality);
     }
     private long liquidPowerCheck = -10000L;
     private boolean liquidPowerSave;
@@ -1243,6 +1251,7 @@ ADDITIONS = {
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassMotion.java": "LiquidGlassMotion.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassTabClip.java": "LiquidGlassTabClip.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/LiquidGlassSettingsDialog.java": "LiquidGlassSettingsDialog.java",
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/LiquidGlassBarPreview.java": "LiquidGlassBarPreview.java",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java": "LiquidGlassRenderer.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassNavigationPatch.kt": "LiquidGlassNavigationPatch.kt",
 }
