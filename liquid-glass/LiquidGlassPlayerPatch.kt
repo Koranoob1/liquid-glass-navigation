@@ -7,6 +7,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patcher.util.registersUsed
+import app.morphe.patches.youtube.interaction.seekbar.customSeekbarThumbPatch
+import app.morphe.patches.youtube.interaction.seekbar.smoothSeekbarPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -15,7 +17,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 val liquidGlassPlayerPatch = patch(
     description = "Draws the video player buttons as Liquid Glass."
 ) {
-    dependsOn(glassPlayerControlButtonsPatch)
+    dependsOn(
+        glassPlayerControlButtonsPatch,
+        // V12.49: these find where the thumb of the seekbar is drawn, and if it is dragged.
+        customSeekbarThumbPatch,
+        smoothSeekbarPatch
+    )
     compatibleWith(COMPATIBILITY_YOUTUBE)
     execute {
         setExtensionIsPatchIncluded("Lapp/morphe/extension/youtube/patches/LiquidGlassPlayer;")

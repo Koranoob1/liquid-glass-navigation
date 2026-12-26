@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.49] (2026-12-27)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The dot of the player seekbar grows into a clear drop of glass while you drag it, which bends the video and the line behind it, and is the dot again when you let go. It is part of the setting "Player button glass"; a custom seekbar thumb is kept
+
 ## [V12.48] (2026-12-26)
 
 ### ✨ New Features

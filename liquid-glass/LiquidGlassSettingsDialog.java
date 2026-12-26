@@ -218,7 +218,7 @@ final class LiquidGlassSettingsDialog {
         // V12.14.1: independent of the bar's Liquid Glass switch; used by the Liquid Glass buttons patch.
         shortsVideo=toggle(performance,tr("Shorts 영상 유리","Shorts video glass"),tr("Shorts 버튼 원에 영상 굴절 (초당 10회 영상 복사, 배터리 사용 증가)","Refract the video in Shorts button circles (copies the video 10 times a second, uses more battery)"),Settings.LIQUID_GLASS_SHORTS_VIDEO.get());
         View playerDivider=new View(context); playerDivider.setBackgroundColor(stroke); add(performance,playerDivider,1,8);
-        playerVideo=toggle(performance,tr("플레이어 버튼 유리","Player button glass"),tr("영상과 함께 움직이는 유리 (버튼이 보일 때만 영상 프레임마다 복사)","Glass that moves with the video (copies each frame of the video, only while the buttons show)"),Settings.LIQUID_GLASS_PLAYER_VIDEO.get());
+        playerVideo=toggle(performance,tr("플레이어 버튼 유리","Player button glass"),tr("버튼과, 잡고 움직이는 재생바 손잡이가 유리로 보임 (보일 때만 영상 프레임마다 복사)","Glass for the buttons and the seekbar thumb while you drag it (copies each frame of the video, only while they show)"),Settings.LIQUID_GLASS_PLAYER_VIDEO.get());
         add(root,text(tr("저장 후 앱을 재시작하면 적용됩니다.","Changes apply after restarting YouTube."),12,secondary,false),-2,12);
         enabled.setOnCheckedChangeListener((b,on)->refresh());
         refresh();

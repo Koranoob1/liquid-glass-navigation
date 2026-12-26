@@ -187,6 +187,11 @@ public final class LiquidGlassVideo {
         return wanted;
     }
 
+    /** The view that is copied. */
+    static View video() {
+        return videoRef.get();
+    }
+
     /** If the first picture is on its way, since the glass was shown a moment ago. */
     static boolean isStarting() {
         return wanted && shown == null && failures == 0;

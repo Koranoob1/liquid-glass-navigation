@@ -137,6 +137,21 @@ EDITS = [
                 }
                 LiquidGlassPlayer.styleTop(controlsLayout);
 """),
+    # V12.49: the thumb of the seekbar is glass while it is dragged.
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomSeekbarThumbPatch.java", "        if (Settings.CUSTOM_SEEKBAR_THUMB.get() && seekbarViewRef.get() != view) {\n",
+     "        if ((Settings.CUSTOM_SEEKBAR_THUMB.get() || LiquidGlassPlayer.ENABLED) && seekbarViewRef.get() != view) {\n"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomSeekbarThumbPatch.java", """            Logger.printException(() -> "drawCircle failure", ex);
+        }
+
+        canvas.drawCircle(cx, cy, radius, paint);
+""", """            Logger.printException(() -> "drawCircle failure", ex);
+        }
+
+        if (LiquidGlassSeekbar.drawThumb(seekbarViewRef.get(), canvas, cx, cy, radius, paint)) return;
+        canvas.drawCircle(cx, cy, radius, paint);
+"""),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/SeekbarThumbnailPreviewPatch.java", "        if (preview == null) return;\n\n        // The preview is laid out after",
+     "        if (preview == null) return;\n        LiquidGlassSeekbar.onBoard(preview);\n\n        // The preview is laid out after"),
     # V12.38: when the miniplayer is closed, YouTube moves the bar out of the screen at once and then slides it in again.
     # Until 2.8.0-dev.6, which never lets it, the official patch only stopped that if the bar is not hidden by scrolling.
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java", """    public static boolean disableAutoHidingNavigationBar() {
@@ -1249,6 +1264,7 @@ EDITS = [
         }"""),
 ]
 ADDITIONS = {
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassSeekbar.java": "LiquidGlassSeekbar.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassPlayer.java": "LiquidGlassPlayer.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassVideo.java": "LiquidGlassVideo.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/LiquidGlassPlayerPatch.kt": "LiquidGlassPlayerPatch.kt",

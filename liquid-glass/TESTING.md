@@ -344,3 +344,11 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Liquid Glass settings, render quality "Eco", restart: the glass of the player buttons follows the video a bit less smoothly, but its picture is never older than about a tenth of a second. It comes and goes, swells when touched and has the same look as before.
 - "Balanced" and "High": as smooth as before.
 - logcat: `v12.48 player glass follows the video; pictures/s=... slow` with 12 to 17 pictures a second for "Eco" (also when the device is warm), and up to about 30 without `slow` otherwise.
+
+## V12.49 seekbar thumb of glass while it is dragged
+- At rest the thumb is the dot of the app, also while the buttons are shown. Drag it: it must grow into a capsule of about 44x30dp with no jump, show the video and the line through it, and be the dot again when it is let go. Test portrait (half of it is over the page, dark and light theme) and full screen.
+- It must not be cut off at the top or the bottom. `v12.49 seekbar glass; bar=WxH line=Y dot=A/B` in logcat has the size of the view.
+- The brightness in the glass must match the video beside it, also when the app darkens the video while the seekbar is dragged.
+- Hold it still for 5 seconds over a paused video: it stays glass. After it is let go, the video must not be copied any more (`pictures/s` lines only while something is glass).
+- Power saver, "Player button glass" off, a video with DRM, Shorts and the miniplayer: the dot of the app. A custom seekbar thumb (official setting) is drawn instead of the glass.
+- "Seekbar thumbnail preview" off in full screen, where the app covers the video with a preview: the glass should show that preview.

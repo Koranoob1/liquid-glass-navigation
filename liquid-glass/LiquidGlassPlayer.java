@@ -539,6 +539,7 @@ public final class LiquidGlassPlayer {
         if (!ENABLED || failed) return false;
         boolean top = false, others = false;
         for (Drawable glass : drawn) {
+            if (glass instanceof LiquidGlassSeekbar.Knob knob && knob.isSeen()) return true;
             if (!(glass.getCallback() instanceof View host)) continue;
             final boolean isTop = atTheTop.containsKey(host);
             if (!isTop) others = true;
@@ -562,6 +563,7 @@ public final class LiquidGlassPlayer {
      * time on them changes, and each time started the copies again. Once such a button is seen, it asks before that frame.
      */
     static boolean isWorthACopy(Drawable glass, Iterable<? extends Drawable> all) {
+        if (glass instanceof LiquidGlassSeekbar.Knob knob) return knob.isSeen();
         if (!(glass.getCallback() instanceof View host)) return true;
         return isSeen(host) && (!atTheTop.containsKey(host) || isShown(all));
     }
@@ -646,6 +648,24 @@ public final class LiquidGlassPlayer {
             Log.w("LiquidGlassNavigation", "v12.33 player glass off", ex);
             return false;
         }
+    }
+
+    /**
+     * V12.49: how much light the dark layers over the video leave at the top and at the bottom of a shape on a view that has
+     * no button of its own. Not guessed if they are not found: while the seekbar is dragged the app hides most of them.
+     */
+    static void lightLeft(View host, RectF shape, RectF video, float[] left) {
+        left[0] = left[1] = 1;
+        if (shades != null) {
+            sharedAlpha = sharedAlpha(host);
+            for (Shade shade : shades) {
+                if (!shade.update(host)) continue;
+                left[0] *= 1 - shade.at(shape.centerX(), shape.top);
+                left[1] *= 1 - shade.at(shape.centerX(), shape.bottom);
+            }
+        }
+        left[0] *= 1 - dusk.at(shape.top, video);
+        left[1] *= 1 - dusk.at(shape.bottom, video);
     }
 
     /** Logs how dark the video is taken to be, in percent from its top to its bottom, once for each size of the video. */
