@@ -963,6 +963,14 @@ public final class LiquidGlassButtons {
             uniform float4 circle;
             uniform float2 refraction;
             uniform float blurPx;
+            uniform float4 videoEdges;
+            // V12.47: nothing but black is beside the video. The copy ends there, and its last line of pixels went on
+            // through all circles below a video that is not as tall as the screen, so they all had the same color.
+            half3 behind(float2 q) {
+                float2 in2 = clamp((q - videoEdges.xy) / (blurPx * 0.4) + 0.5, 0.0, 1.0)
+                        * clamp((videoEdges.zw - q) / (blurPx * 0.4) + 0.5, 0.0, 1.0);
+                return video.eval(q).rgb * half(in2.x * in2.y);
+            }
             half4 main(float2 p) {
                 float2 d = p - circle.xy;
                 float dist = length(d);
@@ -977,11 +985,11 @@ public final class LiquidGlassButtons {
                 }
                 // V12.31: frosted like the user's reference: two rings of samples, then an even light film.
                 // Bright video is dimmed more, so the white icons stay readable.
-                half3 c3 = video.eval(q).rgb * half(0.1);
+                half3 c3 = behind(q) * half(0.1);
                 for (int i = 0; i < 8; i++) {
                     float a = float(i) * 0.7853982;
-                    c3 += video.eval(q + float2(cos(a), sin(a)) * blurPx).rgb * half(0.05)
-                            + video.eval(q + float2(cos(a + 0.39), sin(a + 0.39)) * blurPx * 0.5).rgb * half(0.0625);
+                    c3 += behind(q + float2(cos(a), sin(a)) * blurPx) * half(0.05)
+                            + behind(q + float2(cos(a + 0.39), sin(a + 0.39)) * blurPx * 0.5) * half(0.0625);
                 }
                 float luma = dot(float3(c3), float3(0.2126, 0.7152, 0.0722));
                 c3 = c3 * half(0.88 - 0.33 * smoothstep(0.3, 0.8, luma)) + half3(0.125);
@@ -1007,6 +1015,8 @@ public final class LiquidGlassButtons {
         private android.graphics.Bitmap front, back;
         // Window rectangle of the area the front bitmap holds.
         private final RectF frontWindow = new RectF();
+        // V12.47: where the whole video was in the window then.
+        private final RectF frontVideo = new RectF();
         private boolean running, busy, shaderDirty, powerSave, warm;
         private long interval = INTERVAL_MS, lastLook;
         private int lastX, lastY;
@@ -1077,7 +1087,18 @@ public final class LiquidGlassButtons {
             float top = Math.max(layerAt[1] + regionInLayer.top, videoAt[1]);
             float right = Math.min(layerAt[0] + regionInLayer.right, videoAt[0] + video.getWidth());
             float bottom = Math.min(layerAt[1] + regionInLayer.bottom, videoAt[1] + video.getHeight());
-            if (right - left < 8f || bottom - top < 8f) return;
+            if (right - left < 8f || bottom - top < 8f) {
+                // V12.47: no circle is over the video, such as a wide one, or the player has another video view now.
+                // The picture of the last Short is not kept: the even film is right over black.
+                videoRef = new WeakReference<>(null);
+                nextSearch = now + 1000L;
+                if (front != null) {
+                    front = null;
+                    frontShader = null;
+                    layer.redraw();
+                }
+                return;
+            }
             // V12.25.2: a paused Short shows the frame that was copied last, so no copy and no redraw.
             if (still && front != null && frontWindow.left == left && frontWindow.top == top
                     && frontWindow.right == right && frontWindow.bottom == bottom) return;
@@ -1102,6 +1123,7 @@ public final class LiquidGlassButtons {
             if (backParts == null || backParts.length != partCount) backParts = new int[partCount];
             final int[] parts = backParts;
             final RectF window = new RectF(left, top, right, bottom);
+            final RectF whole = new RectF(videoAt[0], videoAt[1], videoAt[0] + video.getWidth(), videoAt[1] + video.getHeight());
             final Rect source = new Rect(src);
             final android.view.SurfaceView from = video;
             busy = true;
@@ -1110,10 +1132,10 @@ public final class LiquidGlassButtons {
                     android.view.PixelCopy.request(from, source, target,
                             result -> {
                                 if (result == android.view.PixelCopy.SUCCESS) average(target, parts);
-                                main.post(() -> copied(result, target, parts, window));
+                                main.post(() -> copied(result, target, parts, window, whole));
                             }, copyHandler());
                 } catch (RuntimeException e) {
-                    main.post(() -> copied(android.view.PixelCopy.ERROR_UNKNOWN, target, parts, window));
+                    main.post(() -> copied(android.view.PixelCopy.ERROR_UNKNOWN, target, parts, window, whole));
                 }
             });
         }
@@ -1170,7 +1192,7 @@ public final class LiquidGlassButtons {
             return false;
         }
 
-        private void copied(int result, android.graphics.Bitmap bitmap, int[] parts, RectF window) {
+        private void copied(int result, android.graphics.Bitmap bitmap, int[] parts, RectF window, RectF whole) {
             busy = false;
             ShortsLayer layer = layerRef.get();
             if (!running || layer == null) return;
@@ -1189,13 +1211,14 @@ public final class LiquidGlassButtons {
                 return;
             }
             failures = 0;
-            count(front == null || !window.equals(frontWindow) || isChanged(parts, frontParts));
+            count(front == null || !window.equals(frontWindow) || !whole.equals(frontVideo) || isChanged(parts, frontParts));
             if (interval != INTERVAL_MS) return;
             back = front;
             front = bitmap;
             backParts = frontParts;
             frontParts = parts;
             frontWindow.set(window);
+            frontVideo.set(whole);
             if (lens == null) {
                 lens = new android.graphics.RuntimeShader(LENS);
                 paint.setShader(lens);
@@ -1245,6 +1268,8 @@ public final class LiquidGlassButtons {
                 shaderMatrix.set(matrix);
                 frontShader.setLocalMatrix(shaderMatrix);
                 lens.setInputShader("video", frontShader);
+                lens.setFloatUniform("videoEdges", frontVideo.left - layerLocation[0], frontVideo.top - layerLocation[1],
+                        frontVideo.right - layerLocation[0], frontVideo.bottom - layerLocation[1]);
                 shaderDirty = false;
             }
             return true;
@@ -1273,29 +1298,38 @@ public final class LiquidGlassButtons {
             return powerSave;
         }
 
-        // The shown SurfaceView with a valid surface behind the circles (bounded walk).
+        // The shown SurfaceView with a valid surface behind the circles (bounded walk). V12.47: the one behind most of
+        // their column, as the middle of the column can be below a video that is not as tall as the screen.
         private android.view.SurfaceView findVideo(ShortsLayer layer) {
             layer.getLocationInWindow(layerAt);
-            int cx = Math.round(layerAt[0] + regionInLayer.centerX()), cy = Math.round(layerAt[1] + regionInLayer.centerY());
+            final RectF column = new RectF(regionInLayer);
+            column.offset(layerAt[0], layerAt[1]);
             searchBudget = 800;
-            return findVideo(layer.getRootView(), cx, cy, 0);
+            foundVideo = null;
+            foundArea = 64f;
+            findVideo(layer.getRootView(), column, 0);
+            final android.view.SurfaceView found = foundVideo;
+            foundVideo = null;
+            return found;
         }
 
-        private android.view.SurfaceView findVideo(View v, int cx, int cy, int depth) {
-            if (searchBudget-- <= 0 || depth > 48 || v.getVisibility() != View.VISIBLE) return null;
+        private android.view.SurfaceView foundVideo;
+        private float foundArea;
+
+        private void findVideo(View v, RectF column, int depth) {
+            if (searchBudget-- <= 0 || depth > 48 || v.getVisibility() != View.VISIBLE) return;
             if (v instanceof android.view.SurfaceView sv) {
-                if (!sv.getHolder().getSurface().isValid()) return null;
+                if (!sv.getHolder().getSurface().isValid()) return;
                 sv.getLocationInWindow(videoAt);
-                return cx >= videoAt[0] && cy >= videoAt[1]
-                        && cx < videoAt[0] + sv.getWidth() && cy < videoAt[1] + sv.getHeight() ? sv : null;
-            }
-            if (v instanceof ViewGroup g) {
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    android.view.SurfaceView found = findVideo(g.getChildAt(i), cx, cy, depth + 1);
-                    if (found != null) return found;
+                final float width = Math.min(column.right, videoAt[0] + sv.getWidth()) - Math.max(column.left, videoAt[0]);
+                final float height = Math.min(column.bottom, videoAt[1] + sv.getHeight()) - Math.max(column.top, videoAt[1]);
+                if (width > 0f && height > 0f && width * height > foundArea) {
+                    foundArea = width * height;
+                    foundVideo = sv;
                 }
+            } else if (v instanceof ViewGroup g) {
+                for (int i = 0; i < g.getChildCount(); i++) findVideo(g.getChildAt(i), column, depth + 1);
             }
-            return null;
         }
 
         private static synchronized android.os.Handler copyHandler() {

@@ -334,3 +334,8 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - The circles look and move as before: while swiping, after a like, with the clear screen, over image posts and with the added buttons. The buttons and the video below them still react to touch.
 - A video that hardly changes behind the buttons: the circles follow a cut within about 0.2 seconds.
 - logcat, twice for each start of the app after a minute of Shorts: `v12.46 Shorts video glass in 60 s: copied ..., drawn ...`. Before, both were about 600.
+
+## V12.47 Shorts videos that are not as tall as the screen
+- A square video: the buttons over the video have its colors, those over the black below it are dark like the circles at the top. A button on the edge is dark from there.
+- A wide video that no button is over: all circles are dark, also right after a Short that fills the screen, and get the colors again with the next one that does.
+- A video that fills the screen looks as before.

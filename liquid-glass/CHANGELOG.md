@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.47] (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Shorts buttons below a video that is not as tall as the screen all had the color of the bottom edge of the video. The glass of each button now shows what is really behind it, and a color of the last Short no longer stays if no button is over the video
+
 ## [V12.46] (2026-12-26)
 
 ### 🐛 Bug Fixes
