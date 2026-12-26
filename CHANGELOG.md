@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.276-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.276-dev.1) (2026-12-26)
+
+<!-- liquid-glass: V12.48 -->
+<!-- upstream: v2.9.0-dev.1 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The render quality "Eco" now also lowers the battery use of the player button glass: it follows the video about 15 times a second instead of up to 30, so it is a bit less smooth. Balanced and High are as before
+
 ## [3.0.275-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.275-dev.1) (2026-12-26)
 
 <!-- liquid-glass: V12.47 -->

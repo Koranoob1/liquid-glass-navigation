@@ -1,11 +1,11 @@
 {
-  "version": "3.0.275-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.275-dev.1/patches-3.0.275-dev.1.mpp",
-  "created_at": "2026-12-26T11:34:21+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** Shorts buttons below a video that is not as tall as the screen all had the color of the bottom edge of the video. The glass of each button now shows what is really behind it, and a color of the last Short no longer stays if no button is over the video\n\n---\n\nUnofficial Liquid Glass Navigation build from 809573ac74dd7a5bcdefcff00e2dd00e9e5c6102; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.276-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.276-dev.1/patches-3.0.276-dev.1.mpp",
+  "created_at": "2026-12-26T14:49:37+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The render quality \"Eco\" now also lowers the battery use of the player button glass: it follows the video about 15 times a second instead of up to 30, so it is a bit less smooth. Balanced and High are as before\n\n---\n\nUnofficial Liquid Glass Navigation build from 4b6c6c3ebc2917bd507a9f0e9a561f6912074b88; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.1",
   "upstream_commit": "68e450279703dda7281423f46971771bd5ef681a",
-  "source_commit": "809573ac74dd7a5bcdefcff00e2dd00e9e5c6102"
+  "source_commit": "4b6c6c3ebc2917bd507a9f0e9a561f6912074b88"
 }
