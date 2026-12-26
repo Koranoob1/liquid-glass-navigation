@@ -184,7 +184,9 @@ public final class LiquidGlassPlayer {
     /** What is at the top of the player and has no round glass, such as the switch of autoplay. */
     private static final Map<View, Boolean> withoutCircle = new WeakHashMap<>();
     private static int castId;
-    private static boolean topFailed;
+    private static boolean topFailed, topReported;
+    /** The buttons at the top of the player that got a circle here. */
+    private static final Map<View, Boolean> atTheTop = new WeakHashMap<>();
 
     private LiquidGlassPlayer() {
     }
@@ -529,15 +531,44 @@ public final class LiquidGlassPlayer {
         return warm;
     }
 
-    /** If one of the glasses is still shown, also over a paused video, which may be zoomed. */
+    /**
+     * If one of the glasses is still shown, also over a paused video, which may be zoomed. V12.45: not if only buttons at the
+     * top are, which the app may leave there while it hides the player's own, and the video was then copied all the time.
+     */
     static boolean isShown(Iterable<? extends Drawable> drawn) {
         if (!ENABLED || failed) return false;
+        boolean top = false, others = false;
         for (Drawable glass : drawn) {
-            if (!(glass.getCallback() instanceof View host) || !host.isShown()
-                    || host.getWindowVisibility() != View.VISIBLE) continue;
-            if (shownAlpha(host) > 0.01f) return true;
+            if (!(glass.getCallback() instanceof View host)) continue;
+            final boolean isTop = atTheTop.containsKey(host);
+            if (!isTop) others = true;
+            if (!isSeen(host)) continue;
+            if (!isTop) return true;
+            top = true;
         }
-        return false;
+        if (top && others && !topReported) {
+            topReported = true;
+            Log.i("LiquidGlassNavigation", "v12.45 only buttons at the top are left; the video is not copied for them");
+        }
+        return top && !others;
+    }
+
+    private static boolean isSeen(View host) {
+        return host.isShown() && host.getWindowVisibility() == View.VISIBLE && shownAlpha(host) > 0.01f;
+    }
+
+    /**
+     * V12.45: if the copies are started for a glass. The app also draws buttons it has made transparent, such as when the
+     * time on them changes, and each time started the copies again. Once such a button is seen, it asks before that frame.
+     */
+    static boolean isWorthACopy(Drawable glass, Iterable<? extends Drawable> all) {
+        if (!(glass.getCallback() instanceof View host)) return true;
+        return isSeen(host) && (!atTheTop.containsKey(host) || isShown(all));
+    }
+
+    /** If a glass is that of a button at the top of the player, see {@link #styleTop}. */
+    static boolean isAtTheTop(Drawable glass) {
+        return glass.getCallback() instanceof View host && atTheTop.containsKey(host);
     }
 
     /**
@@ -787,6 +818,7 @@ public final class LiquidGlassPlayer {
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(Math.round(255 * APP_OPACITY) << 24);
+        atTheTop.put(view, true);
         view.setBackground(HidePlayerOverlayButtonsPatch.styleButtonBackground(new TopCircle(circle, Math.round(TOP * density))));
     }
 

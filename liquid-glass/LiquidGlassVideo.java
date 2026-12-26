@@ -38,10 +38,16 @@ import java.util.WeakHashMap;
  */
 public final class LiquidGlassVideo {
     /**
-     * The longer side of the copy. A video of 1080 lines is copied at exactly half its size, so that small text neither
-     * breaks nor flickers.
+     * V12.45: the longer side of the copy, for a video that fills the screen in landscape and for a smaller one. It was 960
+     * for both. Each copy is read back from the GPU and given to it again, so this is most of what the glass costs. Compared
+     * through the blur of the lens: small text keeps its edges and flickers no more than before, but breaks at 540 and 480.
      */
-    private static final int SIZE = 960;
+    private static final int SIZE = 768, SMALL_SIZE = 640, SMALL_VIDEO = 1600;
+    /** V12.45: at least this long from one copied frame to the next: all of a video with 30 a second, every second of 60. */
+    private static final long GAP = 25;
+    /** V12.45: a video that did not change in as many copies is looked at 10 times a second, until it does. */
+    private static final int STILL = 15;
+    private static final long STILL_GAP = 100;
     /** The codec queues a frame a moment after it was told to show it, as found by the official ambient mode. */
     private static final long QUEUE_MS = 6;
     /** A frame is given to the screen less than this before it is seen. */
@@ -67,7 +73,8 @@ public final class LiquidGlassVideo {
     /** When the last frame is seen, on the clock of System.nanoTime(), and when it was given to the screen. */
     private static volatile long frameSeenAt, lastFrame;
     /** The time from one copied frame to the next, at least, and when the last one was given to the screen. */
-    private static volatile long gap;
+    private static volatile long gap = GAP;
+    private static volatile boolean still;
     private static volatile long lastCopied;
     /** If the device is warm, where 15 pictures a second have to do. */
     private static volatile boolean warm;
@@ -80,6 +87,8 @@ public final class LiquidGlassVideo {
 
     // Worker thread.
     private static boolean copying, copyAgain, retried;
+    /** How many copies in a row had the same picture. */
+    private static int same;
     private static long started;
     /** The last picture that was copied, which the next one is compared with, and what it was copied for. */
     private static Bitmap newest;
@@ -119,8 +128,7 @@ public final class LiquidGlassVideo {
         frameSeenAt = seenAt;
         lastFrame = now;
         Handler handler = worker;
-        // Every second frame of a video with 50 or 60 of them, if copying each would take over a third of the time.
-        if (handler == null || now - lastCopied < (warm ? 60 : gap)) return;
+        if (handler == null || now - lastCopied < (still ? STILL_GAP : warm ? 60 : gap)) return;
         lastCopied = now;
         handler.removeCallbacks(copyFrame);
         handler.postDelayed(copyFrame, QUEUE_MS);
@@ -137,9 +145,11 @@ public final class LiquidGlassVideo {
             stop();
             videoRef = new WeakReference<>(video);
         }
+        if (!wanted && !LiquidGlassPlayer.isWorthACopy(glass, glasses)) return null;
         final int width = video.getWidth(), height = video.getHeight();
         if (width <= 0 || height <= 0) return shown;
-        final float scale = Math.min(1f, (float) SIZE / Math.max(width, height));
+        final int longer = Math.max(width, height);
+        final float scale = Math.min(1f, (float) (longer < SMALL_VIDEO ? SMALL_SIZE : SIZE) / longer);
         copyWidth = Math.max(1, Math.round(width * scale));
         copyHeight = Math.max(1, Math.round(height * scale));
         if (!wanted) {
@@ -149,11 +159,14 @@ public final class LiquidGlassVideo {
                 worker = new Handler(thread.getLooper());
             }
             main.removeCallbacks(trim);
-            gap = 9;
+            gap = GAP;
+            still = false;
             failures = 0;
             lastChange = SystemClock.uptimeMillis();
             wanted = true;
             main.post(() -> LiquidGlassPlayer.onShown(video));
+            // Those drawn before this have the black shape of the app.
+            main.post(LiquidGlassVideo::redraw);
             copyWithoutFrame(video);
             main.removeCallbacks(tick);
             main.postDelayed(tick, 50);
@@ -175,6 +188,9 @@ public final class LiquidGlassVideo {
         View video = videoRef.get();
         if (video == null || !video.isAttachedToWindow() || !LiquidGlassPlayer.isShown(glasses)) {
             stop();
+            // What is left at the top is drawn without the last picture, which no longer moves with the video. Only that: a
+            // button that the app made transparent would start the copies again when it is drawn.
+            for (Drawable glass : glasses) if (LiquidGlassPlayer.isAtTheTop(glass)) glass.invalidateSelf();
             return;
         }
         if (LiquidGlassPlayer.isPaused(video)) {
@@ -271,8 +287,7 @@ public final class LiquidGlassVideo {
                 PixelCopy.request(video, bitmap, result -> {
                     cost += (Math.min(50, SystemClock.uptimeMillis() - now) - cost) * 0.1f;
                     if (cost > 16) gap = 60;
-                    else if (cost > 6) gap = 25;
-                    else if (cost < 4.5f) gap = 9;
+                    else if (cost < 12) gap = GAP;
                     onCopied(result == PixelCopy.SUCCESS, bitmap, seenAt, of);
                 }, worker);
                 return;
@@ -303,6 +318,7 @@ public final class LiquidGlassVideo {
             if (last != null && bitmap.sameAs(last)) {
                 // The glass over a still video is not drawn again. In a moving one, the frame was queued later than usual.
                 give(bitmap);
+                if (seenAt != 0 && ++same >= STILL) still = true;
                 if (seenAt != 0 && !retried && !again && now - newestAt < 100) {
                     retried = true;
                     worker.postDelayed(copyFrame, QUEUE_MS);
@@ -312,7 +328,8 @@ public final class LiquidGlassVideo {
                 newest = bitmap;
                 newestOf = of;
                 newestAt = now;
-                retried = false;
+                retried = still = false;
+                same = 0;
                 bitmap.prepareToDraw();
                 main.post(() -> onPicture(bitmap, seenAt, of));
             }
@@ -372,7 +389,7 @@ public final class LiquidGlassVideo {
         }
         if (pictures != 49 || reports >= 3) return;
         reports++;
-        Log.i("LiquidGlassNavigation", "v12.41 player glass follows the video; pictures/s="
+        Log.i("LiquidGlassNavigation", "v12.45 player glass follows the video; pictures/s="
                 + Math.round(480_000f / Math.max(1, now - firstPicture)) / 10f + " copy=" + Math.round(cost) + "ms "
                 + (ofFrame ? "behind=" + behind + "/48" : "timed"));
     }
