@@ -1,17 +1,17 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-26 20:29 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
+마지막 갱신: 2026-12-26 20:33 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
 
 ## 지금 상태 (새 세션은 여기부터)
 
 | 채널 | 버전 | 소스 | 공식 | Actions |
 |---|---|---|---|---|
 | Stable (main) | 3.0.272 | a686934 (V12.46) | v2.8.0 | #272 |
-| Prerelease (dev) | 3.0.274-dev.1 | b3f24b8 (V12.46) | v2.9.0-dev.1 | #274 |
+| Prerelease (dev) | 3.0.275-dev.1 | 809573a (V12.47) | v2.9.0-dev.1 | #275 |
 
-- Stable은 V12.46(2.9 anchor 수정 없음), dev는 V12.46 + 2.9 anchor 수정. 사용자 기기는 YouTube 21.50(실험)으로 추정.
-- **main 동결(사용자 결정 2026-12-26): 공식 정식판이 새로 나올 때까지 main에는 아무것도 push하지 않는다(문서 포함). 그동안 코드는 dev, 문서는 dev와 작업 브랜치에만 넣는다.** 공식 정식판이 나오면 V12.47과 `apply.py`의 2.9 anchor 수정을 main에 옮겨야 한다(안 옮기면 main 자동 빌드가 실패함). 그때도 승인은 따로 받는다.
-- **V12.47(영상보다 아래에 있는 Shorts 버튼이 모두 같은 회색이던 것) 작업 브랜치에 준비됨, dev 승인 대기.**
+- Stable은 V12.46(2.9 anchor 수정 없음), dev는 V12.47 + 2.9 anchor 수정. 사용자 기기는 YouTube 21.50(실험)으로 추정.
+- **main 동결(사용자 결정 2026-12-26): 공식 정식판이 새로 나올 때까지 main에는 아무것도 push하지 않는다(문서 포함). 코드와 문서는 dev와 작업 브랜치에만 넣는다. 그래서 main에 있는 STATE·CLAUDE·세션 로그는 옛것이고 dev 것이 최신이다.** 공식 정식판이 나오면 V12.47과 `apply.py`의 2.9 anchor 수정을 main에 옮겨야 한다(안 옮기면 main 자동 빌드가 실패함). 그때도 승인은 따로 받는다.
+- **V12.47(영상보다 아래에 있는 Shorts 버튼이 모두 같은 회색이던 것) Prerelease 3.0.275-dev.1에 배포됨, 실기기 미확인.** 볼 것: 정사각형 쇼츠에서 영상 밖 버튼이 어두운지, 가로 영상에서 이전 쇼츠 색이 안 남는지. 하트·댓글이 둘 다 밝은 배경 위면 비슷한 회색인 것은 정상.
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - 이제 Stable도 MicroG 8(`app.morphe.android.gms`)이 필요함(공식 2.8.0부터). MicroG 8.0.0 정식판이 나와 있음: morphe.software/microg.
 - **V12.46(Shorts 버튼 유리의 일 줄이기) Stable 3.0.272에 배포됨, 실기기 미확인.** 볼 것: logcat `v12.46 Shorts video glass in 60 s: copied, drawn`(전에는 둘 다 약 600). 실제 배터리 차이는 미측정.
