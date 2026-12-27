@@ -1,11 +1,11 @@
 {
-  "version": "3.0.279-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.279-dev.1/patches-3.0.279-dev.1.mpp",
-  "created_at": "2026-12-27T05:09:32+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The drop of glass on the player seekbar (V12.49) is taken out, as it looked like a solid pill and covered the line and the \"most replayed\" graph. The dot of the app is back\n\n---\n\nUnofficial Liquid Glass Navigation build from 7982d7815d794b77928d7ee6933482217a135d68; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.280-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.280-dev.1/patches-3.0.280-dev.1.mpp",
+  "created_at": "2026-12-27T05:37:29+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The glass of the navigation bar is now drawn by our own code instead of inside the official capsule, so new official versions break it less often. It looks and moves as before\n\n---\n\nUnofficial Liquid Glass Navigation build from 3183deefef8b02863d0f8c396f8cf5278e638cd9; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.1",
   "upstream_commit": "68e450279703dda7281423f46971771bd5ef681a",
-  "source_commit": "7982d7815d794b77928d7ee6933482217a135d68"
+  "source_commit": "3183deefef8b02863d0f8c396f8cf5278e638cd9"
 }
