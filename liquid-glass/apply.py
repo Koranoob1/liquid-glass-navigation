@@ -30,6 +30,13 @@ EDITS = [
                 return;
             }
 """),
+    # V12.57: the glass of the heatmap (since v2.9.0-dev.2) follows the official setting only. ENABLED is also true for
+    # our buttons, which would turn it on, with copies of the video of its own, for those who did not ask for it.
+    (PLAYER, """    public static void onDrawHeatmap(View heatmap) {
+        if (!ENABLED) {
+""", """    public static void onDrawHeatmap(View heatmap) {
+        if (!ENABLED || !Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()) {
+""", "public static void onDrawHeatmap("),
     # V12.35: finds how dark the app makes the video around the glass.
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomPlayerOverlayOpacityPatch.java", "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);",
      "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);\n        LiquidGlassPlayer.onScrim(scrimOverlay);"),
@@ -101,7 +108,11 @@ EDITS = [
     # included, ours draws it and the official one keeps the miniplayer and the thumbnail badges.
     (OFFICIAL, "        return isPatchIncluded() && enabled && applyNavbar;", """        return isPatchIncluded() && enabled && applyNavbar
                 && !(app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isPatchIncluded()
-                && Settings.LIQUID_GLASS_ENABLED.get());""", "?"),
+                && Settings.LIQUID_GLASS_ENABLED.get());""", "enabled && applyNavbar"),
+    # Since v2.9.0-dev.2 it reads its settings directly.
+    (OFFICIAL, "        return isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR);", """        return isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)
+                && !(app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isPatchIncluded()
+                && Settings.LIQUID_GLASS_ENABLED.get());""", "!enabled && applyNavbar"),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));

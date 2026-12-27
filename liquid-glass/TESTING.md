@@ -359,6 +359,7 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Hold like, comments, share and remix: the circle ends just above its count or name and below the text of the button above. The icon looks centered in it.
 - With an added button (clear screen) in the column: hold like, the circle stays below the text of the added button.
 - An image post: the same.
+- Official 2.9.0-dev.2 and later, with the official glass player buttons off: the heatmap above the seekbar is drawn by the app as before while seeking, not as glass.
 
 ## V12.56 held buttons at the top, on image posts, and not missed
 - Hold search and more at the top of a Short: the circle grows a little (less than those on the right, as it is close to the edge of the screen and to the next button), is not cut off at any side, and goes back. No grey disc of the app in it.
