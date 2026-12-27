@@ -31,7 +31,7 @@
 ### 검증된 작업 절차
 - **Stable 배포 기준(사용자 결정 2026-12-27, 같은 날 보완)**: 공식 정식판을 기다리지 않는다. 대신 실기기에서 괜찮다는 확인을 받아도 바로 main(Stable)에 올리지 않는다. dev(Prerelease)에 여러 기능과 버그 수정을 모아 두고, 마지막 변경 뒤 사용자가 3일 동안 버그 없이 쓰면 한꺼번에 올린다(버그가 나오면 고친 버전부터 다시 3일). "괜찮아" 같은 확인은 main 반영 승인이 아니다. 올리기 전에 무엇을 올릴지 적어 묻고, 사용자가 Stable에 올리라고 해야 올린다. 확인 전인 변경은 올리지 않는다. Stable은 계속 공식 정식판 소스 위에 빌드한다(공식 새 패치 자동 반영도 그대로).
 - **핫픽스(사용자 결정 2026-12-27)**: 새 기능과 모양 변경은 모르페처럼 dev에 모아 Stable에 한꺼번에 내지만, Stable을 쓰는 사람에게 지금 문제가 되는 것(앱 종료, 기능 고장, 공식 새 버전에서 빌드 실패)은 모으지도 3일을 기다리지도 않는다. main의 지금 코드 위에 그 수정만 올리고(dev의 새 기능은 섞지 않음) dev에도 같은 수정을 넣는다. main 반영 전에 묻는 것은 같다.
-- **공식 코드에서 독립(사용자 결정 2026-12-27)**: 유리 코드는 우리 파일에 두고, 공식 파일은 연결하는 곳(되도록 메서드 첫 줄)만 고친다. 공식 클래스 속의 그리기 코드에 끼워 넣지 않는다. 옮길 때는 모양과 동작을 바꾸지 않고, 옮기기 전후를 같은 장면으로 그려 화소와 복사 횟수를 비교한다. 플레이어 버튼은 끝남(V12.50, 23곳 → 4곳).
+- **공식 코드에서 독립(사용자 결정 2026-12-27)**: 유리 코드는 우리 파일에 두고, 공식 파일은 연결하는 곳(되도록 메서드 첫 줄)만 고친다. 공식 클래스 속의 그리기 코드에 끼워 넣지 않는다. 옮길 때는 모양과 동작을 바꾸지 않고, 옮기기 전후를 같은 장면으로 그려 화소와 복사 횟수를 비교한다. 플레이어 버튼(V12.50, 23곳 → 4곳)과 하단바(V12.52, 36곳 → 12곳)는 끝남. 남은 것은 Shorts 버튼과 메뉴.
 - **Prerelease 배포 조건(사용자 결정, 위 Stable 기준에 맞춰 2026-12-27 보완)**: 실기기 확인이 안 된 우리 변경이 있으면 공식 dev가 Stable과 같은 버전이어도 dev에 먼저 배포한다. 그런 변경이 없을 때는 다음을 따른다. 공식 dev manifest 버전이 `-dev.N`(공식 Stable보다 새 Prerelease)일 때만 dev를 빌드·배포한다. 공식 dev가 Stable과 같은 버전이면 main만 배포하고, 같은 기능 코드는 dev에 `[skip ci]` cherry-pick으로 소스만 맞춘다(다음 공식 Prerelease 자동 빌드가 옛 코드로 나가지 않게). 이 경우만 코드 커밋에 `[skip ci]`를 쓴다. main/dev push 승인 규칙은 그대로다.
 - **코드 배포**: push 직전에 공식 main/dev manifest 버전을 다시 확인한다. 시험한 태그보다 새 버전이면 그 태그로 이식 2회와 로컬 빌드를 먼저 통과시킨다(앵커가 바뀌면 배포가 실패함). 그다음 `git checkout -B main-apply origin/main` → 변경 커밋(또는 작업 브랜치 커밋 cherry-pick) → `git push origin HEAD:refs/heads/main` → Actions에 새 run 번호가 붙었는지 확인 → `git checkout -B dev-apply origin/dev` → `git cherry-pick <main 커밋>` → 변경 파일 sha256이 main과 같은지 확인 → `git push origin HEAD:refs/heads/dev` → 두 run 완료 대기(약 3–5분) → 양쪽 manifest의 version/upstream_tag/description의 소스 SHA/public_key, Release(draft=false, 자산 7개) 확인 → 세션 로그·STATE 갱신.
 - 코드 빌드 run이 끝나 manifest 커밋이 올라오기 전에는 main/dev에 문서 커밋도 push하지 않는다. 브랜치가 앞서가면 publish 단계가 stale로 판단해 배포를 건너뛴다. 이 경우 빌드 완료 후 `workflow_dispatch`로 재실행한다.
@@ -114,7 +114,9 @@
 | `LiquidGlassMotion.java` | 시간 기반 선택 렌즈 움직임 및 물리 보간 |
 | `LiquidGlassTabClip.java` | PivotBar 전체 외곽 클리핑 |
 | `LiquidGlassSettingsDialog.java` | 프리셋, 블러, 굴절, tint, 반사, 품질, 절전, 터치 설정 |
-| `LiquidGlassBarPreview.java` | 설정 창의 실시간 미리보기. 실제 하단바와 같은 `GlassCapsuleDrawable`·렌더러를 그린 가짜 화면 위에 쓴다. 따로 흉내 낸 그림으로 되돌리지 않고, 계속 도는 움직임을 넣지 않는다 |
+| `LiquidGlassBarPreview.java` | 설정 창의 실시간 미리보기. 실제 하단바와 같은 `LiquidGlassBar`를 그린 가짜 화면 위에 쓴다. 따로 흉내 낸 그림으로 되돌리지 않고, 계속 도는 움직임을 넣지 않는다 |
+| `LiquidGlassBar.java` | 하단바 유리 그리기: 캡슐, 알약, 테두리, 누름 빛, 움직임(공식 캡슐 클래스와 독립, `Host.drawCapsule`로 불림) |
+| `LiquidGlassNavigationBar.java` | 하단바의 설정, 터치·끌기, 스크롤 숨기기, 다시 그리기, 단추 재측정(공식 하단바는 연결만) |
 | `LiquidGlassNavigationPatch.kt` | Manager에 보이는 통합 패치 `Liquid Glass UI`, 메뉴·버튼 패치 의존 |
 | `LiquidGlassMenuStyle.java`, `LiquidGlassMenusPatch.kt` | 메뉴 광학 스타일, 공식 Glass menus 연동 |
 | `LiquidGlassButtons.java`, `LiquidGlassButtonsPatch.kt` | toolbar 원형 표면, ShortsLayer, 하트 스타일, 의존성 |
@@ -133,7 +135,7 @@
 - RenderNode/DisplayList, Paint, Matrix, Rect, Shader를 재사용한다. SurfaceView/TextureView 캡처(5장에 적힌 두 가지만 예외), CPU 픽셀 읽기, 상시 PixelCopy, 매 프레임 전체 탐색/셰이더 컴파일/객체 생성/requestLayout을 피한다. GlassBackdrop의 재귀 방지 및 surface 제외 경로를 유지한다.
 - 기준 Raw 캡처 간격 High/Balanced/Eco=17/34/67ms, 움직임 중 최소 34ms/빠른 움직임 50ms. 탐색 간격 85/120/180ms. Raw 실패 후 약 5초 재시도 제한. 캡처 빈도는 디스플레이 주사율 자체와 다르다.
 - Native fallback 및 `onAppBackgroundChanged()` 캐시 초기화 유지. 실제 background 변경과 단순 invalidate 구분. V10.3 missing-alpha support=0.66은 안전장치로, 무조건 높여서 미니플레이어 문제를 숨기지 않는다. 캡슐이 균일한 회색/어두운 색이면 먼저 "샘플링 영역이 비어 있는지(화면 밖, 빈 bounds)"를 의심한다.
-- V10.5: 바가 화면 밖일 때 그린 프레임이나 bounds가 빈 native 배경은 기존 유효 캡처를 덮지 않는다. stale로 표시하고 PivotBar의 기존 pre-draw에서 `liquidRedrawIfStale()`로 다시 그린다(stale 구간당 최대 2회, 정상 프레임에서 초기화). 새 리스너/프레임 콜백을 추가하지 않는다.
+- V10.5: 바가 화면 밖일 때 그린 프레임이나 bounds가 빈 native 배경은 기존 유효 캡처를 덮지 않는다. stale로 표시하고 PivotBar의 기존 pre-draw에서 `LiquidGlassBar.redrawIfStale()`로 다시 그린다(stale 구간당 최대 2회, 정상 프레임에서 초기화). 새 리스너/프레임 콜백을 추가하지 않는다.
 - V10.6: 미니플레이어 중 YouTube가 PivotBar를 `getLocationInWindow` 기준 바 높이만큼 아래(창 하단)로 보고하지만 실제로는 휴식 위치에 그린다(실측 reportedY=2340, restY=2160, window=2340). 바 자체 translation이 없고, x/크기가 같고, 바 높이 이하로만 내려간 경우에만 마지막 완전 가시 위치로 샘플링한다. 바 자체 translation으로 숨는 경우(최대화 플레이어)는 보정하지 않는다. 보고 위치와 실제 표시 위치가 다른 정확한 메커니즘은 미확인.
 - 좌표/위치 불일치가 로그에 보이면 시각 증상이 없어 보여도 원인을 확인한다(20:05 판단 실수: 아래쪽에 콘텐츠가 이어져 정상처럼 보였음).
 - 메뉴 V11.2는 과도한 frosted glass를 줄였으며, 사용자 설정 블러의 약 40%, 32dp 굴절 영역, 26dp 변위, analytic bevel, 50ms 캐시, 단일 배경 샘플링이 주요 기준이다.
@@ -161,7 +163,7 @@
 ## 6. 하단바 특수 상태와 진단
 
 - 미니플레이어: V10.5 stale redraw와 V10.6 휴식 위치 샘플링(4장)이 해결책이다. 캡슐이 균일한 회색/어두운 색이면 먼저 샘플링 영역이 화면 밖이거나 빈 bounds인지 확인한다. missing-alpha 보정을 올려 증상을 숨기지 않는다.
-- Shorts 화면 하단바(Nav V10.7): upstream은 `STYLE_DARK_PLAYER`(ShortsPlayerState.isOpen)에서 바를 검정으로 채우고 렌더러를 호출하지 않는다. 플레이어가 바 위에서 끝나 굴절할 배경이 없고 이 바에는 영상 캡처를 쓰지 않으므로, 캡처/셰이더 없는 정적 세로 그라데이션 `drawLiquidPlayerGlass()`만 사용한다(사용자 선택: 배터리 우선). 캡슐 bounds 변경 시에만 matrix를 갱신하고 opacity 설정을 반영한다. 실제 굴절로 바꾸지 않는다.
+- Shorts 화면 하단바(Nav V10.7): upstream은 `STYLE_DARK_PLAYER`(ShortsPlayerState.isOpen)에서 바를 검정으로 채우고 렌더러를 호출하지 않는다. 플레이어가 바 위에서 끝나 굴절할 배경이 없고 이 바에는 영상 캡처를 쓰지 않으므로, 캡처/셰이더 없는 정적 세로 그라데이션 `LiquidGlassBar.drawPlayerGlass()`만 사용한다(사용자 선택: 배터리 우선). 캡슐 bounds 변경 시에만 matrix를 갱신하고 opacity 설정을 반영한다. 실제 굴절로 바꾸지 않는다.
 - 로그 태그는 `LiquidGlassNavigation`. 사용자는 Shizuku 및 aShell You로 로그를 제공할 수 있다.
 ```sh
 logcat -d -v threadtime -s LiquidGlassNavigation

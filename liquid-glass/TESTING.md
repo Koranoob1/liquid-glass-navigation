@@ -354,3 +354,10 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 ## V12.51 the seekbar glass is taken out
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
+
+## V12.52 navigation bar glass without the official glass code
+- Nothing may look or move differently from V12.51: the bar at rest and while scrolling, tab changes (also quick ones), a press on another tab, dragging the pill to another tab, Create, long press on You, hiding and showing on scroll, the miniplayer, the bar in the Shorts player, light and dark theme, battery saver.
+- The preview in the Liquid Glass settings follows the sliders, and shows the official glass when Liquid Glass is off.
+- Rotate, open the search and go back, and close and open the app: the bar is glass again and its tabs react.
+- Liquid Glass off (restart): the official glass bar as before, sliding out on scroll.
+- logcat: `v12.52 navigation bar glass` once for each bar.
