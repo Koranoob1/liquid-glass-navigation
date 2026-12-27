@@ -71,7 +71,7 @@ public final class LiquidGlassButtons {
         final float o = Math.max(0f, Math.min(1f, opacity)), light = swell.light();
         if (fill != null) {
             fill.setColor(SHORTS_FILL);
-            fill.setAlpha(Math.round((SHORTS_FILL >>> 24) * o * (1f - 0.75f * swell.clear())));
+            fill.setAlpha(Math.round((SHORTS_FILL >>> 24) * o * (1f - 0.5f * swell.clear())));
             canvas.drawCircle(x, y, r, fill);
             Shader edge = heldLight.getShader();
             if (edge == null) edge = new android.graphics.RadialGradient(0f, 0f, 1f,
