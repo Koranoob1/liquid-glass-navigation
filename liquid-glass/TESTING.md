@@ -355,6 +355,17 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.55 held Shorts buttons
+- Hold like, dislike, comments, share, remix and the added button (clear screen): the circle grows by about a half, becomes clear with a brighter edge, and swings back when the finger leaves. The circles that are not held stay as they are.
+- A short tap shows it for a moment, and the button still works. Double taps, likes with the heart animation, and opening the comments are as before.
+- Swipe to the next Short with the finger starting on a button: no circle swells, and the swipe is as smooth as before.
+- Slide the finger off a held button: the circle goes back at once. Leave the Short while holding: no swollen circle is left when coming back.
+- White, dark and colorful videos: the white icon stays readable. No grey disc of the app inside the clear glass.
+- With "Shorts video glass" off and in battery saver: a thin film with a bright rim swells instead.
+- With the animations of Android turned off: the circle changes its size at once.
+- With "Copy text" or the hold gesture of the player included: both still work.
+- logcat: `v12.55 Shorts button pressed` once after the first press.
+
 ## V12.54 menu glass without the official glass code
 - Nothing may look different from V12.53: the menu of a video on Home, the player settings and quality menus, the menus in Shorts, the sheets of Morphe, light and dark theme.
 - The edges bend what is behind them, the text stays readable, the rim is brightest at the top left.

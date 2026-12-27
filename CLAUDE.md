@@ -122,6 +122,7 @@
 | `LiquidGlassMenuStyle.java`, `LiquidGlassMenusPatch.kt` | 메뉴 렌즈 셰이더와 켜짐 조건, 공식 Glass menus 연동 |
 | `LiquidGlassButtons.java`, `LiquidGlassButtonsPatch.kt` | Shorts 원 그리기(ShortsLayer, 영상 유리, 이미지 게시물, Shorts 상단), 의존성 |
 | `LiquidGlassShorts.java` | Shorts 버튼 찾기와 그리기 전 감시(공식 Shorts 버튼 패치는 연결 두 곳만) |
+| `LiquidGlassShortsPress.java` | 누른 Shorts 버튼의 원이 투명하게 부푸는 움직임(창 터치를 보기만 하고 가로채지 않음) |
 | `LiquidGlassPlayer.java`, `LiquidGlassVideo.java`, `LiquidGlassPlayerPatch.kt` | 영상 플레이어 버튼 렌즈·테두리·움직임, 영상 프레임마다 복사해 같은 순간에 보여주기, 공식 플레이어 버튼 유리 패치 의존 |
 | `LiquidGlassPlayerButtons.java` | 플레이어 버튼·시간·빠른 작업 알약의 유리 배경(공식 유리 클래스와 독립) |
 | `sign_mpp.py` | 서명 프로토콜, signer pin 검증 |
@@ -158,6 +159,7 @@
 - Litho 버튼은 ComponentHost 안의 ImageView이고, 숫자/라벨은 별도 View가 아닌 mount content일 수 있다. label View 탐색이나 개별 셀 경계에만 의존하면 원이 작아지거나 텍스트와 겹친다(과거 실패).
 - RenderNext(V12.30): YouTube가 오른쪽 버튼 줄이나 상단 바 전체를 View 하나로 직접 그릴 수 있다. 버튼별 View나 아이콘 View가 있다고 가정하지 않는다. `renderNextHookPatch`에 의존하고, 그려진 이미지 위치(`getDrawnUnits`/`getBounds`)로 아이콘을 찾는다. 글자를 옮길 수 없으므로 오른쪽 원은 34dp로 통일한다. 상단은 그 View의 background(`HeaderGlass`)로 38dp 원을 아이콘 아래에 그린다. 같은 화면에 옛 방식이 섞일 수 있다.
 - Shorts 원 모양(V12.31, 사용자 참고 사진 픽셀 실측): 모든 Shorts 원은 `drawShortsCircle` 하나로 그린다. 고른 막 `0x73525252`(검정 위 37, 흰색 위 177)와 한 바퀴 같은 밝기의 얇은 테두리 `0x48FFFFFF`. 대각선 그라데이션 반사는 되살리지 않는다. 영상 유리가 켜져 있으면 흐림 10dp(두 고리 16회 + 중심)와 밝은 막을 쓰고, 밝은 영상은 더 어둡게 해 흰 아이콘 가독성을 지킨다. 셰이더를 바꾸면 skia-python으로 컴파일과 결과를 먼저 확인한다(런타임 컴파일 실패는 앱 종료로 이어질 수 있다).
+- Shorts 버튼 누름 효과(V12.55, 사용자 요청 "꾹 누르면 투명한 원"): 누르면 원이 9dp 커지면서 맑아지고 테두리가 밝아졌다가, 떼면 스프링으로 돌아온다. RenderNext는 버튼 줄 전체가 View 하나라 `isPressed`로는 어느 버튼인지 모르므로, 공식 `WindowTouchInterceptor`로 창의 터치 위치를 본다. 항상 false를 돌려 터치를 앱에 그대로 넘긴다. 가운데는 복사본(1/8)을 그리지 않고 비워 진짜 영상이 보이게 한다. 커진 원도 복사 범위(원 + 10dp) 안에 있어야 하며 복사 범위와 횟수는 늘리지 않는다. 스와이프에서 뜨지 않게 60ms 기다리고, 움직이는 동안에만 프레임을 요청한다. 안 눌린 원은 전과 화소까지 같아야 한다.
 - Shorts 상단 위치(V12.32): 창 안에 id가 `toolbar`인 View가 페이지마다 하나씩 있고, 아래 페이지(홈)의 것이 숨겨진 채 먼저 나올 수 있다. `findViewById` 첫 결과를 쓰지 말고, 보이면서 Litho/RenderNext 요소가 있는 toolbar를 고른다. 서버가 상단을 element로 보내는 경우의 `elements_top_bar_container`도 보일 때만 먼저 쓴다(실기기에서 쓰인 적은 아직 없음).
 - Shorts 상단 바(검색·추가 작업)는 app toolbar hook 대상이 아니다. `Toolbar@toolbar` > FrameLayout > FrameLayout > Litho host 아래 clickable ComponentHost(40dp)와 그 안 ImageView(24dp) 하나로 되어 있다. 기존 Shorts 버튼 스캔에서 이 셀의 background에만 원(지름 38dp, 액션 원과 동일)을 설치하고, 재활용 대비로 contentDescription에 묶는다. View 추가와 레이아웃 변경은 하지 않는다. 소리 버튼과 "Shorts" 제목은 별도 View가 아니다.
 - Shorts 이미지 게시물의 액션 버튼은 `reel_player_overlay_container` 밖(`posts_content_root` 아래 Litho 트리)에 있고 영상보다 높이 배치된다. upstream 버튼 탐색은 이를 찾지 못한다. 게시물 유리 원은 z 위치(이미지 위·아이콘 아래)를 확인한 뒤 구현한다. Litho ComponentHost에 View를 추가하지 않고, 아이콘을 덮는 ViewOverlay를 쓰지 않으며, upstream 추가 버튼(Column)을 게시물로 확장하지 않는다.

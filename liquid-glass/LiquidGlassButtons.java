@@ -26,7 +26,7 @@ import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 
 /**
  * V12.7 separate Shorts glass drawing layer. Native click targets and icon/label content are unchanged.
- * No screen capture, video sampling, RenderEffect or animation callback is used here.
+ * No RenderEffect is used here. Frames are only requested while a held circle changes its size (V12.55).
  */
 public final class LiquidGlassButtons {
     private LiquidGlassButtons() {}
@@ -63,7 +63,7 @@ public final class LiquidGlassButtons {
     /**
      * Native Shorts controls sit in a FrameLayout overlay above the video. Draw
      * behind them in that overlay, rather than clipping the lens to the icon cell.
-     * The layer is noninteractive and never requests animation frames.
+     * The layer is noninteractive. It moves only while a button is held (V12.55, LiquidGlassShortsPress).
      * V12.46: the circles are drawn by a view of their own that is only as large as their column. The system draws
      * a changed view again in its full size, which was that of the screen for each new picture of the video.
      */
@@ -104,6 +104,8 @@ public final class LiquidGlassButtons {
             float labelOffset, iconOffset;
             float x, y, radius, opacity;
             final RippleFit ripple = new RippleFit();
+            // V12.55: how far the circle has swollen under a finger.
+            LiquidGlassShortsPress.Swell swell = new LiquidGlassShortsPress.Swell();
             Target(View cell, View icon) {
                 this.cell = new WeakReference<>(cell);
                 this.icon = new WeakReference<>(icon);
@@ -350,10 +352,14 @@ public final class LiquidGlassButtons {
             }
             if (!same) {
                 for (Target t:targets) { releaseLabel(t); releaseIcon(t); t.ripple.release(); }
+                List<Target> before = new ArrayList<>(targets);
                 targets.clear();
                 for (int i=0; i<icons.size() && i<8; i++) {
                     Target t = new Target(icons.get(i).cell,icons.get(i).icon);
                     t.shared = icons.get(i).drawn != null;
+                    // A button that is held keeps its swollen circle.
+                    for (Target old:before) if (old.cell.get()==t.cell.get() && old.shared==t.shared && (!t.shared
+                            || Math.abs(old.drawn.centerY()-icons.get(i).drawn.centerY()) < 12f*density)) t.swell = old.swell;
                     targets.add(t);
                 }
                 redraw();
@@ -524,7 +530,7 @@ public final class LiquidGlassButtons {
                     }
                 }
                 if(radius<10f*density) a=0f;
-                if(!t.shared) t.ripple.fit(cell, x+layerLocation[0], y+layerLocation[1], a>0f?radius:0f);
+                if(!t.shared) t.ripple.fit(cell, x+layerLocation[0], y+layerLocation[1], a>0f?radius:0f, !touches);
                 if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
                     t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
                 }
@@ -561,11 +567,53 @@ public final class LiquidGlassButtons {
             return region;
         }
 
+        /** V12.55: how much larger a held circle is. It stays in the area that is copied anyway, see targetsRegion(). */
+        private static final float SWELL_DP = 9f;
+        private static final int HELD_RIM = 0x9A;
+        private boolean touches;
+
+        /** The circle of the button at a place in the window, or null. */
+        LiquidGlassShortsPress.Swell touched(float x, float y) {
+            if(!isShown()) return null;
+            getLocationInWindow(location);
+            Target nearest=null;
+            float least=Float.MAX_VALUE;
+            for(Target t:targets) {
+                // A button is 64dp wide and 60dp high, with its icon in the upper half.
+                float dx=x-location[0]-t.x, dy=y-location[1]-t.y;
+                if(t.opacity<=0.5f||t.radius<=0f||Math.abs(dx)>32f*density||dy<-26f*density||dy>34f*density) continue;
+                float far=Math.abs(dy-4f*density);
+                if(far<least) {least=far;nearest=t;}
+            }
+            return nearest==null?null:nearest.swell;
+        }
+
+        /** A clear drop of glass: the video itself is seen in the middle, and bent at the edge. */
+        private void drawSwollen(Canvas canvas, Target t, boolean video) {
+            float clear=t.swell.clear(), light=t.swell.light();
+            float r=Math.min(t.radius+SWELL_DP*density*t.swell.size(),Math.min(t.x,getWidth()-t.x)-rim.getStrokeWidth()/2f);
+            if(r<=0f) return;
+            if(!video||!videoGlass.drawCircle(canvas,t.x,t.y,r,t.opacity,clear,light)) {
+                fill.setColor(SHORTS_FILL);
+                fill.setAlpha(Math.round((SHORTS_FILL>>>24)*t.opacity*(1f-0.75f*clear)));
+                canvas.drawCircle(t.x,t.y,r,fill);
+            }
+            rim.setColor(SHORTS_RIM);
+            rim.setAlpha(Math.round(((SHORTS_RIM>>>24)+(HELD_RIM-(SHORTS_RIM>>>24))*light)*Math.min(1f,t.opacity)));
+            canvas.drawCircle(t.x,t.y,r,rim);
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            touches=LiquidGlassShortsPress.watch(this);
+        }
+
         private void drawCircles(Canvas canvas) {
             boolean video=videoGlass!=null&&videoGlass.beginDraw(layerLocation);
             for(Target t:targets) {
                 if(t.opacity<=0f||t.radius<=0f) continue;
-                boolean drawn=video&&videoGlass.drawCircle(canvas,t.x,t.y,t.radius,t.opacity);
+                if(!t.swell.isAtRest()) {drawSwollen(canvas,t,video);continue;}
+                boolean drawn=video&&videoGlass.drawCircle(canvas,t.x,t.y,t.radius,t.opacity,0f,0f);
                 drawShortsCircle(canvas,drawn?null:fill,rim,t.x,t.y,t.radius,t.opacity);
             }
         }
@@ -573,6 +621,7 @@ public final class LiquidGlassButtons {
         @Override protected void onDetachedFromWindow() {
             for (Target t:targets) { releaseLabel(t); releaseIcon(t); t.ripple.release(); }
             targets.clear();
+            LiquidGlassShortsPress.forget(this);
             if(videoGlass!=null) videoGlass.stop();
             super.onDetachedFromWindow();
         }
@@ -602,7 +651,8 @@ public final class LiquidGlassButtons {
         // children; shared hosts are counted and restored when the last fit is released.
         private final ArrayList<WeakReference<ViewGroup>> unclipped = new ArrayList<>();
 
-        void fit(View cell, float centerXInWindow, float centerYInWindow, float circle) {
+        /** @param visible V12.55: false if the circle itself answers the touch, so no disc is drawn in the clear glass. */
+        void fit(View cell, float centerXInWindow, float centerYInWindow, float circle, boolean visible) {
             if (cell == null || circle <= 0f) { release(); return; }
             Drawable background = cell.getBackground(), foreground = cell.getForeground();
             RippleDrawable d = ripple.get();
@@ -635,7 +685,7 @@ public final class LiquidGlassButtons {
             if (r == radius && l == left && t == top) return;
             boolean first = radius < 0;
             radius = r; left = l; top = t;
-            d.setRadius(r);
+            d.setRadius(visible ? r : 0);
             d.setHotspotBounds(l, t, l + 2 * r, t + 2 * r);
             circleMask.set(l, t, r);
             unclipFor(owner, l, t, r);
@@ -933,6 +983,8 @@ public final class LiquidGlassButtons {
             uniform float2 refraction;
             uniform float blurPx;
             uniform float4 videoEdges;
+            // V12.55: how clear the glass of a held button is, and the light of the touch. 0 for the others.
+            uniform float2 held;
             // V12.47: nothing but black is beside the video. The copy ends there, and its last line of pixels went on
             // through all circles below a video that is not as tall as the screen, so they all had the same color.
             half3 behind(float2 q) {
@@ -948,21 +1000,33 @@ public final class LiquidGlassButtons {
                 float depth = max(0.0, -sd);
                 float2 n = d / max(dist, 0.001);
                 float2 q = p;
-                if (depth < refraction.x) {
-                    float x = clamp(1.0 - depth / refraction.x, 0.0, 1.0);
-                    q -= n * (1.0 - sqrt(max(0.0, 1.0 - x * x))) * refraction.y;
+                float edge = refraction.x * (1.0 + 0.4 * held.x);
+                if (depth < edge) {
+                    float x = clamp(1.0 - depth / edge, 0.0, 1.0);
+                    q -= n * (1.0 - sqrt(max(0.0, 1.0 - x * x))) * refraction.y * (1.0 + 0.7 * held.x);
                 }
+                float blur = blurPx * (1.0 - 0.75 * held.x);
                 // V12.31: frosted like the user's reference: two rings of samples, then an even light film.
                 // Bright video is dimmed more, so the white icons stay readable.
                 half3 c3 = behind(q) * half(0.1);
                 for (int i = 0; i < 8; i++) {
                     float a = float(i) * 0.7853982;
-                    c3 += behind(q + float2(cos(a), sin(a)) * blurPx) * half(0.05)
-                            + behind(q + float2(cos(a + 0.39), sin(a + 0.39)) * blurPx * 0.5) * half(0.0625);
+                    c3 += behind(q + float2(cos(a), sin(a)) * blur) * half(0.05)
+                            + behind(q + float2(cos(a + 0.39), sin(a + 0.39)) * blur * 0.5) * half(0.0625);
                 }
                 float luma = dot(float3(c3), float3(0.2126, 0.7152, 0.0722));
-                c3 = c3 * half(0.88 - 0.33 * smoothstep(0.3, 0.8, luma)) + half3(0.125);
-                half4 c = half4(c3, 1.0);
+                half3 frosted = c3 * half(0.88 - 0.33 * smoothstep(0.3, 0.8, luma)) + half3(0.125);
+                half4 c = half4(frosted, 1.0);
+                if (held.x > 0.0 || held.y > 0.0) {
+                    // The middle is open, so the video itself is seen there, as sharp and smooth as it is.
+                    float open = held.x * smoothstep(0.3 * edge, edge, depth);
+                    c = half4(mix(frosted, c3, half(held.x)) * half(1.0 - open), half(1.0 - 0.94 * open));
+                    float light = held.y * (0.07 + 0.3 * exp(-depth / (0.22 * edge)));
+                    c = c * half(1.0 - light) + half4(half(light));
+                    // The icon is white, so a bright video is dimmed behind it.
+                    float dim = 0.2 * held.x * smoothstep(0.45, 0.9, luma);
+                    c = c * half(1.0 - dim) + half4(0.0, 0.0, 0.0, half(dim));
+                }
                 return c * half(clamp(0.5 - sd, 0.0, 1.0) * circle.w);
             }
             """;
@@ -1244,9 +1308,10 @@ public final class LiquidGlassButtons {
             return true;
         }
 
-        boolean drawCircle(Canvas canvas, float x, float y, float radius, float opacity) {
+        boolean drawCircle(Canvas canvas, float x, float y, float radius, float opacity, float clear, float light) {
             if (lens == null || front == null) return false;
             lens.setFloatUniform("circle", x, y, radius, Math.min(1f, opacity));
+            lens.setFloatUniform("held", clear, light);
             canvas.drawCircle(x, y, radius, paint);
             return true;
         }
@@ -1661,7 +1726,7 @@ public final class LiquidGlassButtons {
                     }
                 }
                 if (r < 10f * density) a = 0f;
-                ripples[i].fit(cell, cx + hostLocation[0], cy + hostLocation[1], a > 0f ? r : 0f);
+                ripples[i].fit(cell, cx + hostLocation[0], cy + hostLocation[1], a > 0f ? r : 0f, true);
                 if (x[i] != cx || y[i] != cy || radius[i] != r || opacity[i] != a) {
                     x[i] = cx; y[i] = cy; radius[i] = r; opacity[i] = a; changed = true;
                 }

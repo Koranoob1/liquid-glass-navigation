@@ -180,6 +180,7 @@ ADDITIONS = {
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/LiquidGlassPlayerPatch.kt": "LiquidGlassPlayerPatch.kt",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassButtons.java": "LiquidGlassButtons.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassShorts.java": "LiquidGlassShorts.java",
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassShortsPress.java": "LiquidGlassShortsPress.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassButtonsPatch.kt": "LiquidGlassButtonsPatch.kt",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/LiquidGlassMenuStyle.java": "LiquidGlassMenuStyle.java",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/LiquidGlassMenuBackdrop.java": "LiquidGlassMenuBackdrop.java",
