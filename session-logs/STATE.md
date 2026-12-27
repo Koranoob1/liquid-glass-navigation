@@ -1,6 +1,6 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-27 10:01 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
+마지막 갱신: 2026-12-27 14:04 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
 
 ## 지금 상태 (새 세션은 여기부터)
 
@@ -10,7 +10,7 @@
 | Prerelease (dev) | 3.0.278-dev.1 | 61760f5 (V12.50) | v2.9.0-dev.1 | #278 |
 
 - Stable은 V12.46(2.9 anchor 수정 없음), dev는 V12.50 + 2.9 anchor 수정. 사용자 기기는 YouTube 21.50(실험)으로 추정.
-- **Stable 기준(사용자 결정 2026-12-27): dev에 모아 두고, 마지막 변경 뒤 3일 동안 버그가 없으면 한꺼번에 올림. 올리기 전에 물음(CLAUDE.md 0장).** main은 아직 V12.46이고 문서도 옛것. 다음 Stable 때 V12.47 이후와 문서를 함께 옮김. 공식 새 정식판은 이와 별개로 자동으로 Stable에 들어감.
+- **Stable 기준(사용자 결정 2026-12-27): dev에 모아 두고, 마지막 변경 뒤 3일 동안 버그가 없으면 한꺼번에 올림. 핫픽스만 예외로 그 수정만 바로 Stable에. 둘 다 올리기 전에 물음(CLAUDE.md 0장).** main은 아직 V12.46이고 문서도 옛것. 다음 Stable 때 V12.47 이후와 문서를 함께 옮김. 공식 새 정식판은 이와 별개로 자동으로 Stable에 들어감.
 - **V12.47(영상 밖 Shorts 버튼이 영상 색으로 칠해지던 것) Prerelease 3.0.275-dev.1, 정사각형 쇼츠 실기기 성공(2026-12-26 스크린샷 실측: 영상 밖 리믹스 28, 경계의 공유는 위만 영상 색).** 남은 확인: 버튼이 영상과 전혀 안 겹치는 가로 영상에서 이전 쇼츠 색이 안 남는지.
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - 이제 Stable도 MicroG 8(`app.morphe.android.gms`)이 필요함(공식 2.8.0부터). MicroG 8.0.0 정식판이 나와 있음: morphe.software/microg.
