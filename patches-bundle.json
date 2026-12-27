@@ -1,11 +1,11 @@
 {
-  "version": "3.0.283-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.283-dev.1/patches-3.0.283-dev.1.mpp",
-  "created_at": "2026-12-27T09:10:16+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** Holding a button of a Short (like, dislike, comments, share, remix) makes its circle swell into a large, clear drop of glass that swings back when you let go. A tap shows it for a moment, a swipe does not\n\n---\n\nUnofficial Liquid Glass Navigation build from 2077e407ba16abbc9aa3fab59e89601fc17cec45; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.284-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.284-dev.1/patches-3.0.284-dev.1.mpp",
+  "created_at": "2026-12-27T09:59:38+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The circles of search and more at the top of the Shorts, and those of image posts, also swell while they are held\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The circle of a held Shorts button sometimes did not swell or went back too early: when the finger moved a little, when the app drew its buttons again, or when two pages were over each other\n\n---\n\nUnofficial Liquid Glass Navigation build from e4dfa6f65ca44cab5f7d8616d5cdb5cd7877ef4c; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.1",
   "upstream_commit": "68e450279703dda7281423f46971771bd5ef681a",
-  "source_commit": "2077e407ba16abbc9aa3fab59e89601fc17cec45"
+  "source_commit": "e4dfa6f65ca44cab5f7d8616d5cdb5cd7877ef4c"
 }
