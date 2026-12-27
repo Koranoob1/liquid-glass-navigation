@@ -355,8 +355,13 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.58 held circles become a pill
+- Hold like, comments, share and remix: the circle stretches to both sides into a pill, the icon stays in its middle, and the count or name below is not covered. It swings back to the same circle as before.
+- An image post: the same. Search and more at the top still grow as circles.
+- The pill is not cut off at the right edge of the screen or at its left side.
+
 ## V12.57 held circles and texts
-- Hold like, comments, share and remix: the circle ends just above its count or name and below the text of the button above. The icon looks centered in it.
+- Hold like, comments, share and remix: the circle ends just above its count or name and below the text of the button above.
 - With an added button (clear screen) in the column: hold like, the circle stays below the text of the added button.
 - An image post: the same.
 - Official 2.9.0-dev.2 and later, with the official glass player buttons off: the heatmap above the seekbar is drawn by the app as before while seeking, not as glass.

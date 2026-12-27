@@ -65,48 +65,50 @@ public final class LiquidGlassButtons {
     private static final Paint heldLight = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final android.graphics.Matrix heldPlace = new android.graphics.Matrix();
 
-    /** V12.55: a circle that swells: clearer the larger it is, with a bright rim. @param fill Null if the video was drawn in it. */
-    private static void drawHeldCircle(Canvas canvas, Paint fill, Paint rim, float x, float y, float r, float opacity,
-                                       LiquidGlassShortsPress.Swell swell) {
+    /** V12.58: a pill around its middle, or a circle if it is not wider than high. */
+    private static void drawPill(Canvas canvas, float x, float y, float r, float stretch, Paint paint) {
+        if (stretch <= 0f) canvas.drawCircle(x, y, r, paint);
+        else canvas.drawRoundRect(x-stretch-r, y-r, x+stretch+r, y+r, r, r, paint);
+    }
+
+    /**
+     * V12.55: a circle that swells: clearer the larger it is, with a bright rim.
+     * @param stretch V12.58: how much wider than high it is at each side.
+     * @param fill    Null if the video was drawn in it.
+     */
+    private static void drawHeldCircle(Canvas canvas, Paint fill, Paint rim, float x, float y, float r, float stretch,
+                                       float opacity, LiquidGlassShortsPress.Swell swell) {
         final float o = Math.max(0f, Math.min(1f, opacity)), light = swell.light();
         if (fill != null) {
             fill.setColor(SHORTS_FILL);
             fill.setAlpha(Math.round((SHORTS_FILL >>> 24) * o * (1f - 0.5f * swell.clear())));
-            canvas.drawCircle(x, y, r, fill);
+            drawPill(canvas, x, y, r, stretch, fill);
             Shader edge = heldLight.getShader();
             if (edge == null) edge = new android.graphics.RadialGradient(0f, 0f, 1f,
                     new int[]{0x12FFFFFF, 0x13FFFFFF, 0x1BFFFFFF, 0x2CFFFFFF, 0x5EFFFFFF},
                     new float[]{0f, 0.5f, 0.75f, 0.88f, 1f}, Shader.TileMode.CLAMP);
-            heldPlace.setScale(r, r);
+            heldPlace.setScale(r+stretch, r);
             heldPlace.postTranslate(x, y);
             edge.setLocalMatrix(heldPlace);
             heldLight.setShader(edge);
             heldLight.setAlpha(Math.round(255f * o * light));
-            canvas.drawCircle(x, y, r, heldLight);
+            drawPill(canvas, x, y, r, stretch, heldLight);
         }
         rim.setColor(SHORTS_RIM);
         rim.setAlpha(Math.round(((SHORTS_RIM >>> 24) + (HELD_RIM - (SHORTS_RIM >>> 24)) * light) * o));
-        canvas.drawCircle(x, y, r, rim);
+        drawPill(canvas, x, y, r, stretch, rim);
     }
 
     /**
-     * V12.57: how a held circle grows beside the texts of the buttons, which are drawn by the app and cannot be moved.
-     * The text of its button begins 3dp below the circle (measured on a device), so it grows mostly upwards, up to
-     * the text of the button above. Its middle moves only a little, as the icon stays where it is.
+     * V12.58: a held circle becomes a pill (as the knob of a switch of iOS does), with its icon still in its middle.
+     * The text of its button begins 3dp below the circle (measured on a device), and like the icon it is drawn by the
+     * app and cannot be moved. So the circle hardly grows in height, and more to the sides, where nothing is.
      */
-    private static final class SwellRoom {
-        private static final float DOWN_DP = 2f, UP_DP = 7f;
-        /** Where the text of a button ends, below the middle of its icon as the app places it (measured: 29.3dp). */
-        private static final float TEXT_END_DP = 29.5f;
-        /** How much larger the radius gets, and how far the middle moves up. */
-        float grow, rise;
+    private static final float SWELL_HEIGHT_DP = 1f, SWELL_SIDE_DP = 5f;
 
-        /** @param above The space between the circle and the text above it. */
-        void set(float above, float density) {
-            final float down = DOWN_DP*density, up = Math.max(down, Math.min(UP_DP*density, above));
-            grow = (up+down)/2f;
-            rise = (up-down)/2f;
-        }
+    /** @param most The space at the sides of the middle. */
+    private static float swellStretch(float r, float most, float size, float density) {
+        return Math.max(0f, Math.min(most-r, SWELL_SIDE_DP*density*size));
     }
 
     /**
@@ -138,7 +140,7 @@ public final class LiquidGlassButtons {
 
         void draw(Canvas canvas, Paint fill, Paint rim, float opacity) {
             if (swell.isAtRest()) drawShortsCircle(canvas, fill, rim, x, y, radius, opacity);
-            else drawHeldCircle(canvas, fill, rim, x, y, radius+grow*swell.size(), opacity, swell);
+            else drawHeldCircle(canvas, fill, rim, x, y, radius+grow*swell.size(), 0f, opacity, swell);
         }
     }
 
@@ -188,7 +190,6 @@ public final class LiquidGlassButtons {
             final RippleFit ripple = new RippleFit();
             // V12.55: how far the circle has swollen under a finger.
             LiquidGlassShortsPress.Swell swell = new LiquidGlassShortsPress.Swell();
-            final SwellRoom room = new SwellRoom();
             Target(View cell, View icon) {
                 this.cell = new WeakReference<>(cell);
                 this.icon = new WeakReference<>(icon);
@@ -511,7 +512,6 @@ public final class LiquidGlassButtons {
             if(!(getParent() instanceof ViewGroup overlay)||getWidth()<=0||getHeight()<=0) return;
             getLocationInWindow(layerLocation);
             boolean changed=false;
-            final float addedEnd=LiquidGlassShorts.findAddedEnd(overlay);
             for(Target t:targets) {
                 View cell=t.cell.get(), icon=t.icon.get();
                 float a=cell==null||icon==null?0f:visibleAlpha(icon,overlay);
@@ -607,7 +607,6 @@ public final class LiquidGlassButtons {
                 radius=Math.min(want,Math.min(Math.min(x-stroke,getWidth()-x-stroke),
                         Math.min(y-stroke,getHeight()-y-stroke)));
                 radius=Math.min(radius,limit-y);
-                float above=addedEnd<baseY?y-addedEnd:Float.MAX_VALUE;
                 // Avoid neighbouring action labels/circles if their pitch is unusually small.
                 for(Target other:targets) {
                     if(other==t) continue;
@@ -616,15 +615,6 @@ public final class LiquidGlassButtons {
                     otherIcon.getLocationInWindow(location);
                     float otherY=location[1]-layerLocation[1]+centerY(other,otherIcon);
                     float otherBase=otherY-(otherIcon.getTranslationY()==other.iconOffset?other.iconOffset:0f);
-                    if(otherBase<baseY) {
-                        View text=other.label.get();
-                        float end=otherBase+SwellRoom.TEXT_END_DP*density;
-                        if(text!=null) {
-                            text.getLocationInWindow(location);
-                            end=location[1]-layerLocation[1]+text.getHeight();
-                        }
-                        above=Math.min(above,y-end);
-                    }
                     if(otherBase<baseY && baseY-otherBase<=64f*density) {
                         // For the measured 60dp Litho pitch, the preceding label occupies
                         // the area below its original center, not below the shifted icon.
@@ -633,7 +623,6 @@ public final class LiquidGlassButtons {
                     }
                 }
                 if(radius<10f*density) a=0f;
-                t.room.set(above-radius,density);
                 if(!t.shared) t.ripple.fit(cell, x+layerLocation[0], y+layerLocation[1], a>0f?radius:0f, !touches);
                 if(!replaced.isEmpty()) keepSwell(t,x,y);
                 if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
@@ -695,11 +684,11 @@ public final class LiquidGlassButtons {
          */
         private void drawSwollen(Canvas canvas, Target t, boolean video) {
             float clear=t.swell.clear(), light=t.swell.light();
-            float y=t.y-t.room.rise*t.swell.size();
-            float r=Math.min(t.radius+t.room.grow*t.swell.size(),Math.min(t.x,getWidth()-t.x)-rim.getStrokeWidth()/2f);
+            float size=t.swell.size(), most=Math.min(t.x,getWidth()-t.x)-rim.getStrokeWidth()/2f;
+            float r=Math.min(t.radius+SWELL_HEIGHT_DP*density*size,most), stretch=swellStretch(r,most,size,density);
             if(r<=0f) return;
-            boolean drawn=video&&videoGlass.drawCircle(canvas,t.x,y,r,t.opacity,clear,light);
-            drawHeldCircle(canvas,drawn?null:fill,rim,t.x,y,r,t.opacity,t.swell);
+            boolean drawn=video&&videoGlass.drawCircle(canvas,t.x,t.y,r,stretch,t.opacity,clear,light);
+            drawHeldCircle(canvas,drawn?null:fill,rim,t.x,t.y,r,stretch,t.opacity,t.swell);
         }
 
         @Override protected void onAttachedToWindow() {
@@ -712,7 +701,7 @@ public final class LiquidGlassButtons {
             for(Target t:targets) {
                 if(t.opacity<=0f||t.radius<=0f) continue;
                 if(!t.swell.isAtRest()) {drawSwollen(canvas,t,video);continue;}
-                boolean drawn=video&&videoGlass.drawCircle(canvas,t.x,t.y,t.radius,t.opacity,0f,0f);
+                boolean drawn=video&&videoGlass.drawCircle(canvas,t.x,t.y,t.radius,0f,t.opacity,0f,0f);
                 drawShortsCircle(canvas,drawn?null:fill,rim,t.x,t.y,t.radius,t.opacity);
             }
         }
@@ -1084,6 +1073,8 @@ public final class LiquidGlassButtons {
         private static final String LENS = """
             uniform shader video;
             uniform float4 circle;
+            // V12.58: how much wider than high the glass of a held button is at each side. 0 for the others.
+            uniform float stretch;
             uniform float2 refraction;
             uniform float blurPx;
             uniform float4 videoEdges;
@@ -1098,6 +1089,7 @@ public final class LiquidGlassButtons {
             }
             half4 main(float2 p) {
                 float2 d = p - circle.xy;
+                d.x -= clamp(d.x, -stretch, stretch);
                 float dist = length(d);
                 float sd = dist - circle.z;
                 if (sd > 1.0) return half4(0.0);
@@ -1412,11 +1404,12 @@ public final class LiquidGlassButtons {
             return true;
         }
 
-        boolean drawCircle(Canvas canvas, float x, float y, float radius, float opacity, float clear, float light) {
+        boolean drawCircle(Canvas canvas, float x, float y, float radius, float stretch, float opacity, float clear, float light) {
             if (lens == null || front == null) return false;
             lens.setFloatUniform("circle", x, y, radius, Math.min(1f, opacity));
+            lens.setFloatUniform("stretch", stretch);
             lens.setFloatUniform("held", clear, light);
-            canvas.drawCircle(x, y, radius, paint);
+            drawPill(canvas, x, y, radius, stretch, paint);
             return true;
         }
 
@@ -1794,7 +1787,6 @@ public final class LiquidGlassButtons {
         private final RippleFit[] ripples = new RippleFit[MAX];
         // V12.56: a held circle swells as on a video, without the picture of it. Kept if the buttons are found again.
         private final LiquidGlassShortsPress.Swell[] swells = new LiquidGlassShortsPress.Swell[MAX];
-        private final SwellRoom[] rooms = new SwellRoom[MAX];
         private int count;
         private final int[] hostLocation = new int[2], location = new int[2], cellLocation = new int[2];
         private final List<View> found = new ArrayList<>();
@@ -1807,7 +1799,6 @@ public final class LiquidGlassButtons {
             for (int i = 0; i < MAX; i++) {
                 ripples[i] = new RippleFit();
                 swells[i] = new LiquidGlassShortsPress.Swell();
-                rooms[i] = new SwellRoom();
             }
             LiquidGlassShortsPress.add(this);
             rim.setStyle(Paint.Style.STROKE);
@@ -1869,16 +1860,14 @@ public final class LiquidGlassButtons {
                 } else {
                     cy = location[1] - hostLocation[1] + icon.getHeight() / 2f;
                 }
-                float r = Math.min(want, limit - cy), above = Float.MAX_VALUE;
+                float r = Math.min(want, limit - cy);
                 // Keep clear of the label of the button above.
                 for (int j = 0; j < count; j++) {
                     if (j != i && !Float.isNaN(base[j]) && base[j] < baseY && baseY - base[j] <= 64f * density) {
                         r = Math.min(r, Math.max(0f, cy - base[j] - 32f * density));
-                        above = Math.min(above, cy - base[j] - SwellRoom.TEXT_END_DP * density);
                     }
                 }
                 if (r < 10f * density) a = 0f;
-                rooms[i].set(above - r, density);
                 ripples[i].fit(cell, cx + hostLocation[0], cy + hostLocation[1], a > 0f ? r : 0f, !LiquidGlassShortsPress.isWatching());
                 if (x[i] != cx || y[i] != cy || radius[i] != r || opacity[i] != a) {
                     x[i] = cx; y[i] = cy; radius[i] = r; opacity[i] = a; changed = true;
@@ -2037,7 +2026,8 @@ public final class LiquidGlassButtons {
                 }
                 final float most = Math.min(x[i], getBounds().width() - x[i]) - rim.getStrokeWidth() / 2f;
                 final float size = swells[i].size();
-                drawHeldCircle(canvas, fill, rim, x[i], y[i] - rooms[i].rise * size, Math.min(most, r + rooms[i].grow * size), opacity[i], swells[i]);
+                r = Math.min(most, r + SWELL_HEIGHT_DP * density * size);
+                drawHeldCircle(canvas, fill, rim, x[i], y[i], r, swellStretch(r, most, size, density), opacity[i], swells[i]);
             }
         }
 

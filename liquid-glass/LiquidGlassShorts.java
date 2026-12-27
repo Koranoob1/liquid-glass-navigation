@@ -94,21 +94,6 @@ public final class LiquidGlassShorts {
         }
     }
 
-    /** @return Where the lowest text of the added buttons ends in the overlay, or a very small number without them. */
-    static float findAddedEnd(ViewGroup overlay) {
-        if (addedColumns.isEmpty()) return -Float.MAX_VALUE;
-        for (int i = overlay.getChildCount() - 1; i >= 0; i--) {
-            View child = overlay.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE || !addedColumns.containsKey(child)) continue;
-            // The last cell and its text, without the gap below it.
-            if (child instanceof ViewGroup column && column.getChildAt(column.getChildCount() - 1) instanceof ViewGroup cell
-                    && cell.getChildCount() > 0) {
-                return column.getY() + cell.getTop() + cell.getChildAt(cell.getChildCount() - 1).getBottom();
-            }
-        }
-        return -Float.MAX_VALUE;
-    }
-
     /** The Shorts of one fragment. The draw listeners are on the observer of the window, so only while attached. */
     private static final class Page implements View.OnAttachStateChangeListener,
             ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener {
