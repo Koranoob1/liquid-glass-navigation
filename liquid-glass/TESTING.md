@@ -355,6 +355,13 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.53 Shorts button glass without the official Shorts code
+- Nothing may look or work differently from V12.52: circles behind like, dislike, comments, share and remix (not the sound), search and "more" at the top, image posts, and the added button (clear screen) above them.
+- Swipe through Shorts quickly and slowly, like and unlike, open the comments and close them, pause, long press for the faster speed, turn the clear screen on and off.
+- With "Hide action button labels": the buttons are closer together and each circle is behind its icon, also right after a swipe.
+- With all added buttons turned off: the circles are still there.
+- Leave the Shorts for another tab and come back; open a Short from Home and from Subscriptions.
+
 ## V12.52 navigation bar glass without the official glass code
 - Nothing may look or move differently from V12.51: the bar at rest and while scrolling, tab changes (also quick ones), a press on another tab, dragging the pill to another tab, Create, long press on You, hiding and showing on scroll, the miniplayer, the bar in the Shorts player, light and dark theme, battery saver.
 - The preview in the Liquid Glass settings follows the sliders, and shows the official glass when Liquid Glass is off.

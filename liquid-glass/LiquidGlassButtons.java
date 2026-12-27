@@ -22,7 +22,6 @@ import android.graphics.Matrix;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 
 /**
@@ -34,39 +33,9 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
-    private static final boolean TOOLBAR_CIRCLES_DISABLED = true;
-
-    public static void onToolbarButton(String enumName, View parent, ImageView icon) {
-        if (!isPatchIncluded() || parent == null || icon == null) return;
-        // Exclude avatars, navigation/back arrows, logos and unknown action types.
-        if (enumName == null) return;
-        String name = enumName.toUpperCase(java.util.Locale.ROOT);
-        if (name.contains("SEARCH") || name.contains("NOTIFICATION") || name.contains("BELL")
-                || name.equals("TAB_ACTIVITY_CAIRO") || name.equals("TAB_ACTIVITY")
-                || name.contains("SETTINGS") || name.contains("CAST") || name.contains("COMPANION")
-                || name.contains("CREATION_ENTRY") || name.contains("FAB_CAMERA")
-                || name.contains("MESSAGE_BUBBLE") || name.contains("MICROPHONE")
-                || name.contains("OVERFLOW") || name.contains("MORE_VERT")) {
-            styleToolbar(parent, icon);
-        }
-    }
-
-    public static void styleToolbar(View view) { styleToolbar(view, view); }
-
-    private static void styleToolbar(View view, View icon) {
-        // V12.20: app toolbar circles removed at the user's request (they looked heavy and
-        // crowded). Shorts action and Shorts top bar circles are unchanged.
-        if (TOOLBAR_CIRCLES_DISABLED) return;
-        if (!isPatchIncluded() || view == null) return;
-        // The native renderer can finish setting its background after the icon hook.
-        // One posted retry, not a frame loop.
-        install(view, icon, false);
-        view.post(() -> install(view, icon, false));
-    }
-
     public static void styleShorts(View view, View icon) {
         if (!isPatchIncluded() || view == null || !(icon instanceof ImageView)) return;
-        install(view, icon, true);
+        install(view, icon, true, true, null);
         if (view.getBackground() instanceof ButtonBackground background) {
             background.surface.refreshShortsLayout();
         }
@@ -150,7 +119,7 @@ public final class LiquidGlassButtons {
         /** The place of an icon the view draws itself, or null if it draws none or its place is not known. */
         private RectF drawnIcon(View view) {
             if (view instanceof ImageView) return null;
-            RectF b = ShortsActionButtonsPatch.findGlassIconBounds(view);
+            RectF b = LiquidGlassShorts.findIconBounds(view);
             float min = 16f*density, max = 36f*density;
             return b.width() >= min && b.width() <= max && b.height() >= min && b.height() <= max
                     && b.left >= 0f && b.top >= 0f && b.right <= view.getWidth() && b.bottom <= view.getHeight() ? b : null;
@@ -188,7 +157,7 @@ public final class LiquidGlassButtons {
         // buttons are only scanned every 250ms. The new icon is taken over in the same frame, so
         // the circle, the raised icon and the fitted ripple do not drop out in between.
         private void adoptReplacedIcon(Target t, View cell) {
-            View next=ShortsActionButtonsPatch.findGlassIcon(cell);
+            View next=LiquidGlassShorts.findIcon(cell);
             if(next==null||next==cell||next==t.icon.get()||next.getWidth()<=0||next.getHeight()<=0) return;
             releaseIcon(t);
             t.icon=new WeakReference<>(next);
@@ -252,7 +221,7 @@ public final class LiquidGlassButtons {
         }
 
         /**
-         * V12.30: called from the upstream button scan. With RenderNext one view can draw all action buttons
+         * V12.30: called from the button scan of LiquidGlassShorts. With RenderNext one view can draw all action buttons
          * of a Short, so there is no view per button. Its icons are then found by where they are drawn, next to
          * the buttons that still have a view (such as like or sound).
          *
@@ -269,7 +238,7 @@ public final class LiquidGlassButtons {
             }
             if (icons.isEmpty()) {
                 for (int i = 0; i + 1 < buttons.size(); i++) {
-                    View button = buttons.get(i), icon = ShortsActionButtonsPatch.findGlassIcon(button);
+                    View button = buttons.get(i), icon = LiquidGlassShorts.findIcon(button);
                     if ((icon != button || drawsIcon(button)) && icon.getWidth() > 0 && icon.getHeight() > 0)
                         icons.add(new Icon(button, icon, null, 0f, 0f, true));
                 }
@@ -290,8 +259,8 @@ public final class LiquidGlassButtons {
             if (all.isEmpty()) return all;
             overlay.getLocationInWindow(layerLocation);
             for (View button : buttons) {
-                View icon = ShortsActionButtonsPatch.findGlassIcon(button);
-                RectF b = ShortsActionButtonsPatch.findGlassIconBounds(icon);
+                View icon = LiquidGlassShorts.findIcon(button);
+                RectF b = LiquidGlassShorts.findIconBounds(icon);
                 if (icon.getWidth() <= 0 || icon.getHeight() <= 0) continue;
                 icon.getLocationInWindow(location);
                 // The bounds are only needed where the button draws the icon itself.
@@ -1351,7 +1320,7 @@ public final class LiquidGlassButtons {
     private static int postRootId = -1;
     private static final java.util.Map<View, PostGlass> posts = new java.util.WeakHashMap<>();
 
-    /** Called from the upstream overlay search for every ViewGroup it visits. */
+    /** Called from the search for the Shorts, for every ViewGroup it visits. */
     public static void notePostRoot(ViewGroup group) {
         if (postRootId == -1) {
             postRootId = group.getResources().getIdentifier("posts_content_root", "id",
@@ -1592,7 +1561,7 @@ public final class LiquidGlassButtons {
         }
     }
 
-    /** Called from the upstream Shorts pre-draw listener. */
+    /** Called from the Shorts pre-draw listener. */
     public static void onShortsFrame(boolean scan) {
         try {
             refreshShortsToolbar();
@@ -1866,10 +1835,6 @@ public final class LiquidGlassButtons {
             return true;
         }
         return false;
-    }
-
-    private static void install(View view, View icon, boolean shorts) {
-        install(view, icon, shorts, shorts || Utils.isDarkModeEnabled(), null);
     }
 
     /** Shorts top bar cell: dark style over video, bound to its content description. */
