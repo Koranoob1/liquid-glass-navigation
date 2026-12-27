@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.283-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.283-dev.1) (2026-12-27)
+
+<!-- liquid-glass: V12.55 -->
+<!-- upstream: v2.9.0-dev.1 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** Holding a button of a Short (like, dislike, comments, share, remix) makes its circle swell into a large, clear drop of glass that swings back when you let go. A tap shows it for a moment, a swipe does not
+
 ## [3.0.282-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.282-dev.1) (2026-12-27)
 
 <!-- liquid-glass: V12.54 -->
