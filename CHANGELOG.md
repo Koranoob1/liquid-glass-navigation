@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.279-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.279-dev.1) (2026-12-27)
+
+<!-- liquid-glass: V12.51 -->
+<!-- upstream: v2.9.0-dev.1 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The drop of glass on the player seekbar (V12.49) is taken out, as it looked like a solid pill and covered the line and the "most replayed" graph. The dot of the app is back
+
 ## [3.0.278-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.278-dev.1) (2026-12-27)
 
 <!-- liquid-glass: V12.50 -->
