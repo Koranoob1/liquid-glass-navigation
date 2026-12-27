@@ -355,6 +355,11 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.57 held circles and texts
+- Hold like, comments, share and remix: the circle ends just above its count or name and below the text of the button above. The icon looks centered in it.
+- With an added button (clear screen) in the column: hold like, the circle stays below the text of the added button.
+- An image post: the same.
+
 ## V12.56 held buttons at the top, on image posts, and not missed
 - Hold search and more at the top of a Short: the circle grows a little (less than those on the right, as it is close to the edge of the screen and to the next button), is not cut off at any side, and goes back. No grey disc of the app in it.
 - Hold the buttons of an image post: as on a video, but without the bent edge.
