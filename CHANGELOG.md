@@ -2,6 +2,19 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.284-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.284-dev.1) (2026-12-27)
+
+<!-- liquid-glass: V12.56 -->
+<!-- upstream: v2.9.0-dev.1 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The circles of search and more at the top of the Shorts, and those of image posts, also swell while they are held
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The circle of a held Shorts button sometimes did not swell or went back too early: when the finger moved a little, when the app drew its buttons again, or when two pages were over each other
+
 ## [3.0.283-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.283-dev.1) (2026-12-27)
 
 <!-- liquid-glass: V12.55 -->
