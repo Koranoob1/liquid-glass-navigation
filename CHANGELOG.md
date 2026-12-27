@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.278-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.278-dev.1) (2026-12-27)
+
+<!-- liquid-glass: V12.50 -->
+<!-- upstream: v2.9.0-dev.1 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The glass of the player buttons no longer uses the official glass code, so new official versions break it less often. It looks and moves as before. If the official Liquid glass of the player buttons is turned on or off, restart the app
+
 ## [3.0.277-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.277-dev.1) (2026-12-26)
 
 <!-- liquid-glass: V12.49 -->
