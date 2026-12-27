@@ -1,11 +1,11 @@
 {
-  "version": "3.0.277-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.277-dev.1/patches-3.0.277-dev.1.mpp",
-  "created_at": "2026-12-26T15:13:28+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The dot of the player seekbar grows into a clear drop of glass while you drag it, which bends the video and the line behind it, and is the dot again when you let go. It is part of the setting \"Player button glass\"; a custom seekbar thumb is kept\n\n---\n\nUnofficial Liquid Glass Navigation build from 76a0731ca95c64f1a297ee4bce8a8c3c6da583f5; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.278-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.278-dev.1/patches-3.0.278-dev.1.mpp",
+  "created_at": "2026-12-27T00:19:05+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The glass of the player buttons no longer uses the official glass code, so new official versions break it less often. It looks and moves as before. If the official Liquid glass of the player buttons is turned on or off, restart the app\n\n---\n\nUnofficial Liquid Glass Navigation build from 61760f549f516154dcd082a33637c551864117ac; upstream v2.9.0-dev.1 (68e450279703dda7281423f46971771bd5ef681a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.1",
   "upstream_commit": "68e450279703dda7281423f46971771bd5ef681a",
-  "source_commit": "76a0731ca95c64f1a297ee4bce8a8c3c6da583f5"
+  "source_commit": "61760f549f516154dcd082a33637c551864117ac"
 }
