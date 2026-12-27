@@ -1,16 +1,16 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-27 00:25 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
+마지막 갱신: 2026-12-27 09:19 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
 
 ## 지금 상태 (새 세션은 여기부터)
 
 | 채널 | 버전 | 소스 | 공식 | Actions |
 |---|---|---|---|---|
 | Stable (main) | 3.0.272 | a686934 (V12.46) | v2.8.0 | #272 |
-| Prerelease (dev) | 3.0.277-dev.1 | 76a0731 (V12.49) | v2.9.0-dev.1 | #277 |
+| Prerelease (dev) | 3.0.278-dev.1 | 61760f5 (V12.50) | v2.9.0-dev.1 | #278 |
 
-- Stable은 V12.46(2.9 anchor 수정 없음), dev는 V12.49 + 2.9 anchor 수정. 사용자 기기는 YouTube 21.50(실험)으로 추정.
-- **Stable 기준(사용자 결정 2026-12-27): 공식 정식판을 기다리지 않음. dev로 낸 변경을 사용자가 실기기에서 안정적이라고 확인하면 바로 main에 올림(CLAUDE.md 0장).** main은 아직 V12.46이고 문서도 옛것. 다음 Stable 때 V12.47부터 확인된 것까지와 `apply.py`의 2.9 anchor 수정, 문서를 함께 옮김. 확인 대기: V12.48, V12.49.
+- Stable은 V12.46(2.9 anchor 수정 없음), dev는 V12.50 + 2.9 anchor 수정. 사용자 기기는 YouTube 21.50(실험)으로 추정.
+- **Stable 기준(사용자 결정 2026-12-27): 공식 정식판을 기다리지 않음. dev로 낸 변경을 사용자가 실기기에서 안정적이라고 확인하면 바로 main에 올림(CLAUDE.md 0장).** main은 아직 V12.46이고 문서도 옛것. 다음 Stable 때 V12.47부터 확인된 것까지와 `apply.py`의 2.9 anchor 수정, 문서를 함께 옮김. 확인 대기: V12.48, V12.49, V12.50.
 - **V12.47(영상 밖 Shorts 버튼이 영상 색으로 칠해지던 것) Prerelease 3.0.275-dev.1, 정사각형 쇼츠 실기기 성공(2026-12-26 스크린샷 실측: 영상 밖 리믹스 28, 경계의 공유는 위만 영상 색).** 남은 확인: 버튼이 영상과 전혀 안 겹치는 가로 영상에서 이전 쇼츠 색이 안 남는지.
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
 - 이제 Stable도 MicroG 8(`app.morphe.android.gms`)이 필요함(공식 2.8.0부터). MicroG 8.0.0 정식판이 나와 있음: morphe.software/microg.
@@ -33,8 +33,8 @@
 ## 진행 중인 작업 / 향후 과제
 
 - 알려진 문제(우리 것 아님, 고치지 않음): 전체 화면에서 일시정지 → 나갔다 들어옴 → 접근성 플레이어의 10초 버튼을 누르면 바탕이 옛 장면에 멈추고 유리만 새 장면을 비춤. **유리를 꺼도 똑같이 멈춤(2026-12-26 확인).** 사용자 결정으로 조사 끝.
-- **자동 업데이트 수정(`track-upstream.yml`):** 우리 Stable이 시험판보다 앞서면 dev를 다시 빌드함. 작업 브랜치에 있고 모의 시험 성공. **main에 올라가야 작동**하므로 다음 Stable과 함께 올림.
-- **유리 코드 독립(공식 파일 속에 끼운 코드를 우리 파일로):** V12.50 플레이어 버튼 끝(23곳 → 4곳, 전체 115 → 96곳), 작업 브랜치에 있음, dev 배포 승인 대기. 다음 후보: 하단바(YouTubeGlassNavigationBar 15·GlassCapsuleDrawable 13·NavigationBarPatch 10), Shorts 버튼 13, 메뉴(GlassMenusPatch 11·AppBackdropDrawable 10).
+- **자동 업데이트 수정(`track-upstream.yml`):** 우리 Stable이 시험판보다 앞서면 dev를 다시 빌드함. dev에 있고 모의 시험 성공. **main에 올라가야 작동**하므로 다음 Stable과 함께 올림.
+- **유리 코드 독립(공식 파일 속에 끼운 코드를 우리 파일로):** V12.50 플레이어 버튼 끝(23곳 → 4곳, 전체 115 → 96곳), dev 배포됨(3.0.278-dev.1), 실기기 미검증(전과 똑같아야 함). 다음 후보: 하단바(YouTubeGlassNavigationBar 15·GlassCapsuleDrawable 13·NavigationBarPatch 10), Shorts 버튼 13, 메뉴(GlassMenusPatch 11·AppBackdropDrawable 10).
 - **V12.49(재생바 손잡이를 끄는 동안만 유리 방울로): dev 배포됨(3.0.277-dev.1).** 2.8.0·2.9.0-dev.1 로컬 빌드와 Robolectric 그리기 시험 성공, 실기기 미검증. 볼 것: 잘림, 어두운 정도, 점 ↔ 유리 전환(logcat `v12.49 seekbar glass; bar=`).
 - V12.48(렌더링 품질 "절전"에서만 플레이어 유리 복사를 초당 12~17번으로): dev 배포됨(3.0.276-dev.1). 실기기 부드러움과 전력 미확인. 거의 안 바뀐 유리만 건너뛰는 방법은 복사가 안 줄어 만들지 않음.
 - 브레인스토밍 목록은 2026-12-26 로그 끝(사용자 선택 대기).
