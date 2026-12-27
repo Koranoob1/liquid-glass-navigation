@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.51] (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The drop of glass on the player seekbar (V12.49) is taken out, as it looked like a solid pill and covered the line and the "most replayed" graph. The dot of the app is back
+
 ## [V12.50] (2026-12-27)
 
 ### ✨ New Features

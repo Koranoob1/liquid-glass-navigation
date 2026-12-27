@@ -345,16 +345,12 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - "Balanced" and "High": as smooth as before.
 - logcat: `v12.48 player glass follows the video; pictures/s=... slow` with 12 to 17 pictures a second for "Eco" (also when the device is warm), and up to about 30 without `slow` otherwise.
 
-## V12.49 seekbar thumb of glass while it is dragged
-- At rest the thumb is the dot of the app, also while the buttons are shown. Drag it: it must grow into a capsule of about 44x30dp with no jump, show the video and the line through it, and be the dot again when it is let go. Test portrait (half of it is over the page, dark and light theme) and full screen.
-- It must not be cut off at the top or the bottom. `v12.49 seekbar glass; bar=WxH line=Y dot=A/B` in logcat has the size of the view.
-- The brightness in the glass must match the video beside it, also when the app darkens the video while the seekbar is dragged.
-- Hold it still for 5 seconds over a paused video: it stays glass. After it is let go, the video must not be copied any more (`pictures/s` lines only while something is glass).
-- Power saver, "Player button glass" off, a video with DRM, Shorts and the miniplayer: the dot of the app. A custom seekbar thumb (official setting) is drawn instead of the glass.
-- "Seekbar thumbnail preview" off in full screen, where the app covers the video with a preview: the glass should show that preview.
-
 ## V12.50 player button glass without the official glass code
 - Nothing may look or move differently from V12.49: buttons in portrait and full screen, the time, the quick actions (like, share) in full screen, the round glass at the top, the SponsorBlock skip button, the swipe overlay, the buttons of the official patches at the bottom, press, fade in and out.
 - "Glass player control buttons" tint (official setting): none, a color, and the colors of the video. The last one now reads the picture behind the glass instead of a copy of its own.
 - With the official Liquid glass and its player buttons on, the official glass is drawn after a restart, also in the miniplayer.
 - "Player button glass" off: the official glass (or the black circles) as before.
+
+## V12.51 the seekbar glass is taken out
+- Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
+- The glass of the buttons is as in V12.50.
