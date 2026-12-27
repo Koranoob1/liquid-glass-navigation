@@ -31,7 +31,7 @@
 ### 검증된 작업 절차
 - **Stable 배포 기준(사용자 결정 2026-12-27, 같은 날 보완)**: 공식 정식판을 기다리지 않는다. 대신 실기기에서 괜찮다는 확인을 받아도 바로 main(Stable)에 올리지 않는다. dev(Prerelease)에 여러 기능과 버그 수정을 모아 두고, 마지막 변경 뒤 사용자가 3일 동안 버그 없이 쓰면 한꺼번에 올린다(버그가 나오면 고친 버전부터 다시 3일). "괜찮아" 같은 확인은 main 반영 승인이 아니다. 올리기 전에 무엇을 올릴지 적어 묻고, 사용자가 Stable에 올리라고 해야 올린다. 확인 전인 변경은 올리지 않는다. Stable은 계속 공식 정식판 소스 위에 빌드한다(공식 새 패치 자동 반영도 그대로).
 - **핫픽스(사용자 결정 2026-12-27)**: 새 기능과 모양 변경은 모르페처럼 dev에 모아 Stable에 한꺼번에 내지만, Stable을 쓰는 사람에게 지금 문제가 되는 것(앱 종료, 기능 고장, 공식 새 버전에서 빌드 실패)은 모으지도 3일을 기다리지도 않는다. main의 지금 코드 위에 그 수정만 올리고(dev의 새 기능은 섞지 않음) dev에도 같은 수정을 넣는다. main 반영 전에 묻는 것은 같다.
-- **공식 코드에서 독립(사용자 결정 2026-12-27)**: 유리 코드는 우리 파일에 두고, 공식 파일은 연결하는 곳(되도록 메서드 첫 줄)만 고친다. 공식 클래스 속의 그리기 코드에 끼워 넣지 않는다. 옮길 때는 모양과 동작을 바꾸지 않고, 옮기기 전후를 같은 장면으로 그려 화소와 복사 횟수를 비교한다. 플레이어 버튼(V12.50, 23곳 → 4곳)과 하단바(V12.52, 36곳 → 12곳), Shorts 버튼(V12.53, 공식 Shorts 파일 9곳 → 2곳)은 끝남. 남은 것은 메뉴.
+- **공식 코드에서 독립(사용자 결정 2026-12-27)**: 유리 코드는 우리 파일에 두고, 공식 파일은 연결하는 곳(되도록 메서드 첫 줄)만 고친다. 공식 클래스 속의 그리기 코드에 끼워 넣지 않는다. 옮길 때는 모양과 동작을 바꾸지 않고, 옮기기 전후를 같은 장면으로 그려 화소와 복사 횟수를 비교한다. 플레이어 버튼(V12.50, 23곳 → 4곳)과 하단바(V12.52, 36곳 → 12곳), Shorts 버튼(V12.53, 공식 Shorts 파일 9곳 → 2곳), 메뉴(V12.54, 22곳 → 5곳)는 끝남.
 - **Prerelease 배포 조건(사용자 결정, 위 Stable 기준에 맞춰 2026-12-27 보완)**: 실기기 확인이 안 된 우리 변경이 있으면 공식 dev가 Stable과 같은 버전이어도 dev에 먼저 배포한다. 그런 변경이 없을 때는 다음을 따른다. 공식 dev manifest 버전이 `-dev.N`(공식 Stable보다 새 Prerelease)일 때만 dev를 빌드·배포한다. 공식 dev가 Stable과 같은 버전이면 main만 배포하고, 같은 기능 코드는 dev에 `[skip ci]` cherry-pick으로 소스만 맞춘다(다음 공식 Prerelease 자동 빌드가 옛 코드로 나가지 않게). 이 경우만 코드 커밋에 `[skip ci]`를 쓴다. main/dev push 승인 규칙은 그대로다.
 - **코드 배포**: push 직전에 공식 main/dev manifest 버전을 다시 확인한다. 시험한 태그보다 새 버전이면 그 태그로 이식 2회와 로컬 빌드를 먼저 통과시킨다(앵커가 바뀌면 배포가 실패함). 그다음 `git checkout -B main-apply origin/main` → 변경 커밋(또는 작업 브랜치 커밋 cherry-pick) → `git push origin HEAD:refs/heads/main` → Actions에 새 run 번호가 붙었는지 확인 → `git checkout -B dev-apply origin/dev` → `git cherry-pick <main 커밋>` → 변경 파일 sha256이 main과 같은지 확인 → `git push origin HEAD:refs/heads/dev` → 두 run 완료 대기(약 3–5분) → 양쪽 manifest의 version/upstream_tag/description의 소스 SHA/public_key, Release(draft=false, 자산 7개) 확인 → 세션 로그·STATE 갱신.
 - 코드 빌드 run이 끝나 manifest 커밋이 올라오기 전에는 main/dev에 문서 커밋도 push하지 않는다. 브랜치가 앞서가면 publish 단계가 stale로 판단해 배포를 건너뛴다. 이 경우 빌드 완료 후 `workflow_dispatch`로 재실행한다.
@@ -118,7 +118,8 @@
 | `LiquidGlassBar.java` | 하단바 유리 그리기: 캡슐, 알약, 테두리, 누름 빛, 움직임(공식 캡슐 클래스와 독립, `Host.drawCapsule`로 불림) |
 | `LiquidGlassNavigationBar.java` | 하단바의 설정, 터치·끌기, 스크롤 숨기기, 다시 그리기, 단추 재측정(공식 하단바는 연결만) |
 | `LiquidGlassNavigationPatch.kt` | Manager에 보이는 통합 패치 `Liquid Glass UI`, 메뉴·버튼 패치 의존 |
-| `LiquidGlassMenuStyle.java`, `LiquidGlassMenusPatch.kt` | 메뉴 광학 스타일, 공식 Glass menus 연동 |
+| `LiquidGlassMenuBackdrop.java`, `LiquidGlassMenuTint.java` | 메뉴 유리: 뒤 화면 기록과 렌즈(공식 `BackdropRenderer`로 불림), 색과 테두리 |
+| `LiquidGlassMenuStyle.java`, `LiquidGlassMenusPatch.kt` | 메뉴 렌즈 셰이더와 켜짐 조건, 공식 Glass menus 연동 |
 | `LiquidGlassButtons.java`, `LiquidGlassButtonsPatch.kt` | Shorts 원 그리기(ShortsLayer, 영상 유리, 이미지 게시물, Shorts 상단), 의존성 |
 | `LiquidGlassShorts.java` | Shorts 버튼 찾기와 그리기 전 감시(공식 Shorts 버튼 패치는 연결 두 곳만) |
 | `LiquidGlassPlayer.java`, `LiquidGlassVideo.java`, `LiquidGlassPlayerPatch.kt` | 영상 플레이어 버튼 렌즈·테두리·움직임, 영상 프레임마다 복사해 같은 순간에 보여주기, 공식 플레이어 버튼 유리 패치 의존 |

@@ -355,6 +355,14 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.54 menu glass without the official glass code
+- Nothing may look different from V12.53: the menu of a video on Home, the player settings and quality menus, the menus in Shorts, the sheets of Morphe, light and dark theme.
+- The edges bend what is behind them, the text stays readable, the rim is brightest at the top left.
+- Scroll with a menu open, drag a sheet down and up again, open a menu inside a menu: no flash of another glass and no square corners.
+- Battery saver: the menu has the glass of the phone or a plain blur instead. Turned off again, the next menu bends its edges again.
+- With the official "Liquid glass" patch also included: the menus are still ours.
+- logcat: `v12.54 menu glass` once after the first menu.
+
 ## V12.53 Shorts button glass without the official Shorts code
 - Nothing may look or work differently from V12.52: circles behind like, dislike, comments, share and remix (not the sound), search and "more" at the top, image posts, and the added button (clear screen) above them.
 - Swipe through Shorts quickly and slowly, like and unlike, open the comments and close them, pause, long press for the faster speed, turn the clear screen on and off.
