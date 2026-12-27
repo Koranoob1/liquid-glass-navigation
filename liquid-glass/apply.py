@@ -801,10 +801,10 @@ EDITS = [
             tabLongPressed=false;
             return liquidEvent;
         }""", "public static MotionEvent navigationBarTouched(View navigationBar, MotionEvent event) {"),
-    (YT, "                    glass.updateStyle();\n\n                    // Without system navigation buttons", """                    glass.updateStyle();
+    # Only this line: what follows it differs since v2.9.0-dev.1.
+    (YT, "                    glass.updateStyle();\n", """                    glass.updateStyle();
                     glass.liquidRedrawIfStale();
-
-                    // Without system navigation buttons"""),
+"""),
     (YT, "    private YouTubeGlassNavigationBar() {", """    /**
      * V12.25.2: tells when the buttons of the bar are to be measured again: after a layout of the window,
      * when another button is selected, the theme changes or the app replaces the background of a button,
