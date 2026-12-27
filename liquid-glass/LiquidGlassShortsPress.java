@@ -25,6 +25,7 @@ import app.morphe.extension.shared.ui.WindowTouchInterceptor;
 
 /**
  * V12.55: a held action button of a Short swells into a large clear drop of glass, and swings back when it is let go.
+ * V12.56: also the buttons at the top (search and more) and those of image posts.
  * <p>
  * RenderNext can draw all action buttons in one view, which does not tell which of them is touched. So the touches of
  * the window are watched. They are never taken: every touch goes on to the app as before.
@@ -36,16 +37,34 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
     /** If the end of a touch is not told, such as when another patch takes the rest of it. */
     private static final long LONGEST_MS = 6000L;
 
+    /** What draws one or more circles. */
+    interface Glass {
+        /** The circle of the button at a place in the window, or null. */
+        Swell touched(float x, float y);
+        boolean isShown();
+        void redraw();
+        /** The finger is on the circle. The app does not know of the touch yet, and it can become a swipe. */
+        default void reached(Swell swell) {}
+        /** The circle begins to grow. */
+        default void swells(Swell swell) {}
+        /** The circle is as before. */
+        default void rests(Swell swell) {}
+    }
+
     private static final LiquidGlassShortsPress instance = new LiquidGlassShortsPress();
     private static final Map<Window, Boolean> windows = new WeakHashMap<>();
-    private static final Map<LiquidGlassButtons.ShortsLayer, Boolean> layers = new WeakHashMap<>();
+    private static final Map<Glass, Boolean> glasses = new WeakHashMap<>();
+    /** Before the circle grows, a finger that moves is a swipe. Later it can move a bit, as every finger does. */
+    private static int slop, heldSlop;
     private static boolean reported;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable begin = this::begin, end = this::end;
     private final Choreographer.FrameCallback frame = this::onFrame;
     private final List<Swell> moving = new ArrayList<>();
-    private Swell touched;
+    /** More than one if pages lie over each other, as it is not known which of them is seen. */
+    private final List<Swell> touched = new ArrayList<>();
+    private boolean held;
     private float downX, downY;
     private boolean scheduled;
     private long lastFrame;
@@ -60,7 +79,9 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
             Window window = activity == null ? null : activity.getWindow();
             if (window == null || window.peekDecorView() != layer.getRootView() || window.getCallback() == null) return false;
             if (windows.put(window, Boolean.TRUE) == null) WindowTouchInterceptor.install(window, instance, null);
-            layers.put(layer, Boolean.TRUE);
+            slop = ViewConfiguration.get(activity).getScaledTouchSlop();
+            heldSlop = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+            add(layer);
             return true;
         } catch (RuntimeException ex) {
             Logger.printException(() -> "Shorts press failure", ex);
@@ -68,8 +89,17 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
         }
     }
 
-    static void forget(LiquidGlassButtons.ShortsLayer layer) {
-        layers.remove(layer);
+    static boolean isWatching() {
+        return !windows.isEmpty();
+    }
+
+    /** For the glass in a window that is watched. It is not kept from being released. */
+    static void add(Glass glass) {
+        glasses.put(glass, Boolean.TRUE);
+    }
+
+    static void forget(Glass glass) {
+        glasses.remove(glass);
     }
 
     @Override
@@ -78,14 +108,14 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN -> down(event.getX(), event.getY());
                 case MotionEvent.ACTION_MOVE -> {
-                    if (touched != null && isMoved(event)) {
+                    if (!touched.isEmpty() && isMoved(event)) {
                         handler.removeCallbacks(begin);
                         end();
                     }
                 }
                 case MotionEvent.ACTION_UP -> {
-                    if (touched == null) break;
-                    if (touched.held) {
+                    if (touched.isEmpty()) break;
+                    if (held) {
                         end();
                     } else {
                         // A tap. It ends by itself.
@@ -109,30 +139,35 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
     private void down(float x, float y) {
         handler.removeCallbacks(begin);
         end();
-        for (LiquidGlassButtons.ShortsLayer layer : layers.keySet()) {
-            Swell found = layer == null ? null : layer.touched(x, y);
+        for (Glass glass : glasses.keySet()) {
+            Swell found = glass == null ? null : glass.touched(x, y);
             if (found == null) continue;
-            touched = found;
-            touched.layer = layer;
-            downX = x;
-            downY = y;
-            handler.postDelayed(begin, WAIT_MS);
-            return;
+            touched.add(found);
+            found.glass = glass;
+            glass.reached(found);
         }
+        if (touched.isEmpty()) return;
+        downX = x;
+        downY = y;
+        handler.postDelayed(begin, WAIT_MS);
     }
 
     private boolean isMoved(MotionEvent event) {
         final float x = event.getX() - downX, y = event.getY() - downY;
-        final int slop = ViewConfiguration.get(touched.layer.getContext()).getScaledTouchSlop();
-        return x * x + y * y > slop * slop;
+        final int most = held ? heldSlop : slop;
+        return x * x + y * y > most * most;
     }
 
     private void begin() {
-        if (touched == null) return;
-        touched.held = true;
+        if (touched.isEmpty()) return;
+        held = true;
         handler.removeCallbacks(end);
         handler.postDelayed(end, LONGEST_MS);
-        move(touched);
+        for (Swell swell : touched) {
+            swell.held = true;
+            if (swell.glass != null) swell.glass.swells(swell);
+            move(swell);
+        }
         if (!reported) {
             reported = true;
             Log.i("LiquidGlassNavigation", "v12.55 Shorts button pressed");
@@ -141,11 +176,22 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
 
     private void end() {
         handler.removeCallbacks(end);
-        Swell last = touched;
-        touched = null;
-        if (last == null || !last.held) return;
-        last.held = false;
-        move(last);
+        held = false;
+        for (int i = touched.size() - 1; i >= 0; i--) {
+            Swell last = touched.remove(i);
+            if (last.held) {
+                last.held = false;
+                move(last);
+            } else if (!moving.contains(last)) {
+                rest(last);
+            }
+        }
+    }
+
+    private static void rest(Swell swell) {
+        Glass glass = swell.glass;
+        swell.glass = null;
+        if (glass != null) glass.rests(swell);
     }
 
     private void move(Swell swell) {
@@ -162,14 +208,14 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
         lastFrame = nanos;
         for (int i = moving.size() - 1; i >= 0; i--) {
             Swell swell = moving.get(i);
-            LiquidGlassButtons.ShortsLayer layer = swell.layer;
-            final boolean shown = layer != null && layer.isAttachedToWindow() && layer.isShown();
+            Glass glass = swell.glass;
+            final boolean shown = glass != null && glass.isShown();
             if (!shown) swell.stop();
             final boolean more = shown && swell.step(seconds);
-            if (layer != null) layer.redraw();
+            if (glass != null) glass.redraw();
             if (more) continue;
             moving.remove(i);
-            if (!swell.held) swell.layer = null;
+            if (!swell.held && !touched.contains(swell)) rest(swell);
         }
         if (moving.isEmpty()) return;
         scheduled = true;
@@ -179,7 +225,7 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
     /** How far one circle has swollen. */
     static final class Swell {
         private static final float STEP = 0.004f;
-        private LiquidGlassButtons.ShortsLayer layer;
+        private Glass glass;
         private boolean held;
         private float size, speed, light;
 
@@ -191,6 +237,9 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
 
         /** The light of the touch, 0 to 1. */
         float light() { return light; }
+
+        /** From the touch until the circle is as before. */
+        boolean isUsed() { return glass != null; }
 
         boolean isAtRest() { return size == 0f && light == 0f; }
 

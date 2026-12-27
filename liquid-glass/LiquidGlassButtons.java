@@ -60,6 +60,68 @@ public final class LiquidGlassButtons {
         canvas.drawCircle(x, y, r, rim);
     }
 
+    private static final int HELD_RIM = 0x9A;
+    // The light at the edge of a held circle without the picture of the video, from its middle to its rim.
+    private static final Paint heldLight = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Matrix heldPlace = new android.graphics.Matrix();
+
+    /** V12.55: a circle that swells: clearer the larger it is, with a bright rim. @param fill Null if the video was drawn in it. */
+    private static void drawHeldCircle(Canvas canvas, Paint fill, Paint rim, float x, float y, float r, float opacity,
+                                       LiquidGlassShortsPress.Swell swell) {
+        final float o = Math.max(0f, Math.min(1f, opacity)), light = swell.light();
+        if (fill != null) {
+            fill.setColor(SHORTS_FILL);
+            fill.setAlpha(Math.round((SHORTS_FILL >>> 24) * o * (1f - 0.75f * swell.clear())));
+            canvas.drawCircle(x, y, r, fill);
+            Shader edge = heldLight.getShader();
+            if (edge == null) edge = new android.graphics.RadialGradient(0f, 0f, 1f,
+                    new int[]{0x12FFFFFF, 0x13FFFFFF, 0x1BFFFFFF, 0x2CFFFFFF, 0x5EFFFFFF},
+                    new float[]{0f, 0.5f, 0.75f, 0.88f, 1f}, Shader.TileMode.CLAMP);
+            heldPlace.setScale(r, r);
+            heldPlace.postTranslate(x, y);
+            edge.setLocalMatrix(heldPlace);
+            heldLight.setShader(edge);
+            heldLight.setAlpha(Math.round(255f * o * light));
+            canvas.drawCircle(x, y, r, heldLight);
+        }
+        rim.setColor(SHORTS_RIM);
+        rim.setAlpha(Math.round(((SHORTS_RIM >>> 24) + (HELD_RIM - (SHORTS_RIM >>> 24)) * light) * o));
+        canvas.drawCircle(x, y, r, rim);
+    }
+
+    /**
+     * V12.56: a circle at the top of the Shorts. The buttons are 48dp apart and the last one is 24dp from the edge of
+     * the screen, so it grows less than the others. There is no picture of the video for them: the film gets clear.
+     */
+    private static final class TopCircle {
+        private static final float SWELL_DP = 5f;
+        final LiquidGlassShortsPress.Swell swell = new LiquidGlassShortsPress.Swell();
+        final Unclip room = new Unclip();
+        float x, y, radius, grow;
+
+        boolean isAt(float px, float py, float density) {
+            return radius > 0f && Math.abs(px-x) <= 24f*density && Math.abs(py-y) <= 26f*density;
+        }
+
+        /** Before it grows out of its view. */
+        void prepare(View view, float density) {
+            int[] at = new int[2];
+            view.getLocationInWindow(at);
+            grow = Math.max(0f, Math.min(SWELL_DP*density,
+                    Math.min(at[0]+x, view.getRootView().getWidth()-at[0]-x) - radius - density));
+            final int reach = (int) Math.ceil(radius+grow*1.06f+density);
+            room.open(view, Math.round(x)-reach, Math.round(y)-reach, Math.round(x)+reach, Math.round(y)+reach);
+            // Where only layouts are over the surface of the video, the system leaves out what is drawn.
+            if (view.getParent() instanceof ViewGroup parent && parent.willNotDraw() && parent.getHeight() <= 96f*density)
+                parent.setWillNotDraw(false);
+        }
+
+        void draw(Canvas canvas, Paint fill, Paint rim, float opacity) {
+            if (swell.isAtRest()) drawShortsCircle(canvas, fill, rim, x, y, radius, opacity);
+            else drawHeldCircle(canvas, fill, rim, x, y, radius+grow*swell.size(), opacity, swell);
+        }
+    }
+
     /**
      * Native Shorts controls sit in a FrameLayout overlay above the video. Draw
      * behind them in that overlay, rather than clipping the lens to the icon cell.
@@ -67,7 +129,7 @@ public final class LiquidGlassButtons {
      * V12.46: the circles are drawn by a view of their own that is only as large as their column. The system draws
      * a changed view again in its full size, which was that of the screen for each new picture of the video.
      */
-    public static final class ShortsLayer extends ViewGroup {
+    public static final class ShortsLayer extends ViewGroup implements LiquidGlassShortsPress.Glass {
         private final View pane;
         private final float density;
         private final List<Target> targets = new ArrayList<>();
@@ -352,14 +414,11 @@ public final class LiquidGlassButtons {
             }
             if (!same) {
                 for (Target t:targets) { releaseLabel(t); releaseIcon(t); t.ripple.release(); }
-                List<Target> before = new ArrayList<>(targets);
+                for (Target t:targets) if (t.swell.isUsed()) replaced.add(t);
                 targets.clear();
                 for (int i=0; i<icons.size() && i<8; i++) {
                     Target t = new Target(icons.get(i).cell,icons.get(i).icon);
                     t.shared = icons.get(i).drawn != null;
-                    // A button that is held keeps its swollen circle.
-                    for (Target old:before) if (old.cell.get()==t.cell.get() && old.shared==t.shared && (!t.shared
-                            || Math.abs(old.drawn.centerY()-icons.get(i).drawn.centerY()) < 12f*density)) t.swell = old.swell;
                     targets.add(t);
                 }
                 redraw();
@@ -413,6 +472,18 @@ public final class LiquidGlassButtons {
                 v=parent;
             }
             return a;
+        }
+
+        // V12.56: the app can replace the views and pictures of its buttons while one is held, or show none for a moment.
+        // The next button in the same place goes on with the swollen circle.
+        private final List<Target> replaced = new ArrayList<>();
+        private void keepSwell(Target t, float x, float y) {
+            for (int i = replaced.size()-1; i >= 0; i--) {
+                Target old = replaced.get(i);
+                if (!old.swell.isUsed()) replaced.remove(i);
+                else if (!t.swell.isUsed() && Math.abs(old.x-x) < 12f*density && Math.abs(old.y-y) < 12f*density)
+                    t.swell = replaced.remove(i).swell;
+            }
         }
 
         public void updateGeometry() {
@@ -531,6 +602,7 @@ public final class LiquidGlassButtons {
                 }
                 if(radius<10f*density) a=0f;
                 if(!t.shared) t.ripple.fit(cell, x+layerLocation[0], y+layerLocation[1], a>0f?radius:0f, !touches);
+                if(!replaced.isEmpty()) keepSwell(t,x,y);
                 if(t.x!=x||t.y!=y||t.radius!=radius||t.opacity!=a) {
                     t.x=x;t.y=y;t.radius=radius;t.opacity=a;changed=true;
                 }
@@ -554,7 +626,7 @@ public final class LiquidGlassButtons {
             // See placePane().
         }
 
-        void redraw() { pane.invalidate(); }
+        @Override public void redraw() { pane.invalidate(); }
 
         // Union of the visible circles in layer coordinates (empty when none is shown).
         private RectF targetsRegion() {
@@ -569,11 +641,9 @@ public final class LiquidGlassButtons {
 
         /** V12.55: how much larger a held circle is. It stays in the area that is copied anyway, see targetsRegion(). */
         private static final float SWELL_DP = 9f;
-        private static final int HELD_RIM = 0x9A;
         private boolean touches;
 
-        /** The circle of the button at a place in the window, or null. */
-        LiquidGlassShortsPress.Swell touched(float x, float y) {
+        @Override public LiquidGlassShortsPress.Swell touched(float x, float y) {
             if(!isShown()) return null;
             getLocationInWindow(location);
             Target nearest=null;
@@ -581,7 +651,7 @@ public final class LiquidGlassButtons {
             for(Target t:targets) {
                 // A button is 64dp wide and 60dp high, with its icon in the upper half.
                 float dx=x-location[0]-t.x, dy=y-location[1]-t.y;
-                if(t.opacity<=0.5f||t.radius<=0f||Math.abs(dx)>32f*density||dy<-26f*density||dy>34f*density) continue;
+                if(t.opacity<=0.2f||t.radius<=0f||Math.abs(dx)>32f*density||dy<-26f*density||dy>34f*density) continue;
                 float far=Math.abs(dy-4f*density);
                 if(far<least) {least=far;nearest=t;}
             }
@@ -593,14 +663,8 @@ public final class LiquidGlassButtons {
             float clear=t.swell.clear(), light=t.swell.light();
             float r=Math.min(t.radius+SWELL_DP*density*t.swell.size(),Math.min(t.x,getWidth()-t.x)-rim.getStrokeWidth()/2f);
             if(r<=0f) return;
-            if(!video||!videoGlass.drawCircle(canvas,t.x,t.y,r,t.opacity,clear,light)) {
-                fill.setColor(SHORTS_FILL);
-                fill.setAlpha(Math.round((SHORTS_FILL>>>24)*t.opacity*(1f-0.75f*clear)));
-                canvas.drawCircle(t.x,t.y,r,fill);
-            }
-            rim.setColor(SHORTS_RIM);
-            rim.setAlpha(Math.round(((SHORTS_RIM>>>24)+(HELD_RIM-(SHORTS_RIM>>>24))*light)*Math.min(1f,t.opacity)));
-            canvas.drawCircle(t.x,t.y,r,rim);
+            boolean drawn=video&&videoGlass.drawCircle(canvas,t.x,t.y,r,t.opacity,clear,light);
+            drawHeldCircle(canvas,drawn?null:fill,rim,t.x,t.y,r,t.opacity,t.swell);
         }
 
         @Override protected void onAttachedToWindow() {
@@ -621,6 +685,7 @@ public final class LiquidGlassButtons {
         @Override protected void onDetachedFromWindow() {
             for (Target t:targets) { releaseLabel(t); releaseIcon(t); t.ripple.release(); }
             targets.clear();
+            replaced.clear();
             LiquidGlassShortsPress.forget(this);
             if(videoGlass!=null) videoGlass.stop();
             super.onDetachedFromWindow();
@@ -649,7 +714,7 @@ public final class LiquidGlassButtons {
         // cut it: the circle reaches 6dp above the cell and the parent host clips its children
         // to their bounds. While fitted, containers (up to 6) whose edge cuts the circle stop clipping
         // children; shared hosts are counted and restored when the last fit is released.
-        private final ArrayList<WeakReference<ViewGroup>> unclipped = new ArrayList<>();
+        private final Unclip room = new Unclip();
 
         /** @param visible V12.55: false if the circle itself answers the touch, so no disc is drawn in the clear glass. */
         void fit(View cell, float centerXInWindow, float centerYInWindow, float circle, boolean visible) {
@@ -688,53 +753,9 @@ public final class LiquidGlassButtons {
             d.setRadius(visible ? r : 0);
             d.setHotspotBounds(l, t, l + 2 * r, t + 2 * r);
             circleMask.set(l, t, r);
-            unclipFor(owner, l, t, r);
+            room.open(owner, l, t, l + 2 * r, t + 2 * r);
             if (first) swapMask(d);
             else if (maskSwapped) d.invalidateSelf();
-        }
-
-        private void unclipFor(View owner, int l, int t, int r) {
-            int left = l, top = t, right = l + 2 * r, bottom = t + 2 * r;
-            View child = owner;
-            for (int level = 0; level < 6; level++) {
-                if (left >= 0 && top >= 0 && right <= child.getWidth() && bottom <= child.getHeight()) return;
-                if (!(child.getParent() instanceof ViewGroup parent)) return;
-                // V12.12.7: on the device every container around the action buttons (Litho
-                // hosts, a FrameLayout and YouTube's own ViewGroup) starts at the like cell's
-                // top and clips there. Only containers whose edge cuts the circle are opened;
-                // the walk stops at the first one that holds the whole circle.
-                if (parent.getClipChildren()) {
-                    parent.setClipChildren(false);
-                    Integer count = UNCLIPPED.get(parent);
-                    UNCLIPPED.put(parent, count == null ? 1 : count + 1);
-                    unclipped.add(new WeakReference<>(parent));
-                } else {
-                    boolean ours = false;
-                    for (WeakReference<ViewGroup> ref : unclipped) if (ref.get() == parent) { ours = true; break; }
-                    Integer count = UNCLIPPED.get(parent);
-                    if (!ours && count != null) {
-                        // Another fit unclipped this shared host: hold it too.
-                        UNCLIPPED.put(parent, count + 1);
-                        unclipped.add(new WeakReference<>(parent));
-                    }
-                }
-                left += child.getLeft(); right += child.getLeft();
-                top += child.getTop(); bottom += child.getTop();
-                child = parent;
-            }
-        }
-
-        private void restoreClips() {
-            for (WeakReference<ViewGroup> ref : unclipped) {
-                ViewGroup parent = ref.get();
-                if (parent == null) continue;
-                Integer count = UNCLIPPED.get(parent);
-                if (count == null) continue;
-                if (count > 1) { UNCLIPPED.put(parent, count - 1); continue; }
-                UNCLIPPED.remove(parent);
-                if (!parent.getClipChildren()) parent.setClipChildren(true);
-            }
-            unclipped.clear();
         }
 
         private void swapMask(RippleDrawable d) {
@@ -766,11 +787,59 @@ public final class LiquidGlassButtons {
                 Rect bounds = d.getBounds();
                 d.setHotspotBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
             }
-            restoreClips();
+            room.close();
             radius = -1;
             maskSwapped = false;
             originalMask = null;
             ripple = new WeakReference<>(null);
+        }
+    }
+
+    /** Lets something be drawn beyond its view: the containers whose edge cuts it off stop clipping until it is closed. */
+    private static final class Unclip {
+        private final ArrayList<WeakReference<ViewGroup>> unclipped = new ArrayList<>();
+
+        void open(View owner, int left, int top, int right, int bottom) {
+            View child = owner;
+            for (int level = 0; level < 6; level++) {
+                if (left >= 0 && top >= 0 && right <= child.getWidth() && bottom <= child.getHeight()) return;
+                if (!(child.getParent() instanceof ViewGroup parent)) return;
+                // V12.12.7: on the device every container around the action buttons (Litho
+                // hosts, a FrameLayout and YouTube's own ViewGroup) starts at the like cell's
+                // top and clips there. Only containers whose edge cuts the circle are opened;
+                // the walk stops at the first one that holds the whole circle.
+                if (parent.getClipChildren()) {
+                    parent.setClipChildren(false);
+                    Integer count = UNCLIPPED.get(parent);
+                    UNCLIPPED.put(parent, count == null ? 1 : count + 1);
+                    unclipped.add(new WeakReference<>(parent));
+                } else {
+                    boolean ours = false;
+                    for (WeakReference<ViewGroup> ref : unclipped) if (ref.get() == parent) { ours = true; break; }
+                    Integer count = UNCLIPPED.get(parent);
+                    if (!ours && count != null) {
+                        // Another fit unclipped this shared host: hold it too.
+                        UNCLIPPED.put(parent, count + 1);
+                        unclipped.add(new WeakReference<>(parent));
+                    }
+                }
+                left += child.getLeft(); right += child.getLeft();
+                top += child.getTop(); bottom += child.getTop();
+                child = parent;
+            }
+        }
+
+        void close() {
+            for (WeakReference<ViewGroup> ref : unclipped) {
+                ViewGroup parent = ref.get();
+                if (parent == null) continue;
+                Integer count = UNCLIPPED.get(parent);
+                if (count == null) continue;
+                if (count > 1) { UNCLIPPED.put(parent, count - 1); continue; }
+                UNCLIPPED.remove(parent);
+                if (!parent.getClipChildren()) parent.setClipChildren(true);
+            }
+            unclipped.clear();
         }
     }
 
@@ -1459,12 +1528,14 @@ public final class LiquidGlassButtons {
      * V12.30: circles of a Shorts top bar that RenderNext draws in one view, as the background of that view, so
      * below its icons. The icons are found whenever the view is drawn again, so both always change together.
      */
-    private static final class HeaderGlass extends Drawable {
+    private static final class HeaderGlass extends Drawable implements LiquidGlassShortsPress.Glass {
         private final WeakReference<View> owner;
         private final float density;
         private final int[] at = new int[2];
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int drawnKey;
+        // V12.56: the circles as they were drawn last. A circle that is still there is kept, as it can be held.
+        private List<TopCircle> circles = new ArrayList<>();
 
         HeaderGlass(View view) {
             owner = new WeakReference<>(view);
@@ -1506,14 +1577,49 @@ public final class LiquidGlassButtons {
                 List<Icon> icons = find();
                 drawnKey = key(icons);
                 final float d = 38f*density;
+                List<TopCircle> before = circles;
+                circles = new ArrayList<>();
                 for (Icon i : icons) {
                     final float r = Math.min(d/2f, Math.min(i.y, getBounds().height()-i.y)-rim.getStrokeWidth()/2f);
                     if (r < 12f*density) continue;
-                    drawShortsCircle(canvas, fill, rim, i.x, i.y, r, 1f);
+                    TopCircle circle = null;
+                    for (TopCircle old : before) if (Math.abs(old.x-i.x) < 12f*density && Math.abs(old.y-i.y) < 12f*density) circle = old;
+                    if (circle == null && held != null && Math.abs(held.x-i.x) < 12f*density && Math.abs(held.y-i.y) < 12f*density) circle = held;
+                    if (circle == null) circle = new TopCircle();
+                    circle.x = i.x;
+                    circle.y = i.y;
+                    circle.radius = r;
+                    circles.add(circle);
+                    circle.draw(canvas, fill, rim, 1f);
                 }
             } catch (RuntimeException ignored) {
             }
         }
+        @Override public LiquidGlassShortsPress.Swell touched(float x, float y) {
+            View view = owner.get();
+            if (view == null || view.getBackground() != this || !view.isShown()) return null;
+            view.getLocationInWindow(at);
+            for (TopCircle circle : circles) if (circle.isAt(x-at[0], y-at[1], density)) return circle.swell;
+            return null;
+        }
+        @Override public boolean isShown() {
+            View view = owner.get();
+            return view != null && view.isShown();
+        }
+        @Override public void redraw() { invalidateSelf(); }
+        // A circle can be gone from the list while it is held.
+        private TopCircle held;
+        @Override public void swells(LiquidGlassShortsPress.Swell swell) {
+            View view = owner.get();
+            for (TopCircle circle : circles) if (circle.swell == swell) held = circle;
+            if (view != null && held != null) held.prepare(view, density);
+        }
+        @Override public void rests(LiquidGlassShortsPress.Swell swell) {
+            if (held == null || held.swell != swell) return;
+            held.room.close();
+            held = null;
+        }
+
         @Override public void setAlpha(int alpha) {}
         @Override public void setColorFilter(ColorFilter filter) {}
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
@@ -1523,7 +1629,9 @@ public final class LiquidGlassButtons {
         if (view.getBackground() instanceof HeaderGlass glass) {
             if (toolbarScan) glass.check();
         } else if (toolbarScan && view.getBackground() == null && view.getWidth() > 0) {
-            view.setBackground(new HeaderGlass(view));
+            HeaderGlass glass = new HeaderGlass(view);
+            view.setBackground(glass);
+            LiquidGlassShortsPress.add(glass);
         }
     }
 
@@ -1639,7 +1747,7 @@ public final class LiquidGlassButtons {
         }
     }
 
-    private static final class PostGlass extends Drawable {
+    private static final class PostGlass extends Drawable implements LiquidGlassShortsPress.Glass {
         private static final int MAX = 8;
         private final WeakReference<ViewGroup> rootRef;
         private final float density;
@@ -1649,6 +1757,9 @@ public final class LiquidGlassButtons {
         private final float[] x = new float[MAX], y = new float[MAX], radius = new float[MAX],
                 opacity = new float[MAX], offset = new float[MAX], base = new float[MAX];
         private final RippleFit[] ripples = new RippleFit[MAX];
+        // V12.56: a held circle swells as on a video, without the picture of it. Kept if the buttons are found again.
+        private static final float SWELL_DP = 9f;
+        private final LiquidGlassShortsPress.Swell[] swells = new LiquidGlassShortsPress.Swell[MAX];
         private int count;
         private final int[] hostLocation = new int[2], location = new int[2], cellLocation = new int[2];
         private final List<View> found = new ArrayList<>();
@@ -1658,7 +1769,11 @@ public final class LiquidGlassButtons {
         PostGlass(ViewGroup root) {
             rootRef = new WeakReference<>(root);
             density = root.getResources().getDisplayMetrics().density;
-            for (int i = 0; i < MAX; i++) ripples[i] = new RippleFit();
+            for (int i = 0; i < MAX; i++) {
+                ripples[i] = new RippleFit();
+                swells[i] = new LiquidGlassShortsPress.Swell();
+            }
+            LiquidGlassShortsPress.add(this);
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(Math.max(0.8f, 0.85f * density));
         }
@@ -1726,7 +1841,7 @@ public final class LiquidGlassButtons {
                     }
                 }
                 if (r < 10f * density) a = 0f;
-                ripples[i].fit(cell, cx + hostLocation[0], cy + hostLocation[1], a > 0f ? r : 0f, true);
+                ripples[i].fit(cell, cx + hostLocation[0], cy + hostLocation[1], a > 0f ? r : 0f, !LiquidGlassShortsPress.isWatching());
                 if (x[i] != cx || y[i] != cy || radius[i] != r || opacity[i] != a) {
                     x[i] = cx; y[i] = cy; radius[i] = r; opacity[i] = a; changed = true;
                 }
@@ -1878,9 +1993,35 @@ public final class LiquidGlassButtons {
             for (int i = 0; i < count; i++) {
                 float r = radius[i];
                 if (opacity[i] <= 0f || r <= 0f) continue;
-                drawShortsCircle(canvas, fill, rim, x[i], y[i], r, opacity[i]);
+                if (swells[i].isAtRest()) {
+                    drawShortsCircle(canvas, fill, rim, x[i], y[i], r, opacity[i]);
+                    continue;
+                }
+                final float most = Math.min(x[i], getBounds().width() - x[i]) - rim.getStrokeWidth() / 2f;
+                drawHeldCircle(canvas, fill, rim, x[i], y[i], Math.min(most, r + SWELL_DP * density * swells[i].size()), opacity[i], swells[i]);
             }
         }
+
+        @Override public LiquidGlassShortsPress.Swell touched(float px, float py) {
+            View host = hostRef.get();
+            if (host == null || !isShown()) return null;
+            host.getLocationInWindow(hostLocation);
+            int nearest = -1;
+            float least = Float.MAX_VALUE;
+            for (int i = 0; i < count; i++) {
+                final float dx = px - hostLocation[0] - x[i], dy = py - hostLocation[1] - y[i];
+                if (opacity[i] <= 0.2f || radius[i] <= 0f || Math.abs(dx) > 32f * density || dy < -26f * density || dy > 34f * density) continue;
+                final float far = Math.abs(dy - 4f * density);
+                if (far < least) { least = far; nearest = i; }
+            }
+            return nearest < 0 ? null : swells[nearest];
+        }
+        @Override public boolean isShown() {
+            ViewGroup root = rootRef.get();
+            View host = hostRef.get();
+            return root != null && host != null && root.isShown() && host.isShown();
+        }
+        @Override public void redraw() { invalidateSelf(); }
 
         @Override public void setAlpha(int alpha) {}
         @Override public void setColorFilter(ColorFilter colorFilter) {}
@@ -1910,6 +2051,7 @@ public final class LiquidGlassButtons {
             return;
         }
         install(view, icon, false, true, desc);
+        if (view.getBackground() instanceof ButtonBackground added) LiquidGlassShortsPress.add(added.surface);
     }
 
     private static void install(View view, View icon, boolean shorts, boolean dark, String desc) {
@@ -1954,7 +2096,7 @@ public final class LiquidGlassButtons {
         }
     }
 
-    private static final class GlassSurface extends Drawable {
+    private static final class GlassSurface extends Drawable implements LiquidGlassShortsPress.Glass {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF shape = new RectF();
@@ -1974,6 +2116,9 @@ public final class LiquidGlassButtons {
         private float iconOffset, labelOffset;
         private float labelBottom;
         private String boundDesc;
+        // V12.56: the circle at the top of the Shorts, and the ripple of the app, which is not drawn in the clear glass.
+        private final TopCircle circle = new TopCircle();
+        private RippleFit ripple;
 
         // V12.29: a reused cell keeps its icon view, so nothing else redraws the circle for the new content.
         void bind(String desc) {
@@ -2211,12 +2356,48 @@ public final class LiquidGlassButtons {
             if (boundDesc != null) {
                 fill.setShader(null);
                 rim.setShader(null);
-                drawShortsCircle(canvas,fill,rim,shape.centerX(),shape.centerY(),radius,alpha/255f);
+                circle.x = shape.centerX();
+                circle.y = shape.centerY();
+                circle.radius = radius;
+                circle.draw(canvas,fill,rim,alpha/255f);
                 return;
             }
             canvas.drawCircle(shape.centerX(),shape.centerY(),radius,fill);
             canvas.drawCircle(shape.centerX(),shape.centerY(),radius,rim);
         }
+
+        @Override public LiquidGlassShortsPress.Swell touched(float x, float y) {
+            View view = owner.get();
+            if (view == null || boundDesc == null || !view.isShown() || !(view.getBackground() instanceof ButtonBackground b)
+                    || b.surface != this) return null;
+            updateShape(getBounds());
+            if (shape.isEmpty()) return null;
+            int[] at = new int[2];
+            view.getLocationInWindow(at);
+            return circle.isAt(x-at[0],y-at[1],density) ? circle.swell : null;
+        }
+        @Override public boolean isShown() {
+            View view = owner.get();
+            return view != null && view.isShown();
+        }
+        @Override public void redraw() { invalidateSelf(); }
+        @Override public void reached(LiquidGlassShortsPress.Swell swell) {
+            View view = owner.get();
+            if (view == null) return;
+            int[] at = new int[2];
+            view.getLocationInWindow(at);
+            if (ripple == null) ripple = new RippleFit();
+            ripple.fit(view,at[0]+circle.x,at[1]+circle.y,circle.radius,false);
+        }
+        @Override public void swells(LiquidGlassShortsPress.Swell swell) {
+            View view = owner.get();
+            if (view != null) circle.prepare(view,density);
+        }
+        @Override public void rests(LiquidGlassShortsPress.Swell swell) {
+            circle.room.close();
+            if (ripple != null) ripple.release();
+        }
+
         @Override public void setAlpha(int value) {
             if (alpha == value) return;
             alpha=value; fill.setAlpha(value); rim.setAlpha(value); invalidateSelf();

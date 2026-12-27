@@ -355,6 +355,13 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.56 held buttons at the top, on image posts, and not missed
+- Hold search and more at the top of a Short: the circle grows a little (less than those on the right, as it is close to the edge of the screen and to the next button), is not cut off at any side, and goes back. No grey disc of the app in it.
+- Hold the buttons of an image post: as on a video, but without the bent edge.
+- Hold a button on the right for some seconds and move the finger a little: it stays large. Slide away (about 20dp): it goes back.
+- Many Shorts in a row, hold a different button on each, right after a swipe too: it works every time.
+- After leaving the Shorts: the top bars of Home and other pages have no circles and their buttons have their own press effect.
+
 ## V12.55 held Shorts buttons
 - Hold like, dislike, comments, share, remix and the added button (clear screen): the circle grows by about a half, becomes clear with a brighter edge, and swings back when the finger leaves. The circles that are not held stay as they are.
 - A short tap shows it for a moment, and the button still works. Double taps, likes with the heart animation, and opening the comments are as before.
