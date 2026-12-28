@@ -15,6 +15,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 
 * **YouTube - Liquid Glass UI:** The short messages at the bottom, such as "Saved to Watch later", are Liquid Glass like the navigation bar. Can be turned off with "Snackbar glass". Custom snackbar colors are kept if they are on
 
+## [V12.59.1] (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Works with the official 2.9.0-dev.4. A place whose glass is turned off under the official "Glass player controls" now has no glass
+
 ## [V12.59] (2026-12-28)
 
 ### 🐛 Bug Fixes

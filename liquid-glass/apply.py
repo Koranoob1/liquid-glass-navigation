@@ -16,28 +16,59 @@ PLAYER = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/
 EDITS = [
     # V12.50: the glass of the player buttons is our own (LiquidGlassPlayerButtons). The official class only hands over
     # where a background is made, and its own drawing is as it was. Its liquid glass still goes first, if it is on.
+    # Since v2.9.0-dev.4 each place has a setting (Surface), so what is ours is decided there and ENABLED is as it was.
     (PLAYER, "            && isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()\n",
-     "            && (isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get() || LiquidGlassPlayer.ENABLED)\n"),
+     "            && (isPatchIncluded() && Settings.GLASS_PLAYER_CONTROL_BUTTONS.get() || LiquidGlassPlayer.ENABLED)\n",
+     "public static final boolean ENABLED"),
+    (PLAYER, """        public boolean isGlass() {
+""", """        public boolean isGlass() {
+            if (isOurs()) return true;
+""", "public enum Surface"),
+    # A place that is off, or liquid glass, in the official settings is as chosen there.
+    (PLAYER, """        /**
+         * @return If the glass drawn here is liquid glass.
+         */
+""", """        /**
+         * @return If the glass is drawn by {@link LiquidGlassPlayerButtons}.
+         */
+        boolean isOurs() {
+            return this != HEATMAP && LiquidGlassPlayerButtons.isOn() && !(ENABLED && (!glass.get() || isLiquidGlass()));
+        }
+
+        /**
+         * @return If the glass drawn here is liquid glass.
+         */
+""", "public enum Surface"),
     (PLAYER, "    public static Drawable toGlass(Drawable background) {\n", """    public static Drawable toGlass(Drawable background) {
-        if (ENABLED && LiquidGlassPlayerButtons.isOn()) return LiquidGlassPlayerButtons.toGlass(background);
-"""),
+        if (LiquidGlassPlayerButtons.isOn() && !LiquidGlassSettings.isPlayerButtonsActive()) return LiquidGlassPlayerButtons.toGlass(background);
+""", "!public enum Surface"),
+    (PLAYER, "    public static Drawable toGlass(Drawable background, Surface surface) {\n", """    public static Drawable toGlass(Drawable background, Surface surface) {
+        if (surface.isOurs()) return LiquidGlassPlayerButtons.toGlass(background);
+""", "public enum Surface"),
     (PLAYER, "    public static Drawable withoutGlass(Drawable background) {\n", """    public static Drawable withoutGlass(Drawable background) {
         if (LiquidGlassPlayerButtons.inGlass(background) != null) return LiquidGlassPlayerButtons.inGlass(background);
 """),
     (PLAYER, "    public static void onQuickActionsContainer(ViewGroup container) {\n        try {\n", """    public static void onQuickActionsContainer(ViewGroup container) {
         try {
-            if (ENABLED && LiquidGlassPlayerButtons.isOn()) {
+            if (LiquidGlassPlayerButtons.isOn() && !LiquidGlassSettings.isPlayerButtonsActive()) {
                 LiquidGlassPlayerButtons.onQuickActions(container);
                 return;
             }
-"""),
-    # V12.57: the glass of the heatmap (since v2.9.0-dev.2) follows the official setting only. ENABLED is also true for
+""", "!public enum Surface"),
+    (PLAYER, "    public static void onQuickActionsContainer(ViewGroup container) {\n        try {\n", """    public static void onQuickActionsContainer(ViewGroup container) {
+        try {
+            if (Surface.QUICK_ACTIONS.isOurs()) {
+                LiquidGlassPlayerButtons.onQuickActions(container);
+                return;
+            }
+""", "public enum Surface"),
+    # V12.57: the glass of the heatmap (v2.9.0-dev.2 and dev.3) follows the official setting only. ENABLED is also true for
     # our buttons, which would turn it on, with copies of the video of its own, for those who did not ask for it.
     (PLAYER, """    public static void onDrawHeatmap(View heatmap) {
         if (!ENABLED) {
 """, """    public static void onDrawHeatmap(View heatmap) {
         if (!ENABLED || !Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()) {
-""", "public static void onDrawHeatmap("),
+""", "        if (ENABLED && drawnHeatmap != null) {"),
     # V12.35: finds how dark the app makes the video around the glass.
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomPlayerOverlayOpacityPatch.java", "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);",
      "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);\n        LiquidGlassPlayer.onScrim(scrimOverlay);"),
@@ -47,7 +78,13 @@ EDITS = [
 """, """                    pill.update(controlsLayout);
                 }
                 LiquidGlassPlayer.styleTop(controlsLayout);
-"""),
+""", "!Surface.PLAYER_BUTTONS"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/HidePlayerOverlayButtonsPatch.java", """                    pill.update(controlsLayout);
+                }
+""", """                    pill.update(controlsLayout);
+                }
+                if (GlassPlayerControlsPatch.Surface.PLAYER_BUTTONS.isGlass()) LiquidGlassPlayer.styleTop(controlsLayout);
+""", "Surface.PLAYER_BUTTONS"),
     # V12.38: when the miniplayer is closed, YouTube moves the bar out of the screen at once and then slides it in again.
     # Until 2.8.0-dev.6, which never lets it, the official patch only stopped that if the bar is not hidden by scrolling.
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java", """    public static boolean disableAutoHidingNavigationBar() {

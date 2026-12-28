@@ -67,7 +67,15 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
         return true;
     }
 
-    @Override
+    /** The method of the interface since v2.9.0-dev.4. No annotation on both, as each version has only one of them. */
+    public boolean drawBackdrop(Canvas canvas, Rect bounds, View menu, View app, Matrix appToMenu,
+                                boolean systemBlurred, boolean overlayMenu, float dimAmount,
+                                float cornerRadius, boolean roundTop, boolean roundBottom) {
+        return drawBackdrop(canvas, bounds, menu, app, appToMenu, systemBlurred, dimAmount,
+                cornerRadius, roundTop, roundBottom);
+    }
+
+    /** The method of the interface until v2.9.0-dev.3. */
     public boolean drawBackdrop(Canvas canvas, Rect bounds, View menu, View app, Matrix appToMenu,
                                 boolean systemBlurred, float dimAmount,
                                 float cornerRadius, boolean roundTop, boolean roundBottom) {
