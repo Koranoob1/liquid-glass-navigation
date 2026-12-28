@@ -1,11 +1,11 @@
 {
-  "version": "3.0.289-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.289-dev.1/patches-3.0.289-dev.1.mpp",
-  "created_at": "2026-12-28T07:32:06+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The circle of a held Shorts button now stretches into a wide pill, so its icon stays in the middle of the glass\n\n---\n\nUnofficial Liquid Glass Navigation build from 59e0c9781b82c8e5bcfb2613a1e6ae6685356181; upstream v2.9.0-dev.3 (a501bd253dc97a7e49cd524c98e95d195deba27a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.290-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.290-dev.1/patches-3.0.290-dev.1.mpp",
+  "created_at": "2026-12-28T07:54:28+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** Holding a Shorts button did nothing anymore after scrolling through some Shorts\n\n---\n\nUnofficial Liquid Glass Navigation build from 0506bb11425dee32093bb5f796c6f025980041d4; upstream v2.9.0-dev.3 (a501bd253dc97a7e49cd524c98e95d195deba27a). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.3",
   "upstream_commit": "a501bd253dc97a7e49cd524c98e95d195deba27a",
-  "source_commit": "59e0c9781b82c8e5bcfb2613a1e6ae6685356181"
+  "source_commit": "0506bb11425dee32093bb5f796c6f025980041d4"
 }
