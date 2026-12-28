@@ -57,6 +57,7 @@ public final class LiquidGlassBar {
     private final RectF opticsBounds = new RectF(), selectedBounds = new RectF();
     /** If the bar is over the dark Shorts player, and if the capsule is dark. Set for each frame. */
     private boolean overPlayer, dark;
+    private boolean filmOnly;
 
     public LiquidGlassBar(View view, GlassCapsuleDrawable.Host host, GlassCapsuleDrawable glass) {
         this.view = view;
@@ -67,6 +68,11 @@ public final class LiquidGlassBar {
         indicatorAnimator.setDuration(INDICATOR_ANIMATION_MILLISECONDS);
         indicatorAnimator.setInterpolator(new DecelerateInterpolator());
         indicatorAnimator.addUpdateListener(animation -> glass.invalidateSelf());
+    }
+
+    /** V12.60: for a snackbar over a video, which is not in the views: only a film of the theme, without a backdrop. */
+    public void setFilmOnly(boolean filmOnly) {
+        this.filmOnly = filmOnly;
     }
 
     public GlassCapsuleDrawable getGlass() {
@@ -376,7 +382,7 @@ public final class LiquidGlassBar {
         // A bar that is clipped to the capsule has no shadow.
         if (!view.getClipToOutline()) drawShadow(canvas);
 
-        if (!overPlayer) {
+        if (!overPlayer && !filmOnly) {
             Drawable background = appBackgroundFailed ? null : glass.getAppBackground();
             final int save = canvas.save();
             try {
@@ -424,7 +430,7 @@ public final class LiquidGlassBar {
         final boolean rendered = renderer != null && renderer.isReady();
         opticsPaint.setColor(dark ? 0xFF101010 : 0xFFFAFAFA);
         final float tint = rendered ? (dark ? 0.05f : 0.06f) + (opacity - 0.25f) * 0.36f
-                : (dark ? 0.58f : 0.62f) + Math.max(0f, opacity - 0.25f) * 0.3f;
+                : (filmOnly ? 0.72f : dark ? 0.58f : 0.62f) + Math.max(0f, opacity - 0.25f) * 0.3f;
         final float floor = rendered ? 0.04f : (dark ? 0.55f : 0.60f);
         opticsPaint.setAlpha(Math.round(255 * Math.max(floor,
                 GlassCapsuleDrawable.scaledAlpha(tint, glass.getOpacityScale()))));

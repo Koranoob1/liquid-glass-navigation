@@ -84,6 +84,14 @@ public final class LiquidGlassNavigationBar {
         };
     }
 
+    /** V12.60: the look of the bar, but always blurred and dark enough to read small text over the text of the page. */
+    static int[] snackbarParameters() {
+        final int[] parameters = parameters();
+        parameters[0] = Math.max(parameters[0], 80);
+        parameters[2] = Math.max(parameters[2], 25);
+        return parameters;
+    }
+
     /**
      * Called for a new bar, in place of adding the official listener, which this one calls. While Liquid Glass is off
      * only the official listener is added.
