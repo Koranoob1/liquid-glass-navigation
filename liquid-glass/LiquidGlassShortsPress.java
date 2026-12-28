@@ -31,7 +31,7 @@ import app.morphe.extension.shared.ui.WindowTouchInterceptor;
  * the window are watched. They are never taken: every touch goes on to the app as before.
  * Frames are only requested while a circle changes its size.
  */
-final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandler {
+public final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandler {
     /** A swipe can begin on a button too, so the circle waits a moment. A shorter tap still shows for a moment. */
     private static final long WAIT_MS = 60L, TAP_MS = 90L;
     /** If the end of a touch is not told, such as when another patch takes the rest of it. */
@@ -71,6 +71,28 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
 
     private LiquidGlassShortsPress() {}
 
+    /**
+     * Connection (V12.59): the main activity is created, so no Short is open yet. The Shorts player of the app keeps the
+     * callback that the window has when a Short opens, and sets it again when the Short is closed. What was installed in
+     * between is lost, and the circles no longer moved after some Shorts.
+     * It is early here, so this class reads no settings or resources of the app when it is loaded.
+     */
+    public static void onActivityCreated(Activity activity) {
+        try {
+            watch(activity);
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Shorts press failure", ex);
+        }
+    }
+
+    private static void watch(Activity activity) {
+        Window window = activity.getWindow();
+        if (window == null || window.getCallback() == null) return;
+        if (windows.put(window, Boolean.TRUE) == null) WindowTouchInterceptor.install(window, instance, null);
+        slop = ViewConfiguration.get(activity).getScaledTouchSlop();
+        heldSlop = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+    }
+
     /** @return If touches of the window of the layer are seen. */
     static boolean watch(LiquidGlassButtons.ShortsLayer layer) {
         try {
@@ -78,9 +100,8 @@ final class LiquidGlassShortsPress implements WindowTouchInterceptor.TouchHandle
             if (activity == null) activity = Utils.getActivity();
             Window window = activity == null ? null : activity.getWindow();
             if (window == null || window.peekDecorView() != layer.getRootView() || window.getCallback() == null) return false;
-            if (windows.put(window, Boolean.TRUE) == null) WindowTouchInterceptor.install(window, instance, null);
-            slop = ViewConfiguration.get(activity).getScaledTouchSlop();
-            heldSlop = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+            // Already done, unless it is a window of another activity.
+            if (!windows.containsKey(window)) watch(activity);
             add(layer);
             return true;
         } catch (RuntimeException ex) {

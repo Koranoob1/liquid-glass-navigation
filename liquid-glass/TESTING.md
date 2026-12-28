@@ -355,6 +355,10 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.59 held buttons after many Shorts
+- Scroll through 20 Shorts and hold a button on each: it always works. Leave the Shorts, come back, and open a Short from Home and from Subscriptions: it still works.
+- Rotate the screen or change the theme of the system (the app is created again), then hold a button of a Short.
+
 ## V12.58 held circles become a pill
 - Hold like, comments, share and remix: the circle stretches to both sides into a pill, the icon stays in its middle, and the count or name below is not covered. It swings back to the same circle as before.
 - An image post: the same. Search and more at the top still grow as circles.
