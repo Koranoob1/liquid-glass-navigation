@@ -30,7 +30,6 @@ import java.util.Collections;
 import java.util.List;
 
 import app.morphe.extension.shared.patches.LithoHostsPatch;
-import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.LithoMountedDrawables;
 import app.morphe.extension.youtube.shared.VideoSurfaces;
@@ -49,9 +48,11 @@ public final class LiquidGlassPlayerButtons {
     private LiquidGlassPlayerButtons() {
     }
 
-    /** If the backgrounds are made here. The official liquid glass of these buttons goes first, if it is on. */
+    private static final boolean ON = LiquidGlassPlayer.ENABLED && !Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get();
+
+    /** If the backgrounds can be made here. The official liquid glass goes first where it is on, see apply.py. */
     static boolean isOn() {
-        return LiquidGlassPlayer.ENABLED && !LiquidGlassSettings.isPlayerButtonsActive();
+        return ON;
     }
 
     /** @return The background drawn as glass, or the background itself if it already is. */

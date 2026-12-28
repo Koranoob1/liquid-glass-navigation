@@ -785,7 +785,7 @@ public final class LiquidGlassPlayer {
      * @param group The view the buttons in the middle and at the bottom are in.
      */
     static void styleTop(ViewGroup group) {
-        if (!ENABLED || topFailed || !GlassPlayerControlsPatch.ENABLED || !group.isShown()) return;
+        if (topFailed || !LiquidGlassPlayerButtons.isOn() || !group.isShown()) return;
         try {
             ViewGroup controls = above(group, controlsId()) instanceof ViewGroup found ? found : group;
             final float density = controls.getResources().getDisplayMetrics().density;
