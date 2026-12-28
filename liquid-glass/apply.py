@@ -115,6 +115,15 @@ EDITS = [
     (MENU, "            tint = new GlassDrawable(corners == CORNERS_NONE ? 0 : cornerRadiusOf(originalBackground));", "            tint = new GlassDrawable(corners == CORNERS_NONE ? 0 : LiquidGlassMenuTint.radius(cornerRadiusOf(originalBackground)));"),
     (MENU, "                final float radius = fillOutline.getRadius();", "                final float radius = LiquidGlassMenuTint.radius(fillOutline.getRadius());"),
     (MENU, "            if (drawnByRenderer) return;\n", "            if (LiquidGlassMenuTint.draw(canvas, this, fillPath, rimPath, fill.getAlpha())) return;\n            if (drawnByRenderer) return;\n"),
+    # Since v2.9.0-dev.4 this needs what draws the videos behind the glass as well, which the snackbar has none of.
+    ("extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/GlassBackdrop.java",
+     "    private void drawSource(RecordingCanvas recording, View source, @Nullable SurfaceDrawer surfaces) {\n",
+     """    public void draw(Canvas canvas, View target, List<View> sources, @ColorInt int background) {
+        draw(canvas, target, sources, background, null);
+    }
+
+    private void drawSource(RecordingCanvas recording, View source, @Nullable SurfaceDrawer surfaces) {
+""", "drawSource(RecordingCanvas recording, View source, @Nullable SurfaceDrawer surfaces)"),
     # V12.60: the snackbar has the glass of the navigation bar (LiquidGlassSnackbar). The official class finds the
     # snackbars and colors their text. Since v2.9.0-dev.2 it has a glass of its own, whose places are used. Its liquid
     # glass still goes first, if it is on.

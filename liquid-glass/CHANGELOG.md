@@ -19,7 +19,7 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 
 ### 🐛 Bug Fixes
 
-* **YouTube - Liquid Glass UI:** Works with the official 2.9.0-dev.4. A place whose glass is turned off under the official "Glass player controls" now has no glass
+* **YouTube - Liquid Glass UI:** Works with the official 2.9.0-dev.4. A place whose glass is turned off under the official "Glass player controls background" now has no glass
 
 ## [V12.59] (2026-12-28)
 
