@@ -1,11 +1,11 @@
 {
-  "version": "3.0.294-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.294-dev.1/patches-3.0.294-dev.1.mpp",
-  "created_at": "2026-12-29T10:57:12+00:00",
-  "description": "Official Morphe Patches 2.9.0-dev.6:\n\n### \u2728 New Features\n\n* **YouTube - SponsorBlock:** Show and undo your segment votes ([6c3deb0](https://github.com/MorpheApp/morphe-patches/commit/6c3deb08a9b666847a9cce6c6c79c18e1ba3df59))\n\n---\n\nUnofficial Liquid Glass Navigation build from c4dd62e342afc9853b541a1c28cfc778f3e82b78; upstream v2.9.0-dev.6 (42d178b1d4df5a355417ba1eea88c133e165c258). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.295-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.295-dev.1/patches-3.0.295-dev.1.mpp",
+  "created_at": "2026-12-29T12:21:06+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The short messages at the bottom, such as \"Saved to Watch later\", are Liquid Glass like the navigation bar. Can be turned off with \"Snackbar glass\". Custom snackbar colors are kept if they are on\n\n---\n\nUnofficial Liquid Glass Navigation build from 525c64263670b4f3279c6c65f44d393ac01022d7; upstream v2.9.0-dev.6 (42d178b1d4df5a355417ba1eea88c133e165c258). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.6",
   "upstream_commit": "42d178b1d4df5a355417ba1eea88c133e165c258",
-  "source_commit": "c4dd62e342afc9853b541a1c28cfc778f3e82b78"
+  "source_commit": "525c64263670b4f3279c6c65f44d393ac01022d7"
 }
