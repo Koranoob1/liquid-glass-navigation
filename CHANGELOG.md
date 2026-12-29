@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.295-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.295-dev.1) (2026-12-29)
+
+<!-- liquid-glass: V12.60 -->
+<!-- upstream: v2.9.0-dev.6 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The short messages at the bottom, such as "Saved to Watch later", are Liquid Glass like the navigation bar. Can be turned off with "Snackbar glass". Custom snackbar colors are kept if they are on
+
 ## [3.0.294-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.294-dev.1) (2026-12-29)
 
 <!-- upstream: v2.9.0-dev.6 -->
