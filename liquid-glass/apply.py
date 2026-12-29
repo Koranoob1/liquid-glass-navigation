@@ -10,6 +10,7 @@ NAV = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/Nav
 SETTINGS = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/Settings.java"
 FRAGMENT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment.java"
 MENU = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/GlassMenusPatch.java"
+SNACKBAR = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/SnackbarPatch.java"
 OFFICIAL = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/liquidglass/LiquidGlassSettings.java"
 PLAYER = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/GlassPlayerControlsPatch.java"
 EDITS = [
@@ -114,6 +115,52 @@ EDITS = [
     (MENU, "            tint = new GlassDrawable(corners == CORNERS_NONE ? 0 : cornerRadiusOf(originalBackground));", "            tint = new GlassDrawable(corners == CORNERS_NONE ? 0 : LiquidGlassMenuTint.radius(cornerRadiusOf(originalBackground)));"),
     (MENU, "                final float radius = fillOutline.getRadius();", "                final float radius = LiquidGlassMenuTint.radius(fillOutline.getRadius());"),
     (MENU, "            if (drawnByRenderer) return;\n", "            if (LiquidGlassMenuTint.draw(canvas, this, fillPath, rimPath, fill.getAlpha())) return;\n            if (drawnByRenderer) return;\n"),
+    # Since v2.9.0-dev.4 this needs what draws the videos behind the glass as well, which the snackbar has none of.
+    ("extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/GlassBackdrop.java",
+     "    private void drawSource(RecordingCanvas recording, View source, @Nullable SurfaceDrawer surfaces) {\n",
+     """    public void draw(Canvas canvas, View target, List<View> sources, @ColorInt int background) {
+        draw(canvas, target, sources, background, null);
+    }
+
+    private void drawSource(RecordingCanvas recording, View source, @Nullable SurfaceDrawer surfaces) {
+""", "drawSource(RecordingCanvas recording, View source, @Nullable SurfaceDrawer surfaces)"),
+    # V12.60: the snackbar has the glass of the navigation bar (LiquidGlassSnackbar). The official class finds the
+    # snackbars and colors their text. Since v2.9.0-dev.2 it has a glass of its own, whose places are used. Its liquid
+    # glass still goes first, if it is on.
+    (SNACKBAR, "    private static final boolean GLASS = !HIDE_SNACKBAR && Settings.SNACKBAR_GLASS.get();\n",
+     """    private static final boolean OUR_GLASS = LiquidGlassSnackbar.ENABLED && !(Settings.SNACKBAR_GLASS.get()
+            && app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings.isSnackbarActive());
+
+    private static final boolean GLASS = OUR_GLASS || (!HIDE_SNACKBAR && Settings.SNACKBAR_GLASS.get());
+""", "Settings.SNACKBAR_GLASS.get()"),
+    (SNACKBAR, "            STROKE_COLOR = 0;\n            CORNER_RADIUS = Dim.dp(loadCornerRadius());",
+     "            STROKE_COLOR = 0;\n            CORNER_RADIUS = OUR_GLASS ? LiquidGlassSnackbar.CORNER_RADIUS : Dim.dp(loadCornerRadius());",
+     "Settings.SNACKBAR_GLASS.get()"),
+    (SNACKBAR, "    private static Drawable glassOf(View snackbar) {\n",
+     "    private static Drawable glassOf(View snackbar) {\n        if (OUR_GLASS) return LiquidGlassSnackbar.glassOf(snackbar);\n",
+     "Settings.SNACKBAR_GLASS.get()"),
+    # Until v2.9.0-dev.1 it only has custom colors.
+    (SNACKBAR, "    private static final boolean CUSTOM_THEME = !HIDE_SNACKBAR && Settings.CUSTOM_SNACKBAR_THEME.get();",
+     "    private static final boolean CUSTOM_THEME = LiquidGlassSnackbar.ENABLED\n"
+     "            || (!HIDE_SNACKBAR && Settings.CUSTOM_SNACKBAR_THEME.get());", "!Settings.SNACKBAR_GLASS.get()"),
+    (SNACKBAR, "        if (CUSTOM_THEME) {\n            DARK_BACKGROUND_COLOR = loadColor(", """        if (LiquidGlassSnackbar.ENABLED) {
+            // Only for the text color.
+            DARK_BACKGROUND_COLOR = Color.BLACK;
+            LIGHT_BACKGROUND_COLOR = Color.WHITE;
+            STROKE_COLOR = 0;
+            CORNER_RADIUS = LiquidGlassSnackbar.CORNER_RADIUS;
+        } else if (CUSTOM_THEME) {
+            DARK_BACKGROUND_COLOR = loadColor(""", "!Settings.SNACKBAR_GLASS.get()"),
+    (SNACKBAR, "                    view.setBackground(createBackground(backgroundColor));",
+     "                    view.setBackground(LiquidGlassSnackbar.ENABLED\n"
+     "                            ? LiquidGlassSnackbar.glassOf(view) : createBackground(backgroundColor));",
+     "!Settings.SNACKBAR_GLASS.get()"),
+    (SNACKBAR, "            snackbar.setBackgroundColor(getBackgroundColor());\n",
+     "            if (LiquidGlassSnackbar.ENABLED) snackbar.setBackground(LiquidGlassSnackbar.glassOf(snackbar));\n"
+     "            else snackbar.setBackgroundColor(getBackgroundColor());\n", "!Settings.SNACKBAR_GLASS.get()"),
+    (SNACKBAR, "                    && lithoView.getParent() == snackbar) {\n",
+     "                    && lithoView.getParent() == snackbar) {\n"
+     "                if (LiquidGlassSnackbar.ENABLED) return Color.TRANSPARENT;\n", "!Settings.SNACKBAR_GLASS.get()"),
     (FRAGMENT, """    @Override
     protected void initialize() {""", """    // Runtime-only preference: no additional Android resource IDs or XML declarations.
     private void addLiquidGlassPreference() {
@@ -155,6 +202,7 @@ EDITS = [
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_SHORTS_VIDEO = new BooleanSetting("morphe_liquid_glass_shorts_video", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_PLAYER_VIDEO = new BooleanSetting("morphe_liquid_glass_player_video", TRUE, true);
+    public static final BooleanSetting LIQUID_GLASS_UI_SNACKBAR = new BooleanSetting("morphe_liquid_glass_ui_snackbar", TRUE, true);
     public enum LiquidGlassQuality { ECONOMY, BALANCED, HIGH }
     public static final EnumSetting<LiquidGlassQuality> LIQUID_GLASS_QUALITY = new EnumSetting<>("morphe_liquid_glass_quality", LiquidGlassQuality.BALANCED, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_ENABLED = new BooleanSetting("morphe_liquid_glass_enabled", TRUE, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
@@ -227,6 +275,7 @@ ADDITIONS = {
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassVideo.java": "LiquidGlassVideo.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/LiquidGlassPlayerPatch.kt": "LiquidGlassPlayerPatch.kt",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassButtons.java": "LiquidGlassButtons.java",
+    "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassSnackbar.java": "LiquidGlassSnackbar.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassShorts.java": "LiquidGlassShorts.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassShortsPress.java": "LiquidGlassShortsPress.java",
     "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassButtonsPatch.kt": "LiquidGlassButtonsPatch.kt",

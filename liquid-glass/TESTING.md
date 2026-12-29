@@ -355,6 +355,12 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.60 snackbar glass
+- Save a video to Watch later from Home, with the dark and the light theme, over thumbnails and over text: the message is a glass pill above the navigation bar and its text and button are easy to read. Scroll while it shows: the glass follows the page.
+- The same in the player page, in a Short (a film over the video, no glass) and with the comments of a Short open (glass). The button of the message works.
+- Messages of two lines, and a message while another one is shown.
+- Liquid Glass > Snackbar glass off: the message is as before. Appearance > Snackbar > custom colors on: the custom colors are used.
+
 ## V12.59 held buttons after many Shorts
 - Scroll through 20 Shorts and hold a button on each: it always works. Leave the Shorts, come back, and open a Short from Home and from Subscriptions: it still works.
 - Rotate the screen or change the theme of the system (the app is created again), then hold a button of a Short.

@@ -43,7 +43,7 @@ final class LiquidGlassSettingsDialog {
     private final TextView[] choices = new TextView[4];
     private final SeekBar[] bars = new SeekBar[4];
     private final TextView[] numbers = new TextView[4];
-    private Switch enabled, power, touch, haptic, minimize, shortsVideo, playerVideo;
+    private Switch enabled, power, touch, haptic, minimize, shortsVideo, playerVideo, snackbar;
     private LinearLayout controls;
     private TextView presetSummary, valuesSummary;
     private LiquidGlassBarPreview preview;
@@ -219,6 +219,8 @@ final class LiquidGlassSettingsDialog {
         shortsVideo=toggle(performance,tr("Shorts 영상 유리","Shorts video glass"),tr("Shorts 버튼 원에 영상 굴절 (초당 10회 영상 복사, 배터리 사용 증가)","Refract the video in Shorts button circles (copies the video 10 times a second, uses more battery)"),Settings.LIQUID_GLASS_SHORTS_VIDEO.get());
         View playerDivider=new View(context); playerDivider.setBackgroundColor(stroke); add(performance,playerDivider,1,8);
         playerVideo=toggle(performance,tr("플레이어 버튼 유리","Player button glass"),tr("영상과 함께 움직이는 유리 (버튼이 보일 때만 영상 프레임마다 복사)","Glass that moves with the video (copies each frame of the video, only while the buttons show)"),Settings.LIQUID_GLASS_PLAYER_VIDEO.get());
+        View snackbarDivider=new View(context); snackbarDivider.setBackgroundColor(stroke); add(performance,snackbarDivider,1,8);
+        snackbar=toggle(performance,tr("알림 막대 유리","Snackbar glass"),tr("\"저장됨\"처럼 아래에 잠깐 뜨는 알림을 유리로 표시","Show the short messages at the bottom, such as \"Saved\", as glass"),Settings.LIQUID_GLASS_UI_SNACKBAR.get());
         add(root,text(tr("저장 후 앱을 재시작하면 적용됩니다.","Changes apply after restarting YouTube."),12,secondary,false),-2,12);
         enabled.setOnCheckedChangeListener((b,on)->refresh());
         refresh();
@@ -239,7 +241,7 @@ final class LiquidGlassSettingsDialog {
         CustomDialog dialog=builder.addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
                 .setNeutralButton(tr("초기화","Reset"),()->{
                     System.arraycopy(PRESETS[0],0,custom,0,4); selected=0; quality=1;
-                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); minimize.setChecked(true); shortsVideo.setChecked(true); playerVideo.setChecked(true); refresh();
+                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); minimize.setChecked(true); shortsVideo.setChecked(true); playerVideo.setChecked(true); snackbar.setChecked(true); refresh();
                 }).keepOpenOnNeutralClick()
                 .setCancelButton()
                 .setOkButton(tr("저장","Save"),this::save)
@@ -294,7 +296,8 @@ final class LiquidGlassSettingsDialog {
                 || Settings.LIQUID_GLASS_HAPTIC.get()!=haptic.isChecked()
                 || Settings.LIQUID_GLASS_MINIMIZE.get()!=minimize.isChecked()
                 || Settings.LIQUID_GLASS_SHORTS_VIDEO.get()!=shortsVideo.isChecked()
-                || Settings.LIQUID_GLASS_PLAYER_VIDEO.get()!=playerVideo.isChecked();
+                || Settings.LIQUID_GLASS_PLAYER_VIDEO.get()!=playerVideo.isChecked()
+                || Settings.LIQUID_GLASS_UI_SNACKBAR.get()!=snackbar.isChecked();
         for(int i=0;i<4;i++) changed|=SETTINGS[i].get()!=custom[i];
         if(!changed)return;
         Settings.LIQUID_GLASS_ENABLED.save(enabled.isChecked());
@@ -307,6 +310,7 @@ final class LiquidGlassSettingsDialog {
         Settings.LIQUID_GLASS_MINIMIZE.save(minimize.isChecked());
         Settings.LIQUID_GLASS_SHORTS_VIDEO.save(shortsVideo.isChecked());
         Settings.LIQUID_GLASS_PLAYER_VIDEO.save(playerVideo.isChecked());
+        Settings.LIQUID_GLASS_UI_SNACKBAR.save(snackbar.isChecked());
         AbstractPreferenceFragment.setRestartNeeded();
     }
 }
