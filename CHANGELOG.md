@@ -2,6 +2,16 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.294-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.294-dev.1) (2026-12-29)
+
+<!-- upstream: v2.9.0-dev.6 -->
+
+Official Morphe Patches 2.9.0-dev.6:
+
+### ✨ New Features
+
+* **YouTube - SponsorBlock:** Show and undo your segment votes ([6c3deb0](https://github.com/MorpheApp/morphe-patches/commit/6c3deb08a9b666847a9cce6c6c79c18e1ba3df59))
+
 ## [3.0.293-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.293-dev.1) (2026-12-29)
 
 <!-- upstream: v2.9.0-dev.5 -->
