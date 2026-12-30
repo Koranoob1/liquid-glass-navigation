@@ -1,11 +1,11 @@
 {
-  "version": "3.0.299-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.299-dev.1/patches-3.0.299-dev.1.mpp",
-  "created_at": "2026-12-30T13:37:16+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** In the dark theme all of the liquid glass looks like the glass of iOS 26: the navigation bar, menus, snackbar and Shorts buttons. Colors behind the glass stay strong, and it has a thin edge in the color of what is behind it. The player buttons have the same edge\n\n### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** In the dark theme the glass of the snackbar looks like the glass of iOS 26: dark and clear, with a thin edge that takes the color of what is behind it\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The title and buttons of a Short were seen sharp through a snackbar on top of them, so the message was hard to read. The snackbar over Shorts and full screen videos is glass now, and blurs what is behind it\n\n---\n\nUnofficial Liquid Glass Navigation build from 63a5ed6ae4dbc7d0ec8dcd5cb10a32f7991fa580; upstream v2.9.0-dev.7 (69c00cf63f968591cf11a29548a0e7f9b81e7317). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.300-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.300-dev.1/patches-3.0.300-dev.1.mpp",
+  "created_at": "2026-12-30T22:37:17+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** In the dark theme the menus, snackbar and Shorts buttons are clearer glass with a brighter edge. They were a hazy gray over dark pages\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** A diagonal crease was seen inside of the corners of a menu\n\n### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The navigation bar has its darker glass from before the last update again\n\n---\n\nUnofficial Liquid Glass Navigation build from 9a437fbc3d17891b48b58a31c0097dbb7314ec39; upstream v2.9.0-dev.7 (69c00cf63f968591cf11a29548a0e7f9b81e7317). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.7",
   "upstream_commit": "69c00cf63f968591cf11a29548a0e7f9b81e7317",
-  "source_commit": "63a5ed6ae4dbc7d0ec8dcd5cb10a32f7991fa580"
+  "source_commit": "9a437fbc3d17891b48b58a31c0097dbb7314ec39"
 }
