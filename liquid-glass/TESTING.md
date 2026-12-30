@@ -359,13 +359,13 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dark theme, Home and the preview in the settings: the bar is as dark as in V12.61, with the white film on the selected tab. A snackbar right above it is lighter, as in V12.64.
 - Over a Short: the bar has the soft vertical gradient again.
 
-## V12.64 one look for the dark glass (iOS 26), except the navigation bar
-- Dark theme: a menu, a snackbar, and the buttons of a Short, at the top and at the right. All have the same dark gray glass over black (not black), strong colors, and a thin even edge without a white diagonal. White icons and text are easy to read over a white thumbnail.
-- Clear, Balanced and Tinted in the settings: clearly different, and the preview looks like the bar.
-- Hold a button of a Short, also at the top and on an image post: it swells and gets clear as before.
-- The player buttons are as clear as before, with a thin edge in the colors of the video, and not gray discs.
-- Open and close a menu: no stutter. Its glass is as bright while it opens as after.
-- Light theme: nothing changed.
+## V12.66 clearer dark glass, except the navigation bar
+- Dark theme: open a menu over the page of a video and over thumbnails on Home. Black stays black (no gray haze), pictures behind it can be recognized but the entries are easy to read, also over a white thumbnail or many titles. The edge is a bright thin line.
+- No diagonal crease inside of the corners of the menu, in the light theme too.
+- A snackbar on Home and over a Short: the text is easy to read.
+- The buttons of a Short, at the right, at the top and on an image post: dark clear glass with a bright edge. White icons are easy to see over a white video. Hold one: it swells and gets clear as before.
+- The player buttons are as clear as before, with a slightly brighter edge.
+- Open and close a menu: no stutter.
 
 ## V12.60 snackbar glass
 - Save a video to Watch later from Home, with the dark and the light theme, over thumbnails and over text: the message is a glass pill above the navigation bar and its text and button are easy to read. Scroll while it shows: the glass follows the page.

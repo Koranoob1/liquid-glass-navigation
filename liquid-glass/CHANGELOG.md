@@ -9,11 +9,21 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.66] (2026-12-30)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** In the dark theme the menus, snackbar and Shorts buttons are clearer glass with a brighter edge. They were a hazy gray over dark pages
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** A diagonal crease was seen inside of the corners of a menu
+
 ## [V12.65] (2026-12-30)
 
 ### ✨ New Features
 
-* **YouTube - Liquid Glass UI:** The navigation bar has its darker glass from before the last update again. The menus, snackbar and Shorts buttons keep the look of iOS 26
+* **YouTube - Liquid Glass UI:** The navigation bar has its darker glass from before the last update again
 
 ## [V12.64] (2026-12-30)
 

@@ -125,7 +125,7 @@ final class LiquidGlassRenderer {
             half a = color.a;
             if (darkTheme > 0.5) {
                 if (own.x > 0.0) {
-                    // V12.64: the glass of iOS 26, for the snackbar.
+                    // The glass of LiquidGlassLook, for the snackbar.
                     float3 lit = darkGlass(float3(color.rgb), gain, own.x, own.y, chroma);
                     float2 n = gradSdRoundedRect(centeredCoord,halfSize,radius);
                     lit += darkEdge(depth, n, own.w)*(float3(own.z) + edgeColor*float3(color.rgb));
@@ -502,8 +502,8 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("chroma",Math.min(1f,darkGain(tint)/0.42f));
             shader.setFloatUniform("own",dark&&shared?LiquidGlassLook.LIGHT:0f,LiquidGlassLook.BRIGHTEST,
                     // Balanced has a reflection of 1.25.
-                    Math.min(0.2f,LiquidGlassLook.EDGE*shine*0.8f),density);
-            shader.setFloatUniform("edgeColor",Math.min(0.6f,LiquidGlassLook.EDGE_COLOR*shine*0.8f));
+                    Math.min(0.4f,LiquidGlassLook.EDGE*shine*0.8f),density);
+            shader.setFloatUniform("edgeColor",Math.min(1f,LiquidGlassLook.EDGE_COLOR*shine*0.8f));
             shader.setFloatUniform("filled",overVideo?FILLED_OVER_VIDEO:FILLED);
             shader.setFloatUniform("outline",dark?0f:2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");

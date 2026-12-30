@@ -43,8 +43,8 @@ public final class LiquidGlassButtons {
     }
 
 
-    // V12.64: as the dark glass of iOS 26 (LiquidGlassLook), with one even film and one even hairline. Over black the film
-    // is 46 of 255 and over white 140, so the white icons stay readable.
+    // V12.64: as LiquidGlassLook, with one even film and one even hairline. V12.66: over black the film is 11 of 255 and
+    // over white 122, so the white icons stay readable.
     private static final int SHORTS_FILL = LiquidGlassLook.FILM, SHORTS_RIM = LiquidGlassLook.FILM_EDGE;
 
     /** @param fill Null if the video was already drawn in the circle. */
@@ -1106,7 +1106,7 @@ public final class LiquidGlassButtons {
                     q -= n * (1.0 - sqrt(max(0.0, 1.0 - x * x))) * refraction.y * (1.0 + 0.7 * held.x);
                 }
                 float blur = blurPx * (1.0 - 0.4 * held.x);
-                // V12.64: only as much blurred as the small copy of the video needs, and dark like the glass of iOS 26.
+                // V12.64: only as much blurred as the small copy of the video needs, and dark like LiquidGlassLook.
                 half3 c3 = behind(q) * half(0.1);
                 for (int i = 0; i < 8; i++) {
                     float a = float(i) * 0.7853982;

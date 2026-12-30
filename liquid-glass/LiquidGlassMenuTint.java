@@ -60,7 +60,7 @@ final class LiquidGlassMenuTint {
             tint.rimBounds.set(bounds);
             // One directional rim, not a white outline stacked on a second rim.
             tint.rim.setShader(new LinearGradient(bounds.left, bounds.top, bounds.right, bounds.bottom,
-                    // V12.64: even in the dark theme, as the edge of iOS 26. The lens adds the color that is there.
+                    // V12.64: even in the dark theme. The lens adds the color that is there.
                     tint.dark ? new int[]{0x18FFFFFF, 0x18FFFFFF, 0x18FFFFFF, 0x18FFFFFF, 0x18FFFFFF}
                             : new int[]{0xC0FFFFFF, 0x70FFFFFF, 0x20000000, 0x28FFFFFF, 0xA0FFFFFF},
                     new float[]{0f, 0.18f, 0.49f, 0.77f, 1f}, Shader.TileMode.CLAMP));
