@@ -135,12 +135,12 @@ final class LiquidGlassRenderer {
                     float knee = thick.y*0.5;
                     float held = bright < knee ? bright : thick.y - knee*exp((knee-bright)/knee);
                     float3 lit = max(held + (float3(color.rgb)-luma)*gain*held/bright, float3(0.0));
-                    // The light on the edge: from above left, and through the glass to below right.
+                    // V12.63: the edge of iOS 26, a hairline of the color that the lens pulls there from deep inside,
+                    // made brighter. Not a white line, and no glow inside of it as in iOS 27.
                     float2 n = gradSdRoundedRect(centeredCoord,halfSize,radius);
-                    float side = 0.22 + 0.78*abs(dot(n, float2(0.5,0.8660254)));
-                    float line = clamp(1.0 - (depth-0.2*thick.w)/(0.9*thick.w), 0.0, 1.0);
-                    float soft = 1.0 - smoothstep(0.0, 7.0*thick.w, depth);
-                    lit += thick.z*side*(line + 0.16*soft*soft);
+                    float side = 0.7 + 0.3*abs(dot(n, float2(0.5,0.8660254)));
+                    float line = clamp(1.0 - (depth-0.25*thick.w)/(0.6*thick.w), 0.0, 1.0);
+                    lit += side*line*(float3(thick.z) + 0.3*float3(color.rgb));
                     color.rgb = min(half3(lit), half3(a));
                 } else {
                     color.rgb *= half(gain);
@@ -180,8 +180,8 @@ final class LiquidGlassRenderer {
     private float blurDp, bend, shine, tint;
     /** V12.61: how thick the glass of a message looks: its own light, its brightest tone, the light on its edge. */
     private float bodyLight, brightest, edgeLine;
-    /** Balanced: 0.9 of the page, where the bar shows 0.42 of it. The brightest tone keeps the text readable. */
-    private static final float THICK_GAIN = 0.9f / 0.42f;
+    /** Balanced: 0.44 of the page, about as the bar, which has no light of its own. The brightest tone keeps the text readable. */
+    private static final float THICK_GAIN = 0.44f / 0.42f;
     void setThick(float bodyLight, float brightest, float edgeLine) {
         this.bodyLight = bodyLight;
         this.brightest = brightest;

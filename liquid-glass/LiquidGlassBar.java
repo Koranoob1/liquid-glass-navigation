@@ -146,8 +146,8 @@ public final class LiquidGlassBar {
         try {
             if (renderer == null) {
                 renderer = new LiquidGlassRenderer(blur, refraction, highlight, opacity, quality);
-                // White text on the brightest tone has a contrast of about 5.
-                if (thick) renderer.setThick(0.08f, 0.46f, Math.min(0.9f, 0.56f * highlight));
+                // V12.63: measured from the dark glass of iOS 26. White text on the brightest tone has a contrast of about 6.
+                if (thick) renderer.setThick(0.1f, 0.42f, Math.min(0.2f, 0.09f * highlight));
             }
             renderer.setVisualScale(visualScale, visualPivotX, visualPivotY);
             renderer.setOverVideo(aboveVideo);
