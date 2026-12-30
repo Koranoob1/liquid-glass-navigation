@@ -58,12 +58,6 @@ public final class LiquidGlassBar {
     /** If the bar is over the dark Shorts player, and if the capsule is dark. Set for each frame. */
     private boolean overPlayer, dark;
     private boolean aboveVideo;
-    private boolean thick;
-    /** V12.61: glass with light of its own, for a small shape that is often over a black page. Before the first draw. */
-    public void setThick() {
-        thick = true;
-    }
-
     public LiquidGlassBar(View view, GlassCapsuleDrawable.Host host, GlassCapsuleDrawable glass) {
         this.view = view;
         this.host = host;
@@ -146,8 +140,6 @@ public final class LiquidGlassBar {
         try {
             if (renderer == null) {
                 renderer = new LiquidGlassRenderer(blur, refraction, highlight, opacity, quality);
-                // V12.63: measured from the dark glass of iOS 26. White text on the brightest tone has a contrast of about 6.
-                if (thick) renderer.setThick(0.1f, 0.42f, Math.min(0.2f, 0.09f * highlight));
             }
             renderer.setVisualScale(visualScale, visualPivotX, visualPivotY);
             renderer.setOverVideo(aboveVideo);
@@ -416,8 +408,9 @@ public final class LiquidGlassBar {
         if (overPlayer) drawPlayerGlass(canvas, radius);
         else drawTint(canvas, radius);
         drawPressGlow(canvas);
-        // The lens of thick glass draws the light on the edge itself.
-        if (!(thick && dark && renderer != null && renderer.isReady())) drawOptics(canvas, capsule, radius, false);
+        // V12.64: the dark lens draws the edge itself. Without a lens it is as even, but has no color.
+        if (!dark) drawOptics(canvas, capsule, radius, false);
+        else if (overPlayer || renderer == null || !renderer.isReady()) drawDarkEdge(canvas, radius);
         drawIndicator(canvas);
     }
 
@@ -449,33 +442,28 @@ public final class LiquidGlassBar {
     }
 
     // V10.7: static glass over the dark Shorts player. The Shorts player ends above the bar, so there is
-    // nothing to refract and the renderer is intentionally not used. A smoky lifted surface with a top specular
-    // band and a faint bottom catch light reads as glass over the dark/ambient-glow bar. Unit vertical gradient
-    // mapped by matrix; no capture, no RuntimeShader, no allocation per frame.
-    private static final int[] PLAYER_COLORS = {0x2EFFFFFF, 0x12FFFFFF, 0x08FFFFFF, 0x0AFFFFFF, 0x1CFFFFFF};
-    private static final float[] PLAYER_STOPS = {0f, 0.38f, 0.62f, 0.86f, 1f};
-    private LinearGradient playerGradient;
-    private final RectF playerBounds = new RectF();
-    private final Matrix playerMatrix = new Matrix();
-
+    // nothing to refract and the renderer is intentionally not used. No capture and no RuntimeShader.
+    // V12.64: as the dark glass of iOS 26 is over black, even and without a gradient.
     private void drawPlayerGlass(Canvas canvas, float radius) {
-        if (playerGradient == null) {
-            playerGradient = new LinearGradient(0f, 0f, 0f, 1f, PLAYER_COLORS, PLAYER_STOPS, Shader.TileMode.CLAMP);
-            playerBounds.setEmpty();
-        }
-        if (!playerBounds.equals(capsule)) {
-            playerBounds.set(capsule);
-            playerMatrix.setScale(1f, Math.max(1f, capsule.height()));
-            playerMatrix.postTranslate(0f, capsule.top);
-            playerGradient.setLocalMatrix(playerMatrix);
-        }
+        opticsPaint.setShader(null);
         opticsPaint.setStyle(Paint.Style.FILL);
         opticsPaint.setColor(Color.WHITE);
-        opticsPaint.setShader(playerGradient);
-        // Default opacity 0.25 -> full gradient; a lower setting makes it clearer.
-        opticsPaint.setAlpha(Math.round(255 * Math.max(0.45f, Math.min(1f, 0.6f + opacity * 1.6f))));
+        // Balanced: the light of the glass. More of it with the tinted style, less with the clear one.
+        opticsPaint.setAlpha(Math.round(255 * LiquidGlassLook.LIGHT * Math.max(0.7f, Math.min(1.4f, 0.75f + opacity))));
         canvas.drawRoundRect(capsule, radius, radius, opticsPaint);
+    }
+
+    private void drawDarkEdge(Canvas canvas, float radius) {
+        if (highlight <= 0f) return;
+        final float edge = Math.max(1f, LiquidGlassLook.EDGE_WIDTH * view.getResources().getDisplayMetrics().density);
         opticsPaint.setShader(null);
+        opticsPaint.setStyle(Paint.Style.STROKE);
+        opticsPaint.setColor(LiquidGlassLook.FILM_EDGE);
+        opticsPaint.setAlpha(Math.round((LiquidGlassLook.FILM_EDGE >>> 24) * Math.min(2f, highlight * 0.8f)));
+        opticsPaint.setStrokeWidth(edge);
+        opticsBounds.set(capsule);
+        opticsBounds.inset(edge / 2, edge / 2);
+        canvas.drawRoundRect(opticsBounds, Math.max(0, radius - edge / 2), Math.max(0, radius - edge / 2), opticsPaint);
     }
 
     // V12.15: YTXTube-style press glow. A soft additive white spot (radius 1.5x bar height,
@@ -648,13 +636,17 @@ public final class LiquidGlassBar {
             opticsPaint.setShader(null);
             opticsPaint.setStyle(Paint.Style.FILL);
             opticsPaint.setColor(dark ? Color.WHITE : Color.BLACK);
-            // V12.23: dark theme: one flat 19% white film, at rest and in motion (measured from the reference).
+            // V12.64: dark theme: the same glass, evenly lighter by 28 of 255 as in iOS 26.6, at rest and in motion.
+            // V12.23: added light does not wash out the colors behind it, which a white film did.
             final float alpha;
-            if (dark && !overPlayer) alpha = 48f + 10f * progress;
+            if (dark && !overPlayer) alpha = 28f + 8f * progress;
             else if (motionFast) alpha = (dark ? 27f : 19f) + 8f * progress;
             else alpha = (refracted ? 20 : 35) * (1f - progress) + (refracted ? 6 : 12) * progress;
             opticsPaint.setAlpha(Math.round(alpha));
+            final boolean add = dark && !overPlayer && Build.VERSION.SDK_INT >= 29;
+            if (add) opticsPaint.setBlendMode(BlendMode.PLUS);
             canvas.drawRoundRect(selectedBounds, radius, radius, opticsPaint);
+            if (add) opticsPaint.setBlendMode(null);
             drawOptics(canvas, selectedBounds, radius, true);
         } finally {
             canvas.restoreToCount(save);

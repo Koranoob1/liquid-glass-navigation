@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.morphe.extension.shared.patches.RenderNextElementsPatch;
+import app.morphe.extension.shared.ui.glass.LiquidGlassLook;
 
 /**
  * V12.7 separate Shorts glass drawing layer. Native click targets and icon/label content are unchanged.
@@ -42,10 +43,9 @@ public final class LiquidGlassButtons {
     }
 
 
-    // V12.31 (user reference picture, measured): every Shorts circle has one even film and one even thin rim, not
-    // a diagonal gradient. Over black the film is 37 and the rim about 85 of 255, as in the picture; over white
-    // the film is 177, so the white icons stay readable.
-    private static final int SHORTS_FILL = 0x73525252, SHORTS_RIM = 0x48FFFFFF;
+    // V12.64: as the dark glass of iOS 26 (LiquidGlassLook), with one even film and one even hairline. Over black the film
+    // is 46 of 255 and over white 140, so the white icons stay readable.
+    private static final int SHORTS_FILL = LiquidGlassLook.FILM, SHORTS_RIM = LiquidGlassLook.FILM_EDGE;
 
     /** @param fill Null if the video was already drawn in the circle. */
     private static void drawShortsCircle(Canvas canvas, Paint fill, Paint rim, float x, float y, float r, float opacity) {
@@ -55,6 +55,8 @@ public final class LiquidGlassButtons {
             fill.setAlpha(Math.round((SHORTS_FILL >>> 24) * o));
             canvas.drawCircle(x, y, r, fill);
         }
+        // The lens has drawn its own edge, in the color that is there.
+        if (fill == null) return;
         rim.setColor(SHORTS_RIM);
         rim.setAlpha(Math.round((SHORTS_RIM >>> 24) * o));
         canvas.drawCircle(x, y, r, rim);
@@ -95,7 +97,8 @@ public final class LiquidGlassButtons {
             drawPill(canvas, x, y, r, stretch, heldLight);
         }
         rim.setColor(SHORTS_RIM);
-        rim.setAlpha(Math.round(((SHORTS_RIM >>> 24) + (HELD_RIM - (SHORTS_RIM >>> 24)) * light) * o));
+        final int still = fill == null ? 0 : SHORTS_RIM >>> 24;
+        rim.setAlpha(Math.round((still + (HELD_RIM - still) * light) * o));
         drawPill(canvas, x, y, r, stretch, rim);
     }
 
@@ -1070,21 +1073,22 @@ public final class LiquidGlassButtons {
         private static final long STILL_MS = 1500L;
         // V12.31: 1/8 of the size (was 1/4). The blur hides the difference, and it needs an even picture.
         private static final int SCALE = 8;
-        private static final String LENS = """
+        private static final String LENS = LiquidGlassLook.SHADER + """
             uniform shader video;
             uniform float4 circle;
             // V12.58: how much wider than high the glass of a held button is at each side. 0 for the others.
             uniform float stretch;
             uniform float2 refraction;
             uniform float blurPx;
+            uniform float dp;
             uniform float4 videoEdges;
             // V12.55: how clear the glass of a held button is, and the light of the touch. 0 for the others.
             uniform float2 held;
             // V12.47: nothing but black is beside the video. The copy ends there, and its last line of pixels went on
             // through all circles below a video that is not as tall as the screen, so they all had the same color.
             half3 behind(float2 q) {
-                float2 in2 = clamp((q - videoEdges.xy) / (blurPx * 0.4) + 0.5, 0.0, 1.0)
-                        * clamp((videoEdges.zw - q) / (blurPx * 0.4) + 0.5, 0.0, 1.0);
+                float2 in2 = clamp((q - videoEdges.xy) / blurPx + 0.5, 0.0, 1.0)
+                        * clamp((videoEdges.zw - q) / blurPx + 0.5, 0.0, 1.0);
                 return video.eval(q).rgb * half(in2.x * in2.y);
             }
             half4 main(float2 p) {
@@ -1101,9 +1105,8 @@ public final class LiquidGlassButtons {
                     float x = clamp(1.0 - depth / edge, 0.0, 1.0);
                     q -= n * (1.0 - sqrt(max(0.0, 1.0 - x * x))) * refraction.y * (1.0 + 0.7 * held.x);
                 }
-                float blur = blurPx * (1.0 - 0.75 * held.x);
-                // V12.31: frosted like the user's reference: two rings of samples, then an even light film.
-                // Bright video is dimmed more, so the white icons stay readable.
+                float blur = blurPx * (1.0 - 0.4 * held.x);
+                // V12.64: only as much blurred as the small copy of the video needs, and dark like the glass of iOS 26.
                 half3 c3 = behind(q) * half(0.1);
                 for (int i = 0; i < 8; i++) {
                     float a = float(i) * 0.7853982;
@@ -1111,7 +1114,8 @@ public final class LiquidGlassButtons {
                             + behind(q + float2(cos(a + 0.39), sin(a + 0.39)) * blur * 0.5) * half(0.0625);
                 }
                 float luma = dot(float3(c3), float3(0.2126, 0.7152, 0.0722));
-                half3 frosted = c3 * half(0.88 - 0.33 * smoothstep(0.3, 0.8, luma)) + half3(0.125);
+                float3 seen = float3(c3);
+                half3 frosted = half3(darkGlass(seen, SEEN, LIGHT, BRIGHTEST, 1.0) + darkEdge(depth, n, dp) * (EDGE + EDGE_COLOR * seen));
                 half4 c = half4(frosted, 1.0);
                 if (held.x > 0.0 || held.y > 0.0) {
                     // The middle is open, so the video itself is seen there, as sharp and smooth as it is.
@@ -1352,7 +1356,8 @@ public final class LiquidGlassButtons {
                 lens = new android.graphics.RuntimeShader(LENS);
                 paint.setShader(lens);
                 lens.setFloatUniform("refraction", 9f * density, 14f * density);
-                lens.setFloatUniform("blurPx", 10f * density);
+                lens.setFloatUniform("blurPx", 4f * density);
+                lens.setFloatUniform("dp", density);
             }
             frontShader = new android.graphics.BitmapShader(front, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             frontShader.setFilterMode(android.graphics.BitmapShader.FILTER_MODE_LINEAR);

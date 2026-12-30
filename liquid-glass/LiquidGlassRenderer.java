@@ -30,7 +30,7 @@ import androidx.annotation.RequiresApi;
 @RequiresApi(33)
 final class LiquidGlassRenderer {
     // Adapted from Kyant's RoundedRectRefraction[WithDispersion]ShaderString.
-    private static final String SHADER = """
+    private static final String SHADER = LiquidGlassLook.SHADER + """
         uniform shader content;
         uniform float4 capsule;
         uniform float radius;
@@ -47,9 +47,9 @@ final class LiquidGlassRenderer {
         uniform float outline;
         uniform float sheen;
         uniform float gain;
-        uniform float glow;
-        uniform float vibrance;
-        uniform float4 thick;
+        uniform float chroma;
+        uniform float4 own;
+        uniform float edgeColor;
         uniform float filled;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
@@ -122,29 +122,11 @@ final class LiquidGlassRenderer {
             color.a += support;
             half a = color.a;
             if (darkTheme > 0.5) {
-                // V12.23: measured from the reference photos: every tone is scaled by the same
-                // factor. The former peak limit flattened all bright tones to one grey.
-                // V12.28: darkening makes colours look dull, so they are deepened first. Greys do not change.
-                half grey = dot(color.rgb, half3(0.299,0.587,0.114));
-                color.rgb = clamp(mix(half3(grey), color.rgb, half(vibrance)), half3(0.0), half3(a));
-                if (thick.x > 0.0) {
-                    // V12.61: a message on a black page. Darkened like the bar it was a black shape there, so the
-                    // glass has some light of its own. Bright content is held back, as the text on it is white.
-                    float luma = dot(float3(color.rgb), float3(0.2126,0.7152,0.0722));
-                    float bright = max(luma*gain + thick.x, 0.001);
-                    float knee = thick.y*0.5;
-                    float held = bright < knee ? bright : thick.y - knee*exp((knee-bright)/knee);
-                    float3 lit = max(held + (float3(color.rgb)-luma)*gain*held/bright, float3(0.0));
-                    // V12.63: the edge of iOS 26, a hairline of the color that the lens pulls there from deep inside,
-                    // made brighter. Not a white line, and no glow inside of it as in iOS 27.
-                    float2 n = gradSdRoundedRect(centeredCoord,halfSize,radius);
-                    float side = 0.7 + 0.3*abs(dot(n, float2(0.5,0.8660254)));
-                    float line = clamp(1.0 - (depth-0.25*thick.w)/(0.6*thick.w), 0.0, 1.0);
-                    lit += side*line*(float3(thick.z) + 0.3*float3(color.rgb));
-                    color.rgb = min(half3(lit), half3(a));
-                } else {
-                    color.rgb *= half(gain);
-                }
+                // V12.64: the glass of iOS 26, also for the navigation bar.
+                float3 lit = darkGlass(float3(color.rgb), gain, own.x, own.y, chroma);
+                float2 n = gradSdRoundedRect(centeredCoord,halfSize,radius);
+                lit += darkEdge(depth, n, own.w)*(float3(own.z) + edgeColor*float3(color.rgb));
+                color.rgb = min(half3(lit), half3(a));
             } else {
                 half low = min(color.r,min(color.g,color.b));
                 half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.35)*a-low);
@@ -156,11 +138,6 @@ final class LiquidGlassRenderer {
                 half luma = dot(color.rgb, half3(0.299,0.587,0.114));
                 half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.8)));
                 color.rgb = mix(color.rgb, grey, half(frost));
-            }
-            // V12.23: faint even light just inside the whole edge, fading over ~11% of the height.
-            if (glow > 0.001) {
-                float gw = max(1.0, 0.11*(capsule.w - capsule.y));
-                color.rgb = min(color.rgb + half3(half(glow*(1.0 - smoothstep(0.0, gw, depth)))*a), half3(a));
             }
             // V12.21.2: soft light sheen in the upper part, so the grey reads as glass, not plastic.
             if (sheen > 0.001) {
@@ -178,16 +155,6 @@ final class LiquidGlassRenderer {
         }
         """;
     private float blurDp, bend, shine, tint;
-    /** V12.61: how thick the glass of a message looks: its own light, its brightest tone, the light on its edge. */
-    private float bodyLight, brightest, edgeLine;
-    /** Balanced: 0.44 of the page, about as the bar, which has no light of its own. The brightest tone keeps the text readable. */
-    private static final float THICK_GAIN = 0.44f / 0.42f;
-    void setThick(float bodyLight, float brightest, float edgeLine) {
-        this.bodyLight = bodyLight;
-        this.brightest = brightest;
-        this.edgeLine = edgeLine;
-        lastWidth = 0;
-    }
     private int quality;
     /**
      * V12.28: brightness of the content in the dark bar. Clear 10% -> 0.55, Balanced 25% -> 0.42,
@@ -497,7 +464,7 @@ final class LiquidGlassRenderer {
             // then sits at ~19% of the height as in the reference photos (~21%).
             shader.setFloatUniform("refractionAmount",Math.min(30f*density*bend,(b-t)*1.0f));
             shader.setFloatUniform("chromaticAberration",quality==2&&bend>0f?0.10f:0f);
-            shader.setFloatUniform("edgeLight",Math.min(0.48f,(dark?0.10f:0.25f)*shine));
+            shader.setFloatUniform("edgeLight",Math.min(0.48f,(dark?0f:0.25f)*shine));
             shader.setFloatUniform("tintStrength",tint);
             shader.setFloatUniform("darkTheme",dark?1f:0f);
             shader.setFloatUniform("magnification",0f);
@@ -508,11 +475,13 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("sheen",dark?0f:0.02f);
             // V12.23: reference white 247 -> 98 and grey 190 -> 70. The caller adds a 5% dark
             // fill, so 0.42 here gives ~0.40 on screen.
-            shader.setFloatUniform("gain",darkGain(tint)*(bodyLight>0f?THICK_GAIN:1f));
-            shader.setFloatUniform("vibrance",1.35f);
-            shader.setFloatUniform("thick",dark?bodyLight:0f,brightest,edgeLine,density);
+            shader.setFloatUniform("gain",darkGain(tint)*LiquidGlassLook.SEEN/0.42f);
+            shader.setFloatUniform("chroma",Math.min(1f,darkGain(tint)/0.42f));
+            shader.setFloatUniform("own",LiquidGlassLook.LIGHT,LiquidGlassLook.BRIGHTEST,
+                    // Balanced has a reflection of 1.25.
+                    Math.min(0.2f,LiquidGlassLook.EDGE*shine*0.8f),density);
+            shader.setFloatUniform("edgeColor",Math.min(0.6f,LiquidGlassLook.EDGE_COLOR*shine*0.8f));
             shader.setFloatUniform("filled",overVideo?FILLED_OVER_VIDEO:FILLED);
-            shader.setFloatUniform("glow",dark&&bodyLight<=0f?Math.min(0.12f,0.07f*shine):0f);
             shader.setFloatUniform("outline",dark?0f:2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
             // V12.28: the quality setting no longer changes the blur, and the blur setting works over
@@ -587,10 +556,10 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("frost",0.20f*(1f-0.7f*progress));
             selectionShader.setFloatUniform("frostLevel",0.95f);
             selectionShader.setFloatUniform("gain",1f);
-            selectionShader.setFloatUniform("vibrance",1f);
-            selectionShader.setFloatUniform("thick",0f,0f,0f,1f);
+            selectionShader.setFloatUniform("chroma",1f);
+            selectionShader.setFloatUniform("own",0f,1f,0f,1f);
+            selectionShader.setFloatUniform("edgeColor",0f);
             selectionShader.setFloatUniform("filled",FILLED);
-            selectionShader.setFloatUniform("glow",0f);
             selectionShader.setFloatUniform("outline",0f);
             selectionShader.setFloatUniform("sheen",0.03f);
             selectionShader.setFloatUniform("tintStrength",tint);

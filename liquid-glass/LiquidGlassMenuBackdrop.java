@@ -23,6 +23,7 @@ import androidx.annotation.RequiresApi;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.theme.ThemeUtils;
@@ -86,12 +87,14 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
             backdrops.put(menu, backdrop);
             menu.addOnAttachStateChangeListener(backdrop);
         }
-        backdrop.record(bounds, app, appToMenu, roundTop ? cornerRadius : 0f, roundBottom ? cornerRadius : 0f);
+        // V12.64: the dark glass has light of its own, which the dim of the page behind the menu must not take away.
+        final boolean dark = Utils.isDarkModeEnabled();
+        backdrop.record(bounds, app, appToMenu, dark ? dimAmount : 0f, roundTop ? cornerRadius : 0f, roundBottom ? cornerRadius : 0f);
 
         final int saveCount = canvas.save();
         canvas.clipRect(bounds);
         canvas.drawRenderNode(backdrop.node);
-        canvas.drawColor(Color.argb(dimAmount, 0f, 0f, 0f));
+        if (!dark) canvas.drawColor(Color.argb(dimAmount, 0f, 0f, 0f));
         canvas.restoreToCount(saveCount);
         // The tint is drawn over it, see LiquidGlassMenuTint.
         return true;
@@ -100,12 +103,14 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
     /** The app behind one menu, seen through the lens. */
     private static final class Backdrop implements View.OnAttachStateChangeListener {
         final RenderNode node = new RenderNode("LiquidGlassMenu");
+        /** V12.64: the page alone. The dim over it changes in each frame while the menu opens, the page is not drawn again. */
+        private final RenderNode page = new RenderNode("LiquidGlassMenuPage");
         private final float density;
         private final float blur = Dim.dp(SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_BLUR));
         private final Rect recordedBounds = new Rect();
         private final Matrix recordedAppToMenu = new Matrix();
         private long lastRecord;
-        private float top, bottom;
+        private float top, bottom, recordedDim;
         private int effectWidth = -1, effectHeight = -1;
         private boolean failed;
 
@@ -113,13 +118,13 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
             this.density = density;
         }
 
-        void record(Rect bounds, View app, Matrix appToMenu, float top, float bottom) {
+        void record(Rect bounds, View app, Matrix appToMenu, float dim, float top, float bottom) {
             final long now = SystemClock.uptimeMillis();
-            final boolean refresh = !node.hasDisplayList() || now - lastRecord >= RECORD_INTERVAL_MS
+            final boolean refresh = !page.hasDisplayList() || now - lastRecord >= RECORD_INTERVAL_MS
                     || !recordedBounds.equals(bounds) || !recordedAppToMenu.equals(appToMenu);
             if (refresh) {
-                node.setPosition(bounds);
-                RecordingCanvas recording = node.beginRecording();
+                page.setPosition(0, 0, bounds.width(), bounds.height());
+                RecordingCanvas recording = page.beginRecording();
                 try {
                     // Without a color below, blurred text would be mostly clear and the sharp text would show.
                     recording.drawColor(ThemeUtils.getAppBackgroundColor());
@@ -127,11 +132,19 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
                     recording.concat(appToMenu);
                     GlassBackdrop.drawWithoutSurfaceViews(recording, app);
                 } finally {
-                    node.endRecording();
+                    page.endRecording();
                 }
                 recordedBounds.set(bounds);
                 recordedAppToMenu.set(appToMenu);
                 lastRecord = now;
+            }
+            if (refresh || !node.hasDisplayList() || recordedDim != dim) {
+                node.setPosition(bounds);
+                RecordingCanvas recording = node.beginRecording();
+                recording.drawRenderNode(page);
+                if (dim > 0f) recording.drawColor(Color.argb(dim, 0f, 0f, 0f));
+                node.endRecording();
+                recordedDim = dim;
             }
             if (effectWidth != bounds.width() || effectHeight != bounds.height()
                     || this.top != top || this.bottom != bottom) {
@@ -147,7 +160,7 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
             if (!failed && effectWidth > 0 && effectHeight > 0) {
                 try {
                     RenderEffect lens = LiquidGlassMenuStyle.Optics.effect(effectWidth, effectHeight, top, bottom,
-                            density, blurEffect(blur * LENS_BLUR));
+                            density, Utils.isDarkModeEnabled(), blurEffect(blur * LENS_BLUR));
                     if (!reported) {
                         reported = true;
                         Log.d("LiquidGlassNavigation", "v12.54 menu glass");
@@ -174,6 +187,7 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
             menu.removeOnAttachStateChangeListener(this);
             backdrops.remove(menu);
             node.discardDisplayList();
+            page.discardDisplayList();
         }
     }
 }

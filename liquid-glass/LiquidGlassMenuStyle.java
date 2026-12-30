@@ -14,6 +14,8 @@ import android.os.Build;
 import android.os.PowerManager;
 import androidx.annotation.RequiresApi;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.SharedYouTubeSettings;
+import app.morphe.extension.shared.ui.glass.LiquidGlassLook;
 
 /** Separate optional patch marker; ordinary navigation and menu behavior stay independent. */
 public final class LiquidGlassMenuStyle {
@@ -36,7 +38,7 @@ public final class LiquidGlassMenuStyle {
         // V11.3: vibrancy (saturation) and edge-band chromatic dispersion, no extra pass.
         // V11.4: two-layer specular highlight (thin bright rim + soft inner glow) lit from
         // the top, brightest along the top edge and faint on the opposite edge.
-        private static final String SHADER="""
+        private static final String SHADER=LiquidGlassLook.SHADER+"""
             uniform shader content;
             uniform float2 size;
             uniform float2 corners;
@@ -46,6 +48,10 @@ public final class LiquidGlassMenuStyle {
             uniform float saturation;
             uniform float dispersion;
             uniform float rimWidth;
+            // V12.64: how much is seen of the page and the light of the glass in the dark theme, or 0. And a density pixel.
+            uniform float4 dark;
+            uniform float dp;
+            uniform float chroma;
             half4 vibrant(half4 c){
                 half l=dot(c.rgb,half3(0.2126,0.7152,0.0722));
                 c.rgb=clamp(mix(half3(l),c.rgb,half(saturation)),half3(0.0),half3(c.a));
@@ -59,7 +65,11 @@ public final class LiquidGlassMenuStyle {
                 if(sd>0.0)return content.eval(xy);
                 // Very subtle central magnification, with the edge band handling refraction.
                 float2 centerSample=xy-p*0.025;
-                if(sd< -edge)return vibrant(content.eval(centerSample));
+                if(sd< -edge){
+                    half4 body=vibrant(content.eval(centerSample));
+                    if(dark.x>0.0)body.rgb=min(half3(darkGlass(float3(body.rgb),dark.x,dark.y,dark.z,chroma)),half3(body.a));
+                    return body;
+                }
                 float2 n;
                 if(q.x>0.0&&q.y>0.0)n=normalize(max(q,float2(0.0)))*sign(p);
                 else n=q.x>q.y?float2(sign(p.x),0.0):float2(0.0,sign(p.y));
@@ -79,6 +89,12 @@ public final class LiquidGlassMenuStyle {
                     c.b=min(content.eval(clamp(sampleAt-split,lo,hi)).b,c.a);
                 }
                 c=vibrant(c);
+                if(dark.x>0.0){
+                    float3 lit=darkGlass(float3(c.rgb),dark.x,dark.y,dark.z,chroma);
+                    lit+=darkEdge(-sd,n,dp)*(dark.w+0.43*float3(c.rgb));
+                    c.rgb=min(half3(lit),half3(c.a));
+                    return c;
+                }
                 // Analytic highlight: no extra backdrop sample or render pass.
                 float band=1.0-smoothstep(0.0,bevel,-sd);
                 float rim=1.0-smoothstep(0.0,rimWidth,-sd);
@@ -94,15 +110,21 @@ public final class LiquidGlassMenuStyle {
                 return c;
             }
             """;
-        static RenderEffect effect(int w,int h,float top,float bottom,float density,RenderEffect blur){
+        static RenderEffect effect(int w,int h,float top,float bottom,float density,boolean dark,RenderEffect blur){
             RuntimeShader shader=new RuntimeShader(SHADER);
             shader.setFloatUniform("size",(float)w,(float)h);
             shader.setFloatUniform("corners",Math.max(0f,top),Math.max(0f,bottom));
             shader.setFloatUniform("edge",Math.max(1f,Math.min(32f*density,Math.min(w,h)*0.34f)));
             shader.setFloatUniform("strength",Math.min(26f*density,Math.min(w,h)*0.22f));
             shader.setFloatUniform("bevel",Math.max(1f,Math.min(5f*density,Math.min(w,h)*0.12f)));
-            shader.setFloatUniform("saturation",1.25f);
-            shader.setFloatUniform("dispersion",0.10f);
+            shader.setFloatUniform("saturation",dark?1f:1.25f);
+            shader.setFloatUniform("dispersion",dark?0f:0.10f);
+            // The tint of the settings, 30% of almost black, is drawn over it. Together they are as LiquidGlassLook.
+            if(dark)shader.setFloatUniform("dark",LiquidGlassLook.SEEN/0.7f,0.21f,0.63f,0.18f);
+            else shader.setFloatUniform("dark",0f,0f,1f,0f);
+            // As strong as the page below a tint of up to 30%, not stronger than it without one.
+            shader.setFloatUniform("chroma",1f/(1f-Math.min(30,Math.max(0,SharedYouTubeSettings.GLASS_MENUS_OPACITY.get()))/100f));
+            shader.setFloatUniform("dp",density);
             shader.setFloatUniform("rimWidth",Math.max(1f,Math.min(1.4f*density,Math.min(w,h)*0.04f)));
             RenderEffect lens=RenderEffect.createRuntimeShaderEffect(shader,"content");
             return blur==null?lens:RenderEffect.createChainEffect(lens,blur);
