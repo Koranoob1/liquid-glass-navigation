@@ -38,7 +38,20 @@ EDITS = [
         /**
          * @return If the glass drawn here is liquid glass.
          */
-""", "public enum Surface"),
+""", "private boolean isLiquidGlass()"),
+    # Since v2.9.0-dev.7 one setting, the style of the glass, makes all of the official glass liquid.
+    (PLAYER, """            return ENABLED && glass.get();
+        }
+""", """            return ENABLED && glass.get();
+        }
+
+        /**
+         * @return If the glass is drawn by {@link LiquidGlassPlayerButtons}.
+         */
+        boolean isOurs() {
+            return this != HEATMAP && LiquidGlassPlayerButtons.isOn() && !(ENABLED && (!glass.get() || LiquidGlass.isActive()));
+        }
+""", "Where the glass is drawn. Each place has its own setting."),
     (PLAYER, "    public static Drawable toGlass(Drawable background) {\n", """    public static Drawable toGlass(Drawable background) {
         if (LiquidGlassPlayerButtons.isOn() && !LiquidGlassSettings.isPlayerButtonsActive()) return LiquidGlassPlayerButtons.toGlass(background);
 """, "!public enum Surface"),
@@ -124,6 +137,14 @@ EDITS = [
 
     private void drawSource(RecordingCanvas recording, View source, @Nullable SurfaceDrawer surfaces) {
 """, "drawSource(RecordingCanvas recording, View source, @Nullable SurfaceDrawer surfaces)"),
+    ("extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/GlassBackdrop.java",
+     "    private void drawSource(RecordingCanvas recording, View target, View source, @Nullable SurfaceDrawer surfaces) {\n",
+     """    public void draw(Canvas canvas, View target, List<View> sources, @ColorInt int background) {
+        draw(canvas, target, sources, background, null);
+    }
+
+    private void drawSource(RecordingCanvas recording, View target, View source, @Nullable SurfaceDrawer surfaces) {
+""", "drawSource(RecordingCanvas recording, View target, View source, @Nullable SurfaceDrawer surfaces)"),
     # V12.60: the snackbar has the glass of the navigation bar (LiquidGlassSnackbar). The official class finds the
     # snackbars and colors their text. Since v2.9.0-dev.2 it has a glass of its own, whose places are used. Its liquid
     # glass still goes first, if it is on.
@@ -133,16 +154,23 @@ EDITS = [
 
     private static final boolean GLASS = OUR_GLASS || (!HIDE_SNACKBAR && Settings.SNACKBAR_GLASS.get());
 """, "Settings.SNACKBAR_GLASS.get()"),
+    # Since v2.9.0-dev.7 the style of the glass decides if it is liquid.
+    (SNACKBAR, "    private static final boolean GLASS = !HIDE_SNACKBAR && GlassStyle.isShown(Settings.SNACKBAR_GLASS);\n",
+     """    private static final boolean OUR_GLASS = LiquidGlassSnackbar.ENABLED && !(GlassStyle.isShown(Settings.SNACKBAR_GLASS)
+            && app.morphe.extension.shared.ui.glass.liquid.LiquidGlass.isActive());
+
+    private static final boolean GLASS = OUR_GLASS || (!HIDE_SNACKBAR && GlassStyle.isShown(Settings.SNACKBAR_GLASS));
+""", "GlassStyle.isShown(Settings.SNACKBAR_GLASS)"),
     (SNACKBAR, "            STROKE_COLOR = 0;\n            CORNER_RADIUS = Dim.dp(loadCornerRadius());",
      "            STROKE_COLOR = 0;\n            CORNER_RADIUS = OUR_GLASS ? LiquidGlassSnackbar.CORNER_RADIUS : Dim.dp(loadCornerRadius());",
-     "Settings.SNACKBAR_GLASS.get()"),
+     "Settings.SNACKBAR_GLASS"),
     (SNACKBAR, "    private static Drawable glassOf(View snackbar) {\n",
      "    private static Drawable glassOf(View snackbar) {\n        if (OUR_GLASS) return LiquidGlassSnackbar.glassOf(snackbar);\n",
-     "Settings.SNACKBAR_GLASS.get()"),
+     "Settings.SNACKBAR_GLASS"),
     # Until v2.9.0-dev.1 it only has custom colors.
     (SNACKBAR, "    private static final boolean CUSTOM_THEME = !HIDE_SNACKBAR && Settings.CUSTOM_SNACKBAR_THEME.get();",
      "    private static final boolean CUSTOM_THEME = LiquidGlassSnackbar.ENABLED\n"
-     "            || (!HIDE_SNACKBAR && Settings.CUSTOM_SNACKBAR_THEME.get());", "!Settings.SNACKBAR_GLASS.get()"),
+     "            || (!HIDE_SNACKBAR && Settings.CUSTOM_SNACKBAR_THEME.get());", "!Settings.SNACKBAR_GLASS"),
     (SNACKBAR, "        if (CUSTOM_THEME) {\n            DARK_BACKGROUND_COLOR = loadColor(", """        if (LiquidGlassSnackbar.ENABLED) {
             // Only for the text color.
             DARK_BACKGROUND_COLOR = Color.BLACK;
@@ -150,17 +178,17 @@ EDITS = [
             STROKE_COLOR = 0;
             CORNER_RADIUS = LiquidGlassSnackbar.CORNER_RADIUS;
         } else if (CUSTOM_THEME) {
-            DARK_BACKGROUND_COLOR = loadColor(""", "!Settings.SNACKBAR_GLASS.get()"),
+            DARK_BACKGROUND_COLOR = loadColor(""", "!Settings.SNACKBAR_GLASS"),
     (SNACKBAR, "                    view.setBackground(createBackground(backgroundColor));",
      "                    view.setBackground(LiquidGlassSnackbar.ENABLED\n"
      "                            ? LiquidGlassSnackbar.glassOf(view) : createBackground(backgroundColor));",
-     "!Settings.SNACKBAR_GLASS.get()"),
+     "!Settings.SNACKBAR_GLASS"),
     (SNACKBAR, "            snackbar.setBackgroundColor(getBackgroundColor());\n",
      "            if (LiquidGlassSnackbar.ENABLED) snackbar.setBackground(LiquidGlassSnackbar.glassOf(snackbar));\n"
-     "            else snackbar.setBackgroundColor(getBackgroundColor());\n", "!Settings.SNACKBAR_GLASS.get()"),
+     "            else snackbar.setBackgroundColor(getBackgroundColor());\n", "!Settings.SNACKBAR_GLASS"),
     (SNACKBAR, "                    && lithoView.getParent() == snackbar) {\n",
      "                    && lithoView.getParent() == snackbar) {\n"
-     "                if (LiquidGlassSnackbar.ENABLED) return Color.TRANSPARENT;\n", "!Settings.SNACKBAR_GLASS.get()"),
+     "                if (LiquidGlassSnackbar.ENABLED) return Color.TRANSPARENT;\n", "!Settings.SNACKBAR_GLASS"),
     (FRAGMENT, """    @Override
     protected void initialize() {""", """    // Runtime-only preference: no additional Android resource IDs or XML declarations.
     private void addLiquidGlassPreference() {
@@ -196,7 +224,12 @@ EDITS = [
     # Since v2.9.0-dev.2 it reads its settings directly.
     (OFFICIAL, "        return isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR);", """        return isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)
                 && !(app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isPatchIncluded()
-                && Settings.LIQUID_GLASS_ENABLED.get());""", "!enabled && applyNavbar"),
+                && Settings.LIQUID_GLASS_ENABLED.get());""", "isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)"),
+    # Since v2.9.0-dev.7 the bar asks ours first (below), and only the search button next to the bar is decided there.
+    (OFFICIAL, "        return LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get();",
+     """        return LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get()
+                && !(app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isPatchIncluded()
+                && Settings.LIQUID_GLASS_ENABLED.get());""", "LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get()"),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));
@@ -228,7 +261,11 @@ EDITS = [
     (GLASS, "    public static final class ButtonRipple extends RippleDrawable {", "    public static class ButtonRipple extends RippleDrawable {"),
     (YT, "return LiquidGlassNavBar.drawNavigationBar(drawable, this, canvas, capsule);",
      "return LiquidGlassNavBar.drawNavigationBar(drawable, this, canvas, capsule)\n"
-     "                    || LiquidGlassNavigationBar.draw(drawable, canvas, capsule);"),
+     "                    || LiquidGlassNavigationBar.draw(drawable, canvas, capsule);", "LiquidGlassNavBar.drawNavigationBar("),
+    (YT, "return LiquidGlassNavBar.draw(LiquidGlassSettings.NAVIGATION_BAR, drawable, this, canvas, capsule);",
+     "return LiquidGlassNavigationBar.draw(drawable, canvas, capsule)\n"
+     "                    || LiquidGlassNavBar.draw(LiquidGlassSettings.NAVIGATION_BAR, drawable, this, canvas, capsule);",
+     "LiquidGlassNavBar.draw(LiquidGlassSettings.NAVIGATION_BAR"),
     (YT, "pivotBar.getViewTreeObserver().addOnPreDrawListener(() -> {",
      "LiquidGlassNavigationBar.addPreDrawListener(pivotBar, capsuleHost, glass, () -> {"),
     (YT, "                            && bar.getChildAt(0) instanceof ViewGroup tabs) {",
