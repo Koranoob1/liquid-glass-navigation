@@ -4,9 +4,9 @@
 package app.morphe.extension.shared.ui.glass;
 
 /**
- * V12.64: the look of the dark glass of iOS 26, for the navigation bar, the snackbar, the menus and the buttons of the
- * Shorts. The buttons of the player have its edge, over the clear glass that iOS has there. Measured from the tab bar of iOS 26.6: over black the glass is 46 of 255, colors behind it are
- * seen at about 0.6 of their brightness but as strong as they are, and light fades out within 1dp of the edge, in the
+ * V12.64: the look of the dark glass of iOS 26, for the snackbar, the menus and the buttons of the Shorts. The buttons of
+ * the player have its edge, over the clear glass that iOS has there. V12.65: not the navigation bar, whose darker glass the
+ * user prefers. Measured from the tab bar of iOS 26.6: over black the glass is 46 of 255, colors behind it are seen at about 0.6 of their brightness but as strong as they are, and light fades out within 1dp of the edge, in the
  * color that the lens pulls there. An earlier picture of iOS 26 was darker (32 over black); the newer one is what was asked for.
  */
 public final class LiquidGlassLook {

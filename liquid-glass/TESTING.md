@@ -355,9 +355,12 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
-## V12.64 one look for all the dark glass (iOS 26)
-- Dark theme: the navigation bar on Home over bright and dark thumbnails, a menu, a snackbar, and the buttons of a Short, at the top and at the right. All have the same dark gray glass over black (not black), strong colors, and a thin even edge without a white diagonal. White icons and text are easy to read over a white thumbnail.
-- The selected tab is evenly lighter. Hold a tab and move it: as before.
+## V12.65 the navigation bar as before V12.64
+- Dark theme, Home and the preview in the settings: the bar is as dark as in V12.61, with the white film on the selected tab. A snackbar right above it is lighter, as in V12.64.
+- Over a Short: the bar has the soft vertical gradient again.
+
+## V12.64 one look for the dark glass (iOS 26), except the navigation bar
+- Dark theme: a menu, a snackbar, and the buttons of a Short, at the top and at the right. All have the same dark gray glass over black (not black), strong colors, and a thin even edge without a white diagonal. White icons and text are easy to read over a white thumbnail.
 - Clear, Balanced and Tinted in the settings: clearly different, and the preview looks like the bar.
 - Hold a button of a Short, also at the top and on an image post: it swells and gets clear as before.
 - The player buttons are as clear as before, with a thin edge in the colors of the video, and not gray discs.
