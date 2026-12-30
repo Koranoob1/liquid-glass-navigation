@@ -53,6 +53,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.shared.ui.glass.LiquidGlassLook;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.videoplayer.PlayerTopButtons;
 
@@ -65,7 +66,7 @@ public final class LiquidGlassPlayer {
     public static final boolean ENABLED = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             && isPatchIncluded() && Settings.LIQUID_GLASS_PLAYER_VIDEO.get();
 
-    private static final String LENS = """
+    private static final String LENS = LiquidGlassLook.SHADER + """
         uniform shader video;
         uniform float4 box;
         uniform float4 map;
@@ -98,6 +99,8 @@ public final class LiquidGlassPlayer {
             // The video as the app shows it there: below its dark layer, and nothing beside it.
             float down = clamp((from.y - box.y) / (2.0 * box.w) + 0.5, 0.0, 1.0);
             c *= half(mix(shade.x, shade.y, down) * clamp(edge(at) / (2.0 * glass.w) + 0.5, 0.0, 1.0));
+            // V12.64: over a video iOS 26 has its clear glass, not the darker one of its bars (LiquidGlassLook), which was a
+            // gray disc here. So the inside is as measured from Apple's player, only the edge is that of all the glass.
             float luma = dot(float3(c), float3(0.2126, 0.7152, 0.0722));
             // V12.42: the glass is a bit brighter than the video and its colours a bit stronger. V12.37: as the glass appears
             // it is the plain video at first, so the video is not seen twice.
@@ -107,12 +110,8 @@ public final class LiquidGlassPlayer {
             float knee = tone.x - 0.3;
             float held = bright < knee ? bright : tone.x - 0.3 * exp((knee - bright) / 0.3);
             float3 lit = max(held + (float3(c) - luma) * ((1.0 + 0.25 * tone.z) * held / bright), float3(0.0));
-            // V12.42: the light on the edge comes from above left, and through the glass to below right. It is strongest at
-            // the very edge and gone a density pixel further in, less seen on bright glass, and takes some of its colour.
-            float side = 0.14 + 0.86 * abs(dot(n, float2(0.5, 0.8660254)));
-            float line = tone.w * side * clamp(1.0 - (depth - 0.18 * tone.y) / (0.81 * tone.y), 0.0, 1.0) * tone.z;
-            float seen = clamp(dot(lit, float3(0.2126, 0.7152, 0.0722)), 0.02, 1.0);
-            lit += line * (1.0 - 0.8 * seen) * (0.6 + 0.4 * lit / seen);
+            float line = tone.w * darkEdge(depth, n, tone.y) * tone.z;
+            lit += line * (EDGE + EDGE_COLOR * float3(c));
             // V12.39: a touch lights up the whole glass, most of all under the finger.
             float2 far = (p - touch.xy) / touch.z;
             float touched = touch.w * exp(-dot(far, far));
@@ -120,7 +119,7 @@ public final class LiquidGlassPlayer {
             // Beside the video only the light is drawn, over what the app shows there.
             float over = clamp(edge(p * map.xy + map.zw) + 1.0, 0.0, 1.0);
             return half4(half3(lit), 1.0) * half(over)
-                    + half4(half((light + 0.9 * line + touched) * shade.z)) * half(1.0 - over);
+                    + half4(half((light + EDGE * line + touched) * shade.z)) * half(1.0 - over);
         }
         """;
 
@@ -142,9 +141,7 @@ public final class LiquidGlassPlayer {
     private static final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint addPaint = new Paint();
-    private static final Matrix rimMatrix = new Matrix();
     private static RuntimeShader lens;
-    private static LinearGradient rim;
     private static Bitmap lensCopy;
     private static int lensCopyGeneration;
     private static boolean failed, powerSave, warm;
@@ -633,7 +630,7 @@ public final class LiquidGlassPlayer {
             // V12.42: it is held back only as far as the video around it is dark yet, or it is a gray disc as it appears.
             final float held = Math.min(there, Math.max(layers, motion.age / Motion.APPEARS));
             lens.setFloatUniform("tone", 1.2f - (0.5f + (half < 14 * density ? 0.06f : 0) - 0.1f * dark) * held, density, there,
-                    0.62f * (1 + 0.7f * motion.glow));
+                    1 + 0.7f * motion.glow);
             lens.setFloatUniform("touch", motion.touchX, motion.touchY, half * (1 + 3 * motion.spread), motion.light());
             lensPaint.setAlpha(alpha);
             if (glassShape.equals(shape)) canvas.drawPath(clip, lensPaint);
@@ -733,25 +730,12 @@ public final class LiquidGlassPlayer {
         return true;
     }
 
-    /** The light on the edge about as in the lens, over the black shape of the app, such as over a video that cannot be copied. */
+    /** V12.64: the edge without a color, over the black shape of the app, such as over a video that cannot be copied. */
     private static void drawRim(Canvas canvas, int alpha, float density) {
-        if (rim == null) {
-            final int[] lights = new int[9];
-            for (int i = 0; i < lights.length; i++) {
-                // The height within a circle or a pill is the sine of the angle of its edge.
-                lights[i] = Math.round(255 * (0.08f + 0.47f * Math.abs(i / 4f - 1))) << 24 | 0xFFFFFF;
-            }
-            rim = new LinearGradient(0, -1, 0, 1, lights, null, Shader.TileMode.CLAMP);
-            rimPaint.setStyle(Paint.Style.STROKE);
-            rimPaint.setShader(rim);
-            rimPaint.setBlendMode(BlendMode.PLUS);
-        }
-        final float half = glassShape.height() / 2, width = 0.7f * density;
-        rimMatrix.setScale(half, half);
-        if (glassShape.width() == glassShape.height()) rimMatrix.postRotate(-30);
-        rimMatrix.postTranslate(glassShape.centerX(), glassShape.centerY());
-        rim.setLocalMatrix(rimMatrix);
-        rimPaint.setAlpha(alpha);
+        rimPaint.setStyle(Paint.Style.STROKE);
+        rimPaint.setColor(LiquidGlassLook.FILM_EDGE);
+        rimPaint.setAlpha((LiquidGlassLook.FILM_EDGE >>> 24) * alpha / 255);
+        final float width = LiquidGlassLook.EDGE_WIDTH * density;
         rimPaint.setStrokeWidth(width);
         final float inset = width / 2, radius = Math.max(0, cornerRadius - inset);
         canvas.drawRoundRect(glassShape.left + inset, glassShape.top + inset, glassShape.right - inset, glassShape.bottom - inset,

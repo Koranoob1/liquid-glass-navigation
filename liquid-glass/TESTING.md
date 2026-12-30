@@ -355,9 +355,18 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Dragging the seekbar shows the dot of the app, in portrait and full screen, also with a custom seekbar thumb (official setting). The "most replayed" graph and the SponsorBlock segments are not covered.
 - The glass of the buttons is as in V12.50.
 
+## V12.64 one look for all the dark glass (iOS 26)
+- Dark theme: the navigation bar on Home over bright and dark thumbnails, a menu, a snackbar, and the buttons of a Short, at the top and at the right. All have the same dark gray glass over black (not black), strong colors, and a thin even edge without a white diagonal. White icons and text are easy to read over a white thumbnail.
+- The selected tab is evenly lighter. Hold a tab and move it: as before.
+- Clear, Balanced and Tinted in the settings: clearly different, and the preview looks like the bar.
+- Hold a button of a Short, also at the top and on an image post: it swells and gets clear as before.
+- The player buttons are as clear as before, with a thin edge in the colors of the video, and not gray discs.
+- Open and close a menu: no stutter. Its glass is as bright while it opens as after.
+- Light theme: nothing changed.
+
 ## V12.60 snackbar glass
 - Save a video to Watch later from Home, with the dark and the light theme, over thumbnails and over text: the message is a glass pill above the navigation bar and its text and button are easy to read. Scroll while it shows: the glass follows the page.
-- The same in the player page, in a Short (a film over the video, no glass) and with the comments of a Short open (glass). The button of the message works.
+- The same in the player page, in a Short and in full screen (V12.62: glass; the title and buttons behind it are blurred until no shape is left, the video itself is not seen through it), with the message at the bottom and at the top ("Scrolling pauses in 15 minutes") and with the comments of a Short open (glass). The button of the message works.
 - Messages of two lines, and a message while another one is shown.
 - Liquid Glass > Snackbar glass off: the message is as before. Appearance > Snackbar > custom colors on: the custom colors are used.
 
