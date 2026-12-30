@@ -2,6 +2,23 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.299-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.299-dev.1) (2026-12-30)
+
+<!-- liquid-glass: V12.64 V12.63 V12.62 -->
+<!-- upstream: v2.9.0-dev.7 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** In the dark theme all of the liquid glass looks like the glass of iOS 26: the navigation bar, menus, snackbar and Shorts buttons. Colors behind the glass stay strong, and it has a thin edge in the color of what is behind it. The player buttons have the same edge
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** In the dark theme the glass of the snackbar looks like the glass of iOS 26: dark and clear, with a thin edge that takes the color of what is behind it
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The title and buttons of a Short were seen sharp through a snackbar on top of them, so the message was hard to read. The snackbar over Shorts and full screen videos is glass now, and blurs what is behind it
+
 ## [3.0.298-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.298-dev.1) (2026-12-30)
 
 <!-- liquid-glass: V12.61 -->
