@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.62] (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The title and buttons of a Short were seen sharp through a snackbar on top of them, so the message was hard to read. The snackbar over Shorts and full screen videos is glass now, and blurs what is behind it
+
 ## [V12.61] (2026-12-30)
 
 ### 🐛 Bug Fixes

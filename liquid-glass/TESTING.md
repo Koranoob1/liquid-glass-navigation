@@ -357,7 +357,7 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 
 ## V12.60 snackbar glass
 - Save a video to Watch later from Home, with the dark and the light theme, over thumbnails and over text: the message is a glass pill above the navigation bar and its text and button are easy to read. Scroll while it shows: the glass follows the page.
-- The same in the player page, in a Short (a film over the video, no glass) and with the comments of a Short open (glass). The button of the message works.
+- The same in the player page, in a Short and in full screen (V12.62: glass; the title and buttons behind it are blurred until no shape is left, the video itself is not seen through it), with the message at the bottom and at the top ("Scrolling pauses in 15 minutes") and with the comments of a Short open (glass). The button of the message works.
 - Messages of two lines, and a message while another one is shown.
 - Liquid Glass > Snackbar glass off: the message is as before. Appearance > Snackbar > custom colors on: the custom colors are used.
 

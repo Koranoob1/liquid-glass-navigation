@@ -57,7 +57,7 @@ public final class LiquidGlassBar {
     private final RectF opticsBounds = new RectF(), selectedBounds = new RectF();
     /** If the bar is over the dark Shorts player, and if the capsule is dark. Set for each frame. */
     private boolean overPlayer, dark;
-    private boolean filmOnly;
+    private boolean aboveVideo;
     private boolean thick;
     /** V12.61: glass with light of its own, for a small shape that is often over a black page. Before the first draw. */
     public void setThick() {
@@ -75,9 +75,9 @@ public final class LiquidGlassBar {
         indicatorAnimator.addUpdateListener(animation -> glass.invalidateSelf());
     }
 
-    /** V12.60: for a snackbar over a video, which is not in the views: only a film of the theme, without a backdrop. */
-    public void setFilmOnly(boolean filmOnly) {
-        this.filmOnly = filmOnly;
+    /** V12.62: for a snackbar over a video, which is not in the views: see the renderer. Set for each frame. */
+    public void setAboveVideo(boolean aboveVideo) {
+        this.aboveVideo = aboveVideo;
     }
 
     public GlassCapsuleDrawable getGlass() {
@@ -150,6 +150,7 @@ public final class LiquidGlassBar {
                 if (thick) renderer.setThick(0.08f, 0.46f, Math.min(0.9f, 0.56f * highlight));
             }
             renderer.setVisualScale(visualScale, visualPivotX, visualPivotY);
+            renderer.setOverVideo(aboveVideo);
             return renderer.draw(canvas, background, view, glass.getBounds(), capsule, radius, dark,
                     touch && (tracking || motionFast), touch && SystemClock.uptimeMillis() < rapidUntil);
         } catch (RuntimeException | LinkageError error) {
@@ -391,7 +392,7 @@ public final class LiquidGlassBar {
         // A bar that is clipped to the capsule has no shadow.
         if (!view.getClipToOutline()) drawShadow(canvas);
 
-        if (!overPlayer && !filmOnly) {
+        if (!overPlayer) {
             Drawable background = appBackgroundFailed ? null : glass.getAppBackground();
             final int save = canvas.save();
             try {
@@ -440,7 +441,7 @@ public final class LiquidGlassBar {
         final boolean rendered = renderer != null && renderer.isReady();
         opticsPaint.setColor(dark ? 0xFF101010 : 0xFFFAFAFA);
         final float tint = rendered ? (dark ? 0.05f : 0.06f) + (opacity - 0.25f) * 0.36f
-                : (filmOnly ? 0.72f : dark ? 0.58f : 0.62f) + Math.max(0f, opacity - 0.25f) * 0.3f;
+                : (dark ? 0.58f : 0.62f) + Math.max(0f, opacity - 0.25f) * 0.3f;
         final float floor = rendered ? 0.04f : (dark ? 0.55f : 0.60f);
         opticsPaint.setAlpha(Math.round(255 * Math.max(floor,
                 GlassCapsuleDrawable.scaledAlpha(tint, glass.getOpacityScale()))));

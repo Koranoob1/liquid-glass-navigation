@@ -128,10 +128,9 @@ final class LiquidGlassSnackbar {
                 bar.configure(LiquidGlassNavigationBar.snackbarParameters(), Settings.LIQUID_GLASS_POWER_SAVER.get(),
                         false, Settings.LIQUID_GLASS_QUALITY.get().ordinal());
             }
-            // The video is not in the views, so there would be nothing to refract. A film over the video is used there,
-            // as for the Shorts buttons without the video glass. A panel over the video, such as the comments, is a page
-            // again, and its text would be sharp behind a film.
-            bar.setFilmOnly(ShortsPlayerState.isOpen() ? EngagementPanel.getLastOpenedShortsPanelId() == null
+            // V12.62: the video is not in the views, but the title and the buttons on it are. Through the film that was used
+            // here they were sharp behind the message. A panel over the video, such as the comments, is a page again.
+            bar.setAboveVideo(ShortsPlayerState.isOpen() ? EngagementPanel.getLastOpenedShortsPanelId() == null
                     : PlayerType.getCurrent() == PlayerType.WATCH_WHILE_FULLSCREEN
                     && EngagementPanel.getLastOpenedPanelId() == null);
             bar.draw(canvas, capsule);

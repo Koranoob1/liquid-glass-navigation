@@ -50,6 +50,7 @@ final class LiquidGlassRenderer {
         uniform float glow;
         uniform float vibrance;
         uniform float4 thick;
+        uniform float filled;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -115,7 +116,7 @@ final class LiquidGlassRenderer {
             // Composite only the missing alpha with a theme-matched safety tint; valid
             // opaque content retains the original optical path and sample count.
             half missing = half(1.0) - color.a;
-            half support = missing * half(0.66);
+            half support = missing * half(filled);
             half base = darkTheme > 0.5 ? half(0.065) : half(0.96);
             color.rgb += half3(base * support);
             color.a += support;
@@ -304,6 +305,14 @@ final class LiquidGlassRenderer {
     private int lastRawX, lastRawY;
     private final RectF rawBounds = new RectF();
     void reset() { ready = false; }
+    /** V12.62: how much of the holes in the views is filled. The rest shows what is below, not blurred. */
+    private static final float FILLED = 0.66f, FILLED_OVER_VIDEO = 1f;
+    private boolean overVideo, lastOverVideo;
+    /**
+     * V12.62: over a video, which is not in the views, only the text and buttons on the video are recorded. They are
+     * blurred until no shape is left, as they are also seen through the glass where the video is.
+     */
+    void setOverVideo(boolean overVideo) { this.overVideo = overVideo; }
     // V12.25: while hiding, the bar is shown smaller by a draw-only matrix, which locations do not include.
     // V12.25.1: the inverse scale is in the small node that draws the backdrop, so a frame of the
     // animation records one draw call, not the views behind the bar, and the bar is not drawn again.
@@ -474,9 +483,9 @@ final class LiquidGlassRenderer {
         }
         final float l=capsule.left-bounds.left,t=capsule.top-bounds.top;
         final float rr=capsule.right-bounds.left,b=capsule.bottom-bounds.top;
-        final boolean surfaceBlur=raw&&surfaceUnderBar;
+        final boolean surfaceBlur=raw&&(surfaceUnderBar||overVideo);
         if(w!=lastWidth||h!=lastHeight||radius!=lastRadius||rawSources!=raw
-                ||blurSurface!=surfaceBlur
+                ||blurSurface!=surfaceBlur||lastOverVideo!=overVideo
                 ||cachedDensity!=density||lastDark!=dark
                 ||lastCapsule.left!=l||lastCapsule.top!=t||lastCapsule.right!=rr||lastCapsule.bottom!=b) {
             shader.setFloatUniform("size",(float)w,(float)h);
@@ -502,6 +511,7 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("gain",darkGain(tint)*(bodyLight>0f?THICK_GAIN:1f));
             shader.setFloatUniform("vibrance",1.35f);
             shader.setFloatUniform("thick",dark?bodyLight:0f,brightest,edgeLine,density);
+            shader.setFloatUniform("filled",overVideo?FILLED_OVER_VIDEO:FILLED);
             shader.setFloatUniform("glow",dark&&bodyLight<=0f?Math.min(0.12f,0.07f*shine):0f);
             shader.setFloatUniform("outline",dark?0f:2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
@@ -519,7 +529,7 @@ final class LiquidGlassRenderer {
                 effect=RenderEffect.createChainEffect(effect,cachedBlur);
             }
             node.setRenderEffect(effect);
-            rawSources=raw;blurSurface=surfaceBlur;cachedDensity=density;lastDark=dark;
+            rawSources=raw;blurSurface=surfaceBlur;lastOverVideo=overVideo;cachedDensity=density;lastDark=dark;
             lastWidth=w;lastHeight=h;lastRadius=radius;lastCapsule.set(l,t,rr,b);
         }
         int save=canvas.save();
@@ -579,6 +589,7 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("gain",1f);
             selectionShader.setFloatUniform("vibrance",1f);
             selectionShader.setFloatUniform("thick",0f,0f,0f,1f);
+            selectionShader.setFloatUniform("filled",FILLED);
             selectionShader.setFloatUniform("glow",0f);
             selectionShader.setFloatUniform("outline",0f);
             selectionShader.setFloatUniform("sheen",0.03f);
