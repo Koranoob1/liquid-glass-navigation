@@ -2,6 +2,23 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.300-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.300-dev.1) (2026-12-30)
+
+<!-- liquid-glass: V12.66 V12.65 -->
+<!-- upstream: v2.9.0-dev.7 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** In the dark theme the menus, snackbar and Shorts buttons are clearer glass with a brighter edge. They were a hazy gray over dark pages
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** A diagonal crease was seen inside of the corners of a menu
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** The navigation bar has its darker glass from before the last update again
+
 ## [3.0.299-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.299-dev.1) (2026-12-30)
 
 <!-- liquid-glass: V12.64 V12.63 V12.62 -->
