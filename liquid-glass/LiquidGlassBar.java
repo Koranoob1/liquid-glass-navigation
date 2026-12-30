@@ -58,6 +58,11 @@ public final class LiquidGlassBar {
     /** If the bar is over the dark Shorts player, and if the capsule is dark. Set for each frame. */
     private boolean overPlayer, dark;
     private boolean filmOnly;
+    private boolean thick;
+    /** V12.61: glass with light of its own, for a small shape that is often over a black page. Before the first draw. */
+    public void setThick() {
+        thick = true;
+    }
 
     public LiquidGlassBar(View view, GlassCapsuleDrawable.Host host, GlassCapsuleDrawable glass) {
         this.view = view;
@@ -139,7 +144,11 @@ public final class LiquidGlassBar {
         if (rendererFailed || Build.VERSION.SDK_INT < 33
                 || !canvas.isHardwareAccelerated() || glass.getBounds().isEmpty() || isPowerSaving()) return false;
         try {
-            if (renderer == null) renderer = new LiquidGlassRenderer(blur, refraction, highlight, opacity, quality);
+            if (renderer == null) {
+                renderer = new LiquidGlassRenderer(blur, refraction, highlight, opacity, quality);
+                // White text on the brightest tone has a contrast of about 5.
+                if (thick) renderer.setThick(0.08f, 0.46f, Math.min(0.9f, 0.56f * highlight));
+            }
             renderer.setVisualScale(visualScale, visualPivotX, visualPivotY);
             return renderer.draw(canvas, background, view, glass.getBounds(), capsule, radius, dark,
                     touch && (tracking || motionFast), touch && SystemClock.uptimeMillis() < rapidUntil);
@@ -406,7 +415,8 @@ public final class LiquidGlassBar {
         if (overPlayer) drawPlayerGlass(canvas, radius);
         else drawTint(canvas, radius);
         drawPressGlow(canvas);
-        drawOptics(canvas, capsule, radius, false);
+        // The lens of thick glass draws the light on the edge itself.
+        if (!(thick && dark && renderer != null && renderer.isReady())) drawOptics(canvas, capsule, radius, false);
         drawIndicator(canvas);
     }
 

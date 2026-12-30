@@ -124,6 +124,7 @@ final class LiquidGlassSnackbar {
         public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
             if (bar == null) {
                 bar = new LiquidGlassBar(snackbar, this, drawable);
+                bar.setThick();
                 bar.configure(LiquidGlassNavigationBar.snackbarParameters(), Settings.LIQUID_GLASS_POWER_SAVER.get(),
                         false, Settings.LIQUID_GLASS_QUALITY.get().ordinal());
             }

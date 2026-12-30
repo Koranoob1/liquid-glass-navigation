@@ -49,6 +49,7 @@ final class LiquidGlassRenderer {
         uniform float gain;
         uniform float glow;
         uniform float vibrance;
+        uniform float4 thick;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -125,7 +126,24 @@ final class LiquidGlassRenderer {
                 // V12.28: darkening makes colours look dull, so they are deepened first. Greys do not change.
                 half grey = dot(color.rgb, half3(0.299,0.587,0.114));
                 color.rgb = clamp(mix(half3(grey), color.rgb, half(vibrance)), half3(0.0), half3(a));
-                color.rgb *= half(gain);
+                if (thick.x > 0.0) {
+                    // V12.61: a message on a black page. Darkened like the bar it was a black shape there, so the
+                    // glass has some light of its own. Bright content is held back, as the text on it is white.
+                    float luma = dot(float3(color.rgb), float3(0.2126,0.7152,0.0722));
+                    float bright = max(luma*gain + thick.x, 0.001);
+                    float knee = thick.y*0.5;
+                    float held = bright < knee ? bright : thick.y - knee*exp((knee-bright)/knee);
+                    float3 lit = max(held + (float3(color.rgb)-luma)*gain*held/bright, float3(0.0));
+                    // The light on the edge: from above left, and through the glass to below right.
+                    float2 n = gradSdRoundedRect(centeredCoord,halfSize,radius);
+                    float side = 0.22 + 0.78*abs(dot(n, float2(0.5,0.8660254)));
+                    float line = clamp(1.0 - (depth-0.2*thick.w)/(0.9*thick.w), 0.0, 1.0);
+                    float soft = 1.0 - smoothstep(0.0, 7.0*thick.w, depth);
+                    lit += thick.z*side*(line + 0.16*soft*soft);
+                    color.rgb = min(half3(lit), half3(a));
+                } else {
+                    color.rgb *= half(gain);
+                }
             } else {
                 half low = min(color.r,min(color.g,color.b));
                 half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.35)*a-low);
@@ -159,6 +177,16 @@ final class LiquidGlassRenderer {
         }
         """;
     private float blurDp, bend, shine, tint;
+    /** V12.61: how thick the glass of a message looks: its own light, its brightest tone, the light on its edge. */
+    private float bodyLight, brightest, edgeLine;
+    /** Balanced: 0.9 of the page, where the bar shows 0.42 of it. The brightest tone keeps the text readable. */
+    private static final float THICK_GAIN = 0.9f / 0.42f;
+    void setThick(float bodyLight, float brightest, float edgeLine) {
+        this.bodyLight = bodyLight;
+        this.brightest = brightest;
+        this.edgeLine = edgeLine;
+        lastWidth = 0;
+    }
     private int quality;
     /**
      * V12.28: brightness of the content in the dark bar. Clear 10% -> 0.55, Balanced 25% -> 0.42,
@@ -471,9 +499,10 @@ final class LiquidGlassRenderer {
             shader.setFloatUniform("sheen",dark?0f:0.02f);
             // V12.23: reference white 247 -> 98 and grey 190 -> 70. The caller adds a 5% dark
             // fill, so 0.42 here gives ~0.40 on screen.
-            shader.setFloatUniform("gain",darkGain(tint));
+            shader.setFloatUniform("gain",darkGain(tint)*(bodyLight>0f?THICK_GAIN:1f));
             shader.setFloatUniform("vibrance",1.35f);
-            shader.setFloatUniform("glow",dark?Math.min(0.12f,0.07f*shine):0f);
+            shader.setFloatUniform("thick",dark?bodyLight:0f,brightest,edgeLine,density);
+            shader.setFloatUniform("glow",dark&&bodyLight<=0f?Math.min(0.12f,0.07f*shine):0f);
             shader.setFloatUniform("outline",dark?0f:2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
             // V12.28: the quality setting no longer changes the blur, and the blur setting works over
@@ -549,6 +578,7 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("frostLevel",0.95f);
             selectionShader.setFloatUniform("gain",1f);
             selectionShader.setFloatUniform("vibrance",1f);
+            selectionShader.setFloatUniform("thick",0f,0f,0f,1f);
             selectionShader.setFloatUniform("glow",0f);
             selectionShader.setFloatUniform("outline",0f);
             selectionShader.setFloatUniform("sheen",0.03f);

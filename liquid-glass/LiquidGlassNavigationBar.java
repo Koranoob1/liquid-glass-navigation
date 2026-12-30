@@ -84,10 +84,14 @@ public final class LiquidGlassNavigationBar {
         };
     }
 
-    /** V12.60: the look of the bar, but always blurred and dark enough to read small text over the text of the page. */
+    /**
+     * V12.60: the look of the bar, but always blurred and dark enough to read small text over the text of the page.
+     * V12.61: in the dark theme less blurred. Blurred that much, the text of a black page was gone and nothing was left
+     * to see through the glass.
+     */
     static int[] snackbarParameters() {
         final int[] parameters = parameters();
-        parameters[0] = Math.max(parameters[0], 80);
+        parameters[0] = Math.max(parameters[0], Utils.isDarkModeEnabled() ? 36 : 80);
         parameters[2] = Math.max(parameters[2], 25);
         return parameters;
     }
