@@ -40,7 +40,7 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
     private static final long RECORD_INTERVAL_MS = 50L;
     private static final long POWER_CHECK_INTERVAL_MS = 500L;
     /** The lens needs a clear picture, so it uses only this part of the blur of the settings. */
-    private static final float LENS_BLUR = 0.40f;
+    private static final float LENS_BLUR = 0.40f, DARK_LENS_BLUR = 0.22f;
 
     private static final Map<View, Backdrop> backdrops = new WeakHashMap<>();
     private static boolean reported;
@@ -160,7 +160,8 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
             if (!failed && effectWidth > 0 && effectHeight > 0) {
                 try {
                     RenderEffect lens = LiquidGlassMenuStyle.Optics.effect(effectWidth, effectHeight, top, bottom,
-                            density, Utils.isDarkModeEnabled(), blurEffect(blur * LENS_BLUR));
+                            density, Utils.isDarkModeEnabled(),
+                            blurEffect(blur * (Utils.isDarkModeEnabled() ? DARK_LENS_BLUR : LENS_BLUR)));
                     if (!reported) {
                         reported = true;
                         Log.d("LiquidGlassNavigation", "v12.54 menu glass");

@@ -71,8 +71,11 @@ public final class LiquidGlassMenuStyle {
                     return body;
                 }
                 float2 n;
-                if(q.x>0.0&&q.y>0.0)n=normalize(max(q,float2(0.0)))*sign(p);
-                else n=q.x>q.y?float2(sign(p.x),0.0):float2(0.0,sign(p.y));
+                // V12.66: the direction turns over a wider corner than the shape has. It jumped from one side to the other
+                // on the diagonal inside of the corner, which was seen as a crease.
+                float2 wide=abs(p)-size*0.5+max(r,min(edge*1.5,min(size.x,size.y)*0.5));
+                if(wide.x>0.0&&wide.y>0.0)n=normalize(wide)*sign(p);
+                else n=wide.x>wide.y?float2(sign(p.x),0.0):float2(0.0,sign(p.y));
                 float t=clamp(1.0+sd/edge,0.0,1.0);
                 // Kyant-inspired circular lens curve, blended with a smooth
                 // shoulder to keep the transition into the center continuous.
@@ -91,7 +94,7 @@ public final class LiquidGlassMenuStyle {
                 c=vibrant(c);
                 if(dark.x>0.0){
                     float3 lit=darkGlass(float3(c.rgb),dark.x,dark.y,dark.z,chroma);
-                    lit+=darkEdge(-sd,n,dp)*(dark.w+0.43*float3(c.rgb));
+                    lit+=darkEdge(-sd,n,dp)*(dark.w+EDGE_COLOR/0.7*float3(c.rgb));
                     c.rgb=min(half3(lit),half3(c.a));
                     return c;
                 }
@@ -120,7 +123,8 @@ public final class LiquidGlassMenuStyle {
             shader.setFloatUniform("saturation",dark?1f:1.25f);
             shader.setFloatUniform("dispersion",dark?0f:0.10f);
             // The tint of the settings, 30% of almost black, is drawn over it. Together they are as LiquidGlassLook.
-            if(dark)shader.setFloatUniform("dark",LiquidGlassLook.SEEN/0.7f,0.21f,0.63f,0.18f);
+            if(dark)shader.setFloatUniform("dark",LiquidGlassLook.SEEN/0.7f,Math.max(0f,LiquidGlassLook.LIGHT-0.033f)/0.7f,
+                    (LiquidGlassLook.BRIGHTEST-0.033f)/0.7f,LiquidGlassLook.EDGE/0.7f);
             else shader.setFloatUniform("dark",0f,0f,1f,0f);
             // As strong as the page below a tint of up to 30%, not stronger than it without one.
             shader.setFloatUniform("chroma",1f/(1f-Math.min(30,Math.max(0,SharedYouTubeSettings.GLASS_MENUS_OPACITY.get()))/100f));

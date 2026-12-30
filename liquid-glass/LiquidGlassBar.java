@@ -57,7 +57,13 @@ public final class LiquidGlassBar {
     private final RectF opticsBounds = new RectF(), selectedBounds = new RectF();
     /** If the bar is over the dark Shorts player, and if the capsule is dark. Set for each frame. */
     private boolean overPlayer, dark;
-    private boolean aboveVideo;
+    private boolean aboveVideo, shared;
+
+    /** V12.65: the dark glass of LiquidGlassLook instead of that of the navigation bar. Before the first draw. */
+    public void setSharedLook() {
+        shared = true;
+    }
+
     public LiquidGlassBar(View view, GlassCapsuleDrawable.Host host, GlassCapsuleDrawable glass) {
         this.view = view;
         this.host = host;
@@ -140,6 +146,7 @@ public final class LiquidGlassBar {
         try {
             if (renderer == null) {
                 renderer = new LiquidGlassRenderer(blur, refraction, highlight, opacity, quality);
+                if (shared) renderer.setSharedLook();
             }
             renderer.setVisualScale(visualScale, visualPivotX, visualPivotY);
             renderer.setOverVideo(aboveVideo);
@@ -408,9 +415,9 @@ public final class LiquidGlassBar {
         if (overPlayer) drawPlayerGlass(canvas, radius);
         else drawTint(canvas, radius);
         drawPressGlow(canvas);
-        // V12.64: the dark lens draws the edge itself. Without a lens it is as even, but has no color.
-        if (!dark) drawOptics(canvas, capsule, radius, false);
-        else if (overPlayer || renderer == null || !renderer.isReady()) drawDarkEdge(canvas, radius);
+        // V12.64: the dark lens of the shared look draws the edge itself. Without a lens it is as even, but has no color.
+        if (!shared || !dark) drawOptics(canvas, capsule, radius, false);
+        else if (renderer == null || !renderer.isReady()) drawDarkEdge(canvas, radius);
         drawIndicator(canvas);
     }
 
@@ -442,15 +449,33 @@ public final class LiquidGlassBar {
     }
 
     // V10.7: static glass over the dark Shorts player. The Shorts player ends above the bar, so there is
-    // nothing to refract and the renderer is intentionally not used. No capture and no RuntimeShader.
-    // V12.64: as the dark glass of iOS 26 is over black, even and without a gradient.
+    // nothing to refract and the renderer is intentionally not used. A smoky lifted surface with a top specular
+    // band and a faint bottom catch light reads as glass over the dark/ambient-glow bar. Unit vertical gradient
+    // mapped by matrix; no capture, no RuntimeShader, no allocation per frame.
+    private static final int[] PLAYER_COLORS = {0x2EFFFFFF, 0x12FFFFFF, 0x08FFFFFF, 0x0AFFFFFF, 0x1CFFFFFF};
+    private static final float[] PLAYER_STOPS = {0f, 0.38f, 0.62f, 0.86f, 1f};
+    private LinearGradient playerGradient;
+    private final RectF playerBounds = new RectF();
+    private final Matrix playerMatrix = new Matrix();
+
     private void drawPlayerGlass(Canvas canvas, float radius) {
-        opticsPaint.setShader(null);
+        if (playerGradient == null) {
+            playerGradient = new LinearGradient(0f, 0f, 0f, 1f, PLAYER_COLORS, PLAYER_STOPS, Shader.TileMode.CLAMP);
+            playerBounds.setEmpty();
+        }
+        if (!playerBounds.equals(capsule)) {
+            playerBounds.set(capsule);
+            playerMatrix.setScale(1f, Math.max(1f, capsule.height()));
+            playerMatrix.postTranslate(0f, capsule.top);
+            playerGradient.setLocalMatrix(playerMatrix);
+        }
         opticsPaint.setStyle(Paint.Style.FILL);
         opticsPaint.setColor(Color.WHITE);
-        // Balanced: the light of the glass. More of it with the tinted style, less with the clear one.
-        opticsPaint.setAlpha(Math.round(255 * LiquidGlassLook.LIGHT * Math.max(0.7f, Math.min(1.4f, 0.75f + opacity))));
+        opticsPaint.setShader(playerGradient);
+        // Default opacity 0.25 -> full gradient; a lower setting makes it clearer.
+        opticsPaint.setAlpha(Math.round(255 * Math.max(0.45f, Math.min(1f, 0.6f + opacity * 1.6f))));
         canvas.drawRoundRect(capsule, radius, radius, opticsPaint);
+        opticsPaint.setShader(null);
     }
 
     private void drawDarkEdge(Canvas canvas, float radius) {
@@ -636,17 +661,13 @@ public final class LiquidGlassBar {
             opticsPaint.setShader(null);
             opticsPaint.setStyle(Paint.Style.FILL);
             opticsPaint.setColor(dark ? Color.WHITE : Color.BLACK);
-            // V12.64: dark theme: the same glass, evenly lighter by 28 of 255 as in iOS 26.6, at rest and in motion.
-            // V12.23: added light does not wash out the colors behind it, which a white film did.
+            // V12.23: dark theme: one flat 19% white film, at rest and in motion (measured from the reference).
             final float alpha;
-            if (dark && !overPlayer) alpha = 28f + 8f * progress;
+            if (dark && !overPlayer) alpha = 48f + 10f * progress;
             else if (motionFast) alpha = (dark ? 27f : 19f) + 8f * progress;
             else alpha = (refracted ? 20 : 35) * (1f - progress) + (refracted ? 6 : 12) * progress;
             opticsPaint.setAlpha(Math.round(alpha));
-            final boolean add = dark && !overPlayer && Build.VERSION.SDK_INT >= 29;
-            if (add) opticsPaint.setBlendMode(BlendMode.PLUS);
             canvas.drawRoundRect(selectedBounds, radius, radius, opticsPaint);
-            if (add) opticsPaint.setBlendMode(null);
             drawOptics(canvas, selectedBounds, radius, true);
         } finally {
             canvas.restoreToCount(save);
