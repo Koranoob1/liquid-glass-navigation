@@ -13,7 +13,7 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 
 ### 🐛 Bug Fixes
 
-* **YouTube Music / YouTube - Spoof video streams:** "Morphe MicroG API spoofing" is taken out, as this private service is only for the official Morphe patches and not for a fork like this one. YouTube Music now uses "Spoof video streams", which is turned on again by itself. YouTube uses "Morphe MicroG local spoofing" as before
+* **YouTube / YouTube Music - Spoof video streams:** "Morphe MicroG API spoofing" is taken out, as this private service is only for the official Morphe patches and not for a fork like this one. YouTube Music now uses "Spoof video streams", which is turned on again by itself. YouTube uses "Morphe MicroG local spoofing" as before
 
 ## [V12.66] (2026-12-30)
 
