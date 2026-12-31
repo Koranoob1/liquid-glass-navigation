@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.68] (2026-12-31)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** This bundle is for YouTube only now. The patches of YouTube Music and Reddit are taken out, which makes it about a third smaller. For those apps use the official Morphe patches. The patches of YouTube are as before
+
 ## [V12.67] (2026-12-31)
 
 ### 🐛 Bug Fixes
