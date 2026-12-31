@@ -10,9 +10,11 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
 
@@ -30,6 +32,29 @@ public final class LiquidGlassChoiceLock {
     private LiquidGlassChoiceLock() {
     }
 
+    /** V12.72: a setting of Morphe that ours uses too, available also while only ours is on. */
+    public static Setting.Availability or(BooleanSupplier ours, Setting.Availability official) {
+        return new Combined(ours, true, official);
+    }
+
+    /** V12.72: a setting of Morphe that changes nothing while ours is on. */
+    public static Setting.Availability unless(BooleanSupplier ours, Setting.Availability official) {
+        return new Combined(ours, false, official);
+    }
+
+    private record Combined(BooleanSupplier ours, boolean available, Setting.Availability official)
+            implements Setting.Availability {
+        @Override
+        public boolean isAvailable() {
+            return ours.getAsBoolean() ? available : official.isAvailable();
+        }
+
+        @Override
+        public List<Setting<?>> getParentSettings() {
+            return ours.getAsBoolean() ? List.of() : official.getParentSettings();
+        }
+    }
+
     /** @param ours If our liquid glass is used now. */
     public static void setUsed(BooleanSupplier ours) {
         used = ours;
@@ -38,9 +63,9 @@ public final class LiquidGlassChoiceLock {
     public static String text(Context context) {
         return isKorean(context)
                 ? "Liquid Glass UI를 사용 중이라 모르페 공식 리퀴드 글래스는 쓸 수 없습니다. "
-                + "내비게이션 > 하단바 > 리퀴드 글래스를 끄고 다시 시작하면 쓸 수 있습니다"
+                + "하단바 > 리퀴드 글래스를 끄고 다시 시작하면 쓸 수 있습니다"
                 : "The official Liquid glass of Morphe is not available while Liquid Glass UI is used. "
-                + "Turn off Navigation > Navigation bar > Liquid Glass and restart to use it";
+                + "Turn off Navigation bar > Liquid Glass and restart to use it";
     }
 
     static boolean isKorean(Context context) {

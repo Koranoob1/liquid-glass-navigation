@@ -11,8 +11,7 @@ import app.morphe.util.setExtensionIsPatchIncluded
 /** The one patch of this bundle shown in Manager: navigation bar, menus, Shorts and player buttons, snackbar. Selected by default. */
 val liquidGlassNavigationPatch = patch(
     name = "Liquid Glass UI",
-    description = "Draws the navigation bar, menus, Shorts buttons, video player buttons and snackbar as Liquid Glass. The glass navigation bar and " +
-        "Glass menus settings must be on. The look is changed in Morphe settings > Navigation > Liquid Glass. " +
+    description = "Draws the navigation bar, menus, Shorts buttons, video player buttons and snackbar as Liquid Glass. The look is changed in Morphe settings > Navigation > Liquid Glass. " +
         "Refraction needs Android 13+.",
     default = true
 ) {

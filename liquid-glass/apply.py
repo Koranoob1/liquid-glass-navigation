@@ -16,6 +16,7 @@ PLAYER = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/
 SPOOF = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/spoof/MicroGStreamSpoofingPatch.java"
 SPOOF_PATCH = "patches/src/main/kotlin/app/morphe/patches/shared/misc/spoof/MicroGStreamSpoofingPatch.kt"
 ARRAYS = "patches/src/main/resources/addresources/values/youtube/arrays.xml"
+SHARED = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/SharedYouTubeSettings.java"
 LIST = "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/CustomDialogListPreference.java"
 BUILD = "patches/build.gradle.kts"
 EDITS = [
@@ -131,10 +132,13 @@ EDITS = [
     (MENU, "    @Nullable\n    static volatile BackdropRenderer backdropRenderer;", """    /**
      * If the liquid glass of the "Liquid glass" patch was chosen when the app started. Then nothing of ours is drawn.
      */
-    private static final boolean LIQUID_GLASS_CHOSEN = GlassStyle.getCurrent() == GlassStyle.LIQUID;
+    private static final class Chosen {
+        // V12.72: read on first use. This class can be loaded before the settings can be read, see onWrappedDrawable.
+        static final boolean LIQUID = GlassStyle.getCurrent() == GlassStyle.LIQUID;
+    }
 
     static boolean isLiquidGlassChosen() {
-        return LIQUID_GLASS_CHOSEN;
+        return Chosen.LIQUID;
     }
 
     @Nullable
@@ -250,6 +254,18 @@ EDITS = [
             return true;
         });
         group.addPreference(row);
+        // V12.72: the official switches of what ours draws by itself.
+        String own = ko ? "Liquid Glass UI가 직접 그리고 있어 이 설정은 쓰이지 않습니다. 끄거나 바꾸려면 하단바 > 리퀴드 글래스로 가세요"
+                : "Not used, as Liquid Glass UI draws it by itself. Change it in Navigation bar > Liquid Glass";
+        for (app.morphe.extension.shared.settings.BooleanSetting official2 : new app.morphe.extension.shared.settings.BooleanSetting[]{
+                app.morphe.extension.youtube.settings.Settings.NAVIGATION_BAR_GLASS,
+                app.morphe.extension.shared.settings.SharedYouTubeSettings.GLASS_MENUS}) {
+            final boolean ours = official2 == app.morphe.extension.youtube.settings.Settings.NAVIGATION_BAR_GLASS
+                    ? app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isActive()
+                    : app.morphe.extension.shared.patches.glassmenus.LiquidGlassMenuStyle.isOn();
+            android.preference.Preference preference = findPreference(official2.key);
+            if (ours && preference != null) preference.setSummary(own);
+        }
     }
 
     @Override
@@ -292,25 +308,25 @@ EDITS = [
      """        return LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get()
                 && !app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isActive();""", "LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get()"),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
-    public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
-    public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));
+    public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true);
+    public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_SHORTS_VIDEO = new BooleanSetting("morphe_liquid_glass_shorts_video", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_PLAYER_VIDEO = new BooleanSetting("morphe_liquid_glass_player_video", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_UI_SNACKBAR = new BooleanSetting("morphe_liquid_glass_ui_snackbar", TRUE, true);
     public enum LiquidGlassQuality { ECONOMY, BALANCED, HIGH }
-    public static final EnumSetting<LiquidGlassQuality> LIQUID_GLASS_QUALITY = new EnumSetting<>("morphe_liquid_glass_quality", LiquidGlassQuality.BALANCED, true, parent(NAVIGATION_BAR_GLASS));
-    public static final BooleanSetting LIQUID_GLASS_ENABLED = new BooleanSetting("morphe_liquid_glass_enabled", TRUE, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
-    public static final EnumSetting<LiquidGlassPreset> LIQUID_GLASS_PRESET = new EnumSetting<>("morphe_liquid_glass_preset", LiquidGlassPreset.BALANCED, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parent(LIQUID_GLASS_ENABLED)));
+    public static final EnumSetting<LiquidGlassQuality> LIQUID_GLASS_QUALITY = new EnumSetting<>("morphe_liquid_glass_quality", LiquidGlassQuality.BALANCED, true);
+    public static final BooleanSetting LIQUID_GLASS_ENABLED = new BooleanSetting("morphe_liquid_glass_enabled", TRUE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
+    public static final EnumSetting<LiquidGlassPreset> LIQUID_GLASS_PRESET = new EnumSetting<>("morphe_liquid_glass_preset", LiquidGlassPreset.BALANCED, true, parent(LIQUID_GLASS_ENABLED));
     private static Setting.Availability liquidCustom() {
-        return parentsAll(parent(NAVIGATION_BAR_GLASS), parent(LIQUID_GLASS_ENABLED),
+        return parentsAll(parent(LIQUID_GLASS_ENABLED),
                 () -> LIQUID_GLASS_PRESET.get() == LiquidGlassPreset.CUSTOM);
     }
     public static final IntegerSetting LIQUID_GLASS_BLUR = new IntegerSetting("morphe_liquid_glass_blur", 28, true, liquidCustom());
     public static final IntegerSetting LIQUID_GLASS_REFRACTION = new IntegerSetting("morphe_liquid_glass_refraction", 65, true, liquidCustom());
     public static final IntegerSetting LIQUID_GLASS_OPACITY = new IntegerSetting("morphe_liquid_glass_opacity", 25, true, liquidCustom());
     public static final IntegerSetting LIQUID_GLASS_HIGHLIGHT = new IntegerSetting("morphe_liquid_glass_highlight", 40, true, liquidCustom());
-    public static final BooleanSetting LIQUID_GLASS_POWER_SAVER = new BooleanSetting("morphe_liquid_glass_power_saver", TRUE, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parent(LIQUID_GLASS_ENABLED)));
-    public static final BooleanSetting LIQUID_GLASS_TOUCH = new BooleanSetting("morphe_liquid_glass_touch", TRUE, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parent(LIQUID_GLASS_ENABLED)));
+    public static final BooleanSetting LIQUID_GLASS_POWER_SAVER = new BooleanSetting("morphe_liquid_glass_power_saver", TRUE, true, parent(LIQUID_GLASS_ENABLED));
+    public static final BooleanSetting LIQUID_GLASS_TOUCH = new BooleanSetting("morphe_liquid_glass_touch", TRUE, true, parent(LIQUID_GLASS_ENABLED));
     public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY ="""),
     (SETTINGS, "        SeekBarPreference.register(new SeekBarConfig(NAVIGATION_BAR_GLASS_OPACITY,", """        SeekBarPreference.register(new SeekBarConfig(LIQUID_GLASS_BLUR, 0, 100, 1, "%"));
         SeekBarPreference.register(new SeekBarConfig(LIQUID_GLASS_REFRACTION, 0, 100, 1, "%"));
@@ -456,6 +472,48 @@ EDITS = [
     <string-array name="morphe_microg_stream_spoofing_entry_values">
         <item>DISABLED</item>
         <item>LOCAL</item>
+"""),
+    # V12.72: ours no longer needs the official "Glass navigation bar", "Glass menus" and glass style to be on. While ours
+    # is on it is always shown, and those two switches are grayed out, as they would change nothing.
+    *[(file, before, f"LiquidGlassNavigationBar.isShown({official}){after}", mark) for official, mark in (
+        ("GlassStyle.isShown(Settings.NAVIGATION_BAR_GLASS)", "GlassStyle.isShown(Settings.NAVIGATION_BAR_GLASS)"),
+        ("Settings.NAVIGATION_BAR_GLASS.get()", "!GlassStyle.isShown(Settings.NAVIGATION_BAR_GLASS)"))
+      for file, before, after in (
+        (YT, f"{official}\n            && Settings.NAVIGATION_BAR_STYLE", "\n            && Settings.NAVIGATION_BAR_STYLE"),
+        (NAV, f"{official} && !Settings.HIDE_NAVIGATION_BAR.get()\n                    ?", " && !Settings.HIDE_NAVIGATION_BAR.get()\n                    ?"),
+        (NAV, f"{official} && !Settings.HIDE_NAVIGATION_BAR.get()\n            &&", " && !Settings.HIDE_NAVIGATION_BAR.get()\n            &&"),
+        (NAV.replace("NavigationBarPatch", "MiniplayerPatch"), f"{official};", ";"))],
+    *[(SETTINGS, f'"morphe_navigation_bar_glass_{name}, true, parentsAll({parent}(NAVIGATION_BAR_GLASS), ',
+       f'"morphe_navigation_bar_glass_{name}, true, parentsAll(LiquidGlassChoiceLock.or(() -> LiquidGlassNavigationBar.isActive(), {parent}(NAVIGATION_BAR_GLASS)), ', mark)
+      for parent, mark in (("parentGlass", "parentGlass(NAVIGATION_BAR_GLASS)"), ("parent", "!parentGlass(NAVIGATION_BAR_GLASS)"))
+      for name in ('opacity", 20', 'edge", TRUE', 'bottom_margin", 0', 'height", 100', 'width", 100', 'button_spacing", 48')],
+    *[(SETTINGS, f'"morphe_navigation_bar_glass", FALSE, true, {availability});',
+       f'"morphe_navigation_bar_glass", FALSE, true, LiquidGlassChoiceLock.unless(() -> LiquidGlassNavigationBar.isActive(), {availability}));', mark)
+      for availability, mark in (
+        ("parentsAll(new GlassStyleAvailability(), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability())", "parentGlass(NAVIGATION_BAR_GLASS)"),
+        ("parentsAll(parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability())", "!parentGlass(NAVIGATION_BAR_GLASS)"))],
+    *[(SETTINGS, f'parentsAll(parentNot(HIDE_NAVIGATION_BAR), {parent}(NAVIGATION_BAR_GLASS)));',
+       f'LiquidGlassChoiceLock.unless(() -> LiquidGlassNavigationBar.isActive(), parentsAll(parentNot(HIDE_NAVIGATION_BAR), {parent}(NAVIGATION_BAR_GLASS))));', mark)
+      for parent, mark in (("parentGlassNot", "parentGlassNot(NAVIGATION_BAR_GLASS)"), ("parentNot", "!parentGlassNot(NAVIGATION_BAR_GLASS)"))],
+    (SETTINGS, "import app.morphe.extension.shared.settings.Setting;\n", """import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.preference.LiquidGlassChoiceLock;
+import app.morphe.extension.youtube.patches.LiquidGlassNavigationBar;
+"""),
+    *[(MENU, f"return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && {official};",
+       f"return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (LiquidGlassMenuStyle.isOn() || {official});", mark) for official, mark in (
+        ("GlassStyle.isShown(SharedYouTubeSettings.GLASS_MENUS)", "GlassStyle.isShown(SharedYouTubeSettings.GLASS_MENUS)"),
+        ("SharedYouTubeSettings.GLASS_MENUS.get()", "!GlassStyle.isShown(SharedYouTubeSettings.GLASS_MENUS)"))],
+    (SHARED, '    public static final BooleanSetting GLASS_MENUS = new BooleanSetting("morphe_glass_menus", FALSE, false, new GlassMenusAvailability());',
+     """    public static final BooleanSetting LIQUID_GLASS_UI_MENUS = new BooleanSetting("morphe_liquid_glass_ui_menus", TRUE, true);
+    public static final BooleanSetting GLASS_MENUS = new BooleanSetting("morphe_glass_menus", FALSE, false,
+            LiquidGlassChoiceLock.unless(() -> LiquidGlassMenuStyle.isOn(), new GlassMenusAvailability()));"""),
+    *[(SHARED, f'"morphe_glass_menus_{name}, false, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability())',
+       f'"morphe_glass_menus_{name}, false, LiquidGlassChoiceLock.or(() -> LiquidGlassMenuStyle.isOn(), parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()))')
+      for name in ('opacity", 30', 'blur", 24', 'dim", 20')],
+    (SHARED, "import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch.GlassMenusAvailability;\n",
+     """import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch.GlassMenusAvailability;
+import app.morphe.extension.shared.patches.glassmenus.LiquidGlassMenuStyle;
+import app.morphe.extension.shared.settings.preference.LiquidGlassChoiceLock;
 """),
     # V12.71: while ours is used, the liquid glass of the official patch cannot be chosen. It is an entry of the list of
     # glass styles. Until v2.9.0-dev.6 it had a dialog of its own.

@@ -21,12 +21,18 @@ import app.morphe.extension.shared.ui.glass.LiquidGlassLook;
 public final class LiquidGlassMenuStyle {
     public static boolean isPatchIncluded(){return false;}
 
-    /** V12.70: not while the liquid glass of Morphe is chosen. */
-    static boolean isOn(){return isPatchIncluded()&&!GlassMenusPatch.isLiquidGlassChosen();}
+    /**
+     * V12.70: not while the liquid glass of Morphe is chosen. V12.72: has its own setting, apart from the "Glass menus"
+     * of Morphe. The menus are checked before the app is ready, when no setting can be read.
+     */
+    public static boolean isOn(){
+        return isPatchIncluded()&&Build.VERSION.SDK_INT>=33&&Utils.isContextSet()
+                &&!GlassMenusPatch.isLiquidGlassChosen()&&SharedYouTubeSettings.LIQUID_GLASS_UI_MENUS.get();
+    }
 
-    /** Connection: what draws the glass of the menus, or null for the official glass. */
+    /** Connection: what draws the glass of the menus while {@link #isOn()}, or null for the official glass. */
     static GlassMenusPatch.BackdropRenderer renderer(){
-        return isOn()&&Build.VERSION.SDK_INT>=33?new LiquidGlassMenuBackdrop():null;
+        return isPatchIncluded()&&Build.VERSION.SDK_INT>=33?new LiquidGlassMenuBackdrop():null;
     }
 
     static boolean isPowerAllowed(){

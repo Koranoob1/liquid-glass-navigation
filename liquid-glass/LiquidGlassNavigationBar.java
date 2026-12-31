@@ -77,6 +77,15 @@ public final class LiquidGlassNavigationBar {
         return !OFFICIAL_CHOSEN && isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
     }
 
+    /**
+     * V12.72: ours is shown whenever it is on, whatever the glass settings of Morphe are.
+     *
+     * @param official If the glass navigation bar is turned on in the settings of Morphe.
+     */
+    static boolean isShown(boolean official) {
+        return official || isActive();
+    }
+
     /** Blur, refraction, opacity and reflection in percent. */
     private static int[] parameters() {
         return switch (Settings.LIQUID_GLASS_PRESET.get()) {
