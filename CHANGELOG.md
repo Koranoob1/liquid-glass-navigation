@@ -2,6 +2,17 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.309-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.309-dev.1) (2026-12-31)
+
+<!-- liquid-glass: V12.73 -->
+<!-- upstream: v2.9.0-dev.8 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass miniplayer setting no longer says that it needs the grayed out "Enable glass navigation bar". It needs the miniplayer type Minimal or Minimal 2
+* **YouTube - Liquid Glass UI:** The official switches for the round ends and the edge of the navigation bar say why they are grayed out while Liquid Glass UI is on: it is always round and draws its own edge
+* **YouTube - Liquid Glass UI:** The official glass opacity says that it is for the glass miniplayer, as Liquid Glass UI has its own opacity for the navigation bar
+
 ## [3.0.308-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.308-dev.1) (2026-12-31)
 
 <!-- liquid-glass: V12.72 -->
