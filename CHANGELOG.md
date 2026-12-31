@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.303-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.303-dev.1) (2026-12-31)
+
+<!-- liquid-glass: V12.67 -->
+<!-- upstream: v2.9.0-dev.7 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube / YouTube Music - Spoof video streams:** "Morphe MicroG API spoofing" is taken out, as this private service is only for the official Morphe patches and not for a fork like this one. YouTube Music now uses "Spoof video streams", which is turned on again by itself. YouTube uses "Morphe MicroG local spoofing" as before
+
 ## [3.0.302](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.302) (2026-12-31)
 
 <!-- liquid-glass: V12.67 -->

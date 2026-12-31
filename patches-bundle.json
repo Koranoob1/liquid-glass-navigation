@@ -1,11 +1,11 @@
 {
-  "version": "3.0.300-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.300-dev.1/patches-3.0.300-dev.1.mpp",
-  "created_at": "2026-12-30T22:37:17+00:00",
-  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** In the dark theme the menus, snackbar and Shorts buttons are clearer glass with a brighter edge. They were a hazy gray over dark pages\n\n### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** A diagonal crease was seen inside of the corners of a menu\n\n### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** The navigation bar has its darker glass from before the last update again\n\n---\n\nUnofficial Liquid Glass Navigation build from 9a437fbc3d17891b48b58a31c0097dbb7314ec39; upstream v2.9.0-dev.7 (69c00cf63f968591cf11a29548a0e7f9b81e7317). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.303-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.303-dev.1/patches-3.0.303-dev.1.mpp",
+  "created_at": "2026-12-31T10:17:42+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube / YouTube Music - Spoof video streams:** \"Morphe MicroG API spoofing\" is taken out, as this private service is only for the official Morphe patches and not for a fork like this one. YouTube Music now uses \"Spoof video streams\", which is turned on again by itself. YouTube uses \"Morphe MicroG local spoofing\" as before\n\n---\n\nUnofficial Liquid Glass Navigation build from 5b1409ae6442d5e133645a89ce0b7469371a399d; upstream v2.9.0-dev.7 (69c00cf63f968591cf11a29548a0e7f9b81e7317). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.7",
   "upstream_commit": "69c00cf63f968591cf11a29548a0e7f9b81e7317",
-  "source_commit": "9a437fbc3d17891b48b58a31c0097dbb7314ec39"
+  "source_commit": "5b1409ae6442d5e133645a89ce0b7469371a399d"
 }
