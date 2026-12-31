@@ -102,6 +102,7 @@
 - 하단바 V7.4 전체 PivotBar 클리핑, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색, V10.5 화면 밖 stale 프레임 재그리기, V10.6 미니플레이어 중 PivotBar 휴식 위치 샘플링, V10.7 Shorts 화면 하단바 정적 유리, V11.2 메뉴의 맑은 광학 효과, V11.2.1 업데이트 확인, Shorts 하트 및 V12.9.3 레이아웃을 보존한다.
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나다(사용자 결정, V12.27). 기본 선택 true를 유지하고, 메뉴·Shorts 버튼 패치는 이름 없는 의존 패치로 둔다. 요청 없이 다시 나누지 않는다. 공식 패치 `Liquid glass`(소문자 g)와 다르다.
 - 기존 `MORPHE_SIGNING_KEY`, Ed25519/MorpheSig1 서명, 공개키 pin, 기존 Manager 신뢰 관계, 공식 패치 전체, 라이선스/소스 배포를 보존한다. 새 키를 생성하거나 비밀키를 요청·노출하지 않는다.
+- **모르페 토큰 API를 넣지 않는다(V12.67, 사용자 승인):** 공식 패치만 쓸 수 있는 비공개 서비스이고, 쓰려면 "포크가 아니다"라는 사실이 아닌 문장을 보내야 한다. `apply.py`가 API 선택지, 문장, 그것을 보내는 연결을 뺀다. YouTube는 로컬 토큰(포크도 쓸 수 있다고 공식 코드에 적힘), YouTube Music은 "Spoof video streams"를 쓴다. 공식 코드가 바뀌어 앵커가 안 맞으면 바뀐 내용을 보고 다시 빼며, API가 든 채로 배포하지 않는다. 공식이 "포크는 쓰지 말라"고 적은 다른 것이 새로 생겨도 같게 다룬다.
 - APK XML 직접 수정은 가급적 피한다. V7.1 이전 synthetic drawable/resource encoding 문제가 있었다. 공식 hook과 Java/Kotlin extension 우선. MPP 컴파일 성공은 APK 패치 및 실제 앱 실행 성공과 다르다.
 - 사용자가 제공한 외부 구현 참고자료는 AndroidLiquidGlass 2.0.2, Haze 2.2.0이다. 실제 자료 접근 여부와 라이선스를 확인한 뒤 참고한다. Compose 전용 API를 무리하게 도입하지 않는다.
 
