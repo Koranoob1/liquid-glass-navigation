@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.307-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.307-dev.1) (2026-12-31)
+
+<!-- liquid-glass: V12.71 -->
+<!-- upstream: v2.9.0-dev.7 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While Liquid Glass UI is on, the official Liquid glass of Morphe can no longer be chosen, and the list of glass styles says why. Turn off Navigation > Navigation bar > Liquid Glass and restart to use the official one
+
 ## [3.0.306-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.306-dev.1) (2026-12-31)
 
 <!-- liquid-glass: V12.70 V12.69 -->
