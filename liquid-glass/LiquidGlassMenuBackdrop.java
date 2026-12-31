@@ -50,6 +50,7 @@ final class LiquidGlassMenuBackdrop implements GlassMenusPatch.BackdropRenderer 
 
     @Override
     public boolean isActive() {
+        if (!LiquidGlassMenuStyle.isOn()) return false;
         final long now = SystemClock.uptimeMillis();
         if (now >= nextPowerCheck) {
             nextPowerCheck = now + POWER_CHECK_INTERVAL_MS;

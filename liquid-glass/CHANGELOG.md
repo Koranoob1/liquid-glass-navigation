@@ -9,6 +9,16 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.72] (2026-12-31)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** Works by itself: the navigation bar and menus are glass right after installing, without turning on any glass setting of Morphe. Menus have their own switch in Navigation bar > Liquid Glass, and the official switches that no longer change anything are grayed out
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** Fix a possible crash while the app starts (since V12.70)
+
 ## [V12.71] (2026-12-31)
 
 ### ✨ New Features

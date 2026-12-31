@@ -18,6 +18,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import app.morphe.extension.shared.settings.IntegerSetting;
+import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
@@ -43,7 +44,7 @@ final class LiquidGlassSettingsDialog {
     private final TextView[] choices = new TextView[4];
     private final SeekBar[] bars = new SeekBar[4];
     private final TextView[] numbers = new TextView[4];
-    private Switch enabled, power, touch, haptic, minimize, shortsVideo, playerVideo, snackbar;
+    private Switch enabled, power, touch, haptic, minimize, shortsVideo, playerVideo, snackbar, menus;
     private LinearLayout controls;
     private TextView presetSummary, valuesSummary;
     private LiquidGlassBarPreview preview;
@@ -138,11 +139,12 @@ final class LiquidGlassSettingsDialog {
         final boolean pinned=screen>=dp(560);
         final int maximum=Math.round(screen*0.63f)-(pinned?dp(LiquidGlassBarPreview.HEIGHT_DP+36):0);
         if(!pinned) add(root,top,-2,0);
-        if (!Settings.NAVIGATION_BAR_GLASS.get()) {
-            add(root,text(tr("기본 글래스 하단바를 먼저 켜세요.","Enable the standard glass navigation bar first."),13,secondary,false),-2,0);
+        // V12.72: ours needs no glass setting of Morphe, but there must be a bar that the page can be seen through.
+        if (!Settings.LIQUID_GLASS_ENABLED.isAvailable()) {
+            add(root,text(tr("하단바를 숨겼거나 바 스타일이 불투명이라 하단바 유리는 보이지 않습니다.","The glass of the navigation bar is not shown, as the bar is hidden or its style is opaque."),13,secondary,false),-2,0);
         }
         LinearLayout master=panel(root,0);
-        enabled=toggle(master,tr("리퀴드 글래스","Liquid Glass"),tr("커스텀 유리 효과 사용","Use custom glass optics"),Settings.LIQUID_GLASS_ENABLED.get());
+        enabled=toggle(master,tr("리퀴드 글래스","Liquid Glass"),tr("하단바를 유리로 표시. 메뉴, 플레이어, Shorts, 알림은 아래에서 따로 켜고 끔","Show the navigation bar as glass. Menus, player, Shorts and snackbar have their own switches below"),Settings.LIQUID_GLASS_ENABLED.get());
 
         heading(root,tr("유리 스타일","GLASS STYLE"));
         String[] names=ko?new String[]{"균형","투명","틴트","사용자 지정"}:new String[]{"Balanced","Clear","Tinted","Custom"};
@@ -221,6 +223,8 @@ final class LiquidGlassSettingsDialog {
         playerVideo=toggle(performance,tr("플레이어 버튼 유리","Player button glass"),tr("영상과 함께 움직이는 유리 (버튼이 보일 때만 영상 프레임마다 복사)","Glass that moves with the video (copies each frame of the video, only while the buttons show)"),Settings.LIQUID_GLASS_PLAYER_VIDEO.get());
         View snackbarDivider=new View(context); snackbarDivider.setBackgroundColor(stroke); add(performance,snackbarDivider,1,8);
         snackbar=toggle(performance,tr("알림 막대 유리","Snackbar glass"),tr("\"저장됨\"처럼 아래에 잠깐 뜨는 알림을 유리로 표시","Show the short messages at the bottom, such as \"Saved\", as glass"),Settings.LIQUID_GLASS_UI_SNACKBAR.get());
+        View menusDivider=new View(context); menusDivider.setBackgroundColor(stroke); add(performance,menusDivider,1,8);
+        menus=toggle(performance,tr("메뉴 유리","Menu glass"),tr("아래에서 올라오는 메뉴와 팝업을 유리로 표시","Show menus and popups as glass"),SharedYouTubeSettings.LIQUID_GLASS_UI_MENUS.get());
         add(root,text(tr("저장 후 앱을 재시작하면 적용됩니다.","Changes apply after restarting YouTube."),12,secondary,false),-2,12);
         enabled.setOnCheckedChangeListener((b,on)->refresh());
         refresh();
@@ -241,7 +245,7 @@ final class LiquidGlassSettingsDialog {
         CustomDialog dialog=builder.addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
                 .setNeutralButton(tr("초기화","Reset"),()->{
                     System.arraycopy(PRESETS[0],0,custom,0,4); selected=0; quality=1;
-                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); minimize.setChecked(true); shortsVideo.setChecked(true); playerVideo.setChecked(true); snackbar.setChecked(true); refresh();
+                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); minimize.setChecked(true); shortsVideo.setChecked(true); playerVideo.setChecked(true); snackbar.setChecked(true); menus.setChecked(true); refresh();
                 }).keepOpenOnNeutralClick()
                 .setCancelButton()
                 .setOkButton(tr("저장","Save"),this::save)
@@ -297,7 +301,8 @@ final class LiquidGlassSettingsDialog {
                 || Settings.LIQUID_GLASS_MINIMIZE.get()!=minimize.isChecked()
                 || Settings.LIQUID_GLASS_SHORTS_VIDEO.get()!=shortsVideo.isChecked()
                 || Settings.LIQUID_GLASS_PLAYER_VIDEO.get()!=playerVideo.isChecked()
-                || Settings.LIQUID_GLASS_UI_SNACKBAR.get()!=snackbar.isChecked();
+                || Settings.LIQUID_GLASS_UI_SNACKBAR.get()!=snackbar.isChecked()
+                || SharedYouTubeSettings.LIQUID_GLASS_UI_MENUS.get()!=menus.isChecked();
         for(int i=0;i<4;i++) changed|=SETTINGS[i].get()!=custom[i];
         if(!changed)return;
         Settings.LIQUID_GLASS_ENABLED.save(enabled.isChecked());
@@ -311,6 +316,7 @@ final class LiquidGlassSettingsDialog {
         Settings.LIQUID_GLASS_SHORTS_VIDEO.save(shortsVideo.isChecked());
         Settings.LIQUID_GLASS_PLAYER_VIDEO.save(playerVideo.isChecked());
         Settings.LIQUID_GLASS_UI_SNACKBAR.save(snackbar.isChecked());
+        SharedYouTubeSettings.LIQUID_GLASS_UI_MENUS.save(menus.isChecked());
         AbstractPreferenceFragment.setRestartNeeded();
     }
 }
