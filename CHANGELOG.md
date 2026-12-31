@@ -2,6 +2,24 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.306-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.306-dev.1) (2026-12-31)
+
+<!-- liquid-glass: V12.70 V12.69 -->
+<!-- upstream: v2.9.0-dev.7 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While the official Liquid glass of Morphe is on (glass style "Liquid"), all glass of Liquid Glass UI is off and its settings are locked, so the two are never mixed. Choose another glass style and restart to use it again
+* **YouTube - MicroG support:** The list of "Morphe MicroG stream spoofing" says why there is no API spoofing in this bundle
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While you press or drag on the navigation bar, the selected tab swells into a drop of clear glass that bends the page and the icons at its edge (dark theme, Android 13 and later). At rest the bar looks as before
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** After dragging to another tab and letting go, the selection no longer jumps back for a moment
+
 ## [3.0.305-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.305-dev.1) (2026-12-31)
 
 <!-- liquid-glass: V12.68 -->
