@@ -1,11 +1,11 @@
 {
-  "version": "3.0.303-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.303-dev.1/patches-3.0.303-dev.1.mpp",
-  "created_at": "2026-12-31T10:17:42+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube / YouTube Music - Spoof video streams:** \"Morphe MicroG API spoofing\" is taken out, as this private service is only for the official Morphe patches and not for a fork like this one. YouTube Music now uses \"Spoof video streams\", which is turned on again by itself. YouTube uses \"Morphe MicroG local spoofing\" as before\n\n---\n\nUnofficial Liquid Glass Navigation build from 5b1409ae6442d5e133645a89ce0b7469371a399d; upstream v2.9.0-dev.7 (69c00cf63f968591cf11a29548a0e7f9b81e7317). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.305-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.305-dev.1/patches-3.0.305-dev.1.mpp",
+  "created_at": "2026-12-31T10:28:01+00:00",
+  "description": "### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** This bundle is for YouTube only now. The patches of YouTube Music and Reddit are taken out, which makes it about a third smaller. For those apps use the official Morphe patches. The patches of YouTube are as before\n\n---\n\nUnofficial Liquid Glass Navigation build from fc8ed9ae622702d8d9d5db679302f9a1afaf32bf; upstream v2.9.0-dev.7 (69c00cf63f968591cf11a29548a0e7f9b81e7317). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.7",
   "upstream_commit": "69c00cf63f968591cf11a29548a0e7f9b81e7317",
-  "source_commit": "5b1409ae6442d5e133645a89ce0b7469371a399d"
+  "source_commit": "fc8ed9ae622702d8d9d5db679302f9a1afaf32bf"
 }

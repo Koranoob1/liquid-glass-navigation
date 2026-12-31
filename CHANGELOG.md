@@ -2,6 +2,15 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.305-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.305-dev.1) (2026-12-31)
+
+<!-- liquid-glass: V12.68 -->
+<!-- upstream: v2.9.0-dev.7 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** This bundle is for YouTube only now. The patches of YouTube Music and Reddit are taken out, which makes it about a third smaller. For those apps use the official Morphe patches. The patches of YouTube are as before
+
 ## [3.0.303-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.303-dev.1) (2026-12-31)
 
 <!-- liquid-glass: V12.67 -->
