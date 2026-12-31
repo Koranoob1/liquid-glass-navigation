@@ -37,12 +37,14 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
+import app.morphe.extension.shared.ui.glass.GlassNavigationBarLayout;
 import app.morphe.extension.shared.ui.glass.LiquidGlassBar;
 import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
 import app.morphe.extension.youtube.shared.PlayerType;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 /**
  * V12.52: the Liquid Glass of the navigation bar, apart from the official {@link YouTubeGlassNavigationBar}, which
@@ -184,7 +186,13 @@ public final class LiquidGlassNavigationBar {
     static boolean draw(GlassCapsuleDrawable glass, Canvas canvas, RectF capsule) {
         State state = stateOf(glass);
         if (state == null) return false;
-        state.bar.draw(canvas, capsule);
+        if (small == 0f || state.bar != currentBar.get()) {
+            state.bar.draw(canvas, capsule);
+        } else {
+            smallCapsule.set(capsule);
+            shrink(currentView.get(), smallCapsule);
+            state.bar.drawSmall(canvas, capsule, smallCapsule, small, smallShift);
+        }
         return true;
     }
 
@@ -240,6 +248,8 @@ public final class LiquidGlassNavigationBar {
         void measured(List<View> measuredButtons) {
             laidOut = false;
             measured = SystemClock.uptimeMillis();
+            // The app made new buttons.
+            if (small != 0f && bar == currentBar.get() && !measuredButtons.equals(moved)) placeTabs(measuredButtons);
             dark = bar.getGlass().isDark();
             selected = bar.getSelectedTab();
             buttons = measuredButtons;
@@ -318,7 +328,19 @@ public final class LiquidGlassNavigationBar {
      */
     @Nullable
     static ObjectAnimator shrinkAnimator(View container, boolean hide, Runnable drawBlurAgain, Runnable shown) {
+        if (smallAnimator != null) smallAnimator.cancel();
+        if (hide ? hidden == 0f && container.getTranslationY() == 0f && canBeSmall()
+                && belongsTo(currentView.get(), container) : small != 0f || smallNext) {
+            // Only if the app itself removed the bar: the official patch then moves it down first, to slide it.
+            container.setTranslationY(0f);
+            return smallAnimator = smallAnimator(hide, () -> {
+                if (hide) return;
+                drawBlurAgain.run();
+                shown.run();
+            });
+        }
         if (hide) {
+            setSmall(0f);
             if (Build.VERSION.SDK_INT < 29 || !YouTubeGlassNavigationBar.isEnabled() || !isActive()
                     || !Settings.LIQUID_GLASS_MINIMIZE.get() || container.getTranslationY() != 0f) return null;
             View view = currentView.get();
@@ -388,8 +410,216 @@ public final class LiquidGlassNavigationBar {
         }
     }
 
+    // V12.74: instead of going away, the bar can shrink to a round glass at its left end, with the icon of the selected
+    // tab. A touch on it, or scrolling back, opens it again. As above only the drawing is changed, not the layout.
+    /** Follows the design: a spring of 250 and 23, which swings about 4 % too far. */
+    private static final long SMALL_MILLISECONDS = 440;
+    private static final Interpolator SMALL_INTERPOLATOR = input -> {
+        if (input >= 1f) return 1f;
+        final double time = input * SMALL_MILLISECONDS / 1000d, swing = Math.sqrt(250d - 11.5d * 11.5d);
+        return (float) (1d - Math.exp(-11.5d * time) * (Math.cos(swing * time) + 11.5d / swing * Math.sin(swing * time)));
+    };
+    /** 0 is the whole bar, 1 is the round glass. */
+    private static float small;
+    /** If the bar is small, or on the way there. */
+    private static boolean smallNext;
+    private static float smallShift;
+    @Nullable
+    private static ObjectAnimator smallAnimator;
+    private static final RectF smallCapsule = new RectF(), wholeCapsule = new RectF();
+    /** The buttons that are drawn away from their place. */
+    private static List<View> moved = Collections.emptyList();
+
+    private static final Property<View, Float> SMALL = new Property<View, Float>(Float.class, "liquidSmall") {
+        @Override public Float get(View view) {
+            return small;
+        }
+
+        @Override public void set(View view, Float value) {
+            setSmall(value);
+        }
+    };
+
+    /** If scrolling makes the bar small. Without a selected tab there is no icon to show, and it goes away instead. */
+    private static boolean canBeSmall() {
+        if (Build.VERSION.SDK_INT < 29 || !YouTubeGlassNavigationBar.isEnabled() || !isActive()
+                || !Settings.LIQUID_GLASS_MINIMIZE.get() || !Settings.LIQUID_GLASS_MINIMIZE_CIRCLE.get()) return false;
+        View view = currentView.get();
+        LiquidGlassBar bar = currentBar.get();
+        if (view == null || bar == null || view.getBackground() != bar.getGlass()) return false;
+        View selected = bar.getSelectedTab();
+        return selected != null && selected.getWidth() > 0
+                && !Float.isNaN(GlassNavigationBarLayout.getLeftIn(selected, view));
+    }
+
+    /**
+     * The app puts the miniplayer and the snackbars above the height it keeps for the bar, which the official patch
+     * sets to none while the bar is hidden. They would cover the round glass.
+     */
+    static boolean keepsRoom() {
+        return smallNext || hidden == 0f && canBeSmall();
+    }
+
+    private static ObjectAnimator smallAnimator(boolean shrink, Runnable end) {
+        smallNext = shrink;
+        // The view only holds the animator: there is one bar.
+        ObjectAnimator animator = ObjectAnimator.ofFloat(currentView.get(), SMALL, shrink ? 1f : 0f);
+        animator.setDuration(SMALL_MILLISECONDS);
+        animator.setInterpolator(SMALL_INTERPOLATOR);
+        animator.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled;
+
+            @Override public void onAnimationCancel(Animator animation) {
+                cancelled = true;
+            }
+
+            @Override public void onAnimationEnd(Animator animation) {
+                if (cancelled) return;
+                LiquidGlassBar bar = currentBar.get();
+                if (bar != null) bar.refresh();
+                end.run();
+            }
+        });
+        return animator;
+    }
+
+    /** Changes the capsule of the whole bar to what is drawn of it now. */
+    static void shrink(View view, RectF capsule) {
+        if (small == 0f || view != currentView.get()) return;
+        if (!wholeCapsule.equals(capsule)) {
+            // The first frame, or the window has another size.
+            wholeCapsule.set(capsule);
+            placeTabs(moved);
+        }
+        final float size = capsule.height();
+        // The round glass is as high as the bar. Swinging too far makes it a little smaller, never narrower than high.
+        capsule.right += (capsule.left + size - capsule.right) * Math.min(1f, small);
+        if (small > 1f) {
+            final float inset = (small - 1f) * size * 0.75f;
+            capsule.inset(inset, inset);
+        }
+    }
+
+    private static void setSmall(float value) {
+        if (Build.VERSION.SDK_INT < 29 || value == small) return;
+        small = value;
+        LiquidGlassBar bar = currentBar.get();
+        State state = bar == null ? null : stateOf(bar.getGlass());
+        placeTabs(value == 0f || state == null ? Collections.emptyList() : state.buttons);
+        // Also asks for the frame in which the bar is clipped to its new shape.
+        if (bar != null) bar.redraw();
+    }
+
+    /** Draws the buttons where the glass is now: the icon of the selected tab in the round glass, the others fade. */
+    private static void placeTabs(List<View> buttons) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        for (View old : moved) {
+            if (!buttons.contains(old)) placeTab(old, null, 0f, 0f, 0f);
+        }
+        moved = buttons;
+        smallShift = 0f;
+        View view = currentView.get();
+        LiquidGlassBar bar = currentBar.get();
+        if (buttons.isEmpty() || view == null || bar == null || wholeCapsule.isEmpty()) return;
+        final float amount = Math.max(0f, Math.min(1f, small));
+        final float centerX = wholeCapsule.left + wholeCapsule.height() / 2f, centerY = wholeCapsule.centerY();
+        View selected = bar.getSelectedTab();
+        for (View tab : buttons) {
+            final float left = GlassNavigationBarLayout.getLeftIn(tab, view);
+            if (Float.isNaN(left)) continue;
+            final float x = (centerX - left - tab.getWidth() / 2f) * amount;
+            View icon = iconOf(tab);
+            final float y = icon == null ? 0f : (centerY - GlassNavigationBarLayout.getTopIn(icon, view)
+                    - icon.getHeight() / 2f) * amount;
+            if (tab == selected) smallShift = x;
+            placeTab(tab, tab == selected ? 1f : Math.max(0f, 1f - 2.4f * amount), x, y, amount);
+        }
+    }
+
+    /** @param alpha Null puts the button back. */
+    private static void placeTab(View tab, @Nullable Float alpha, float x, float y, float amount) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        View label = tab.findViewById(YouTubeGlassNavigationBar.BUTTON_LABEL);
+        if (alpha == null) {
+            tab.setAnimationMatrix(null);
+            tab.setTransitionAlpha(1f);
+            if (label != null) label.setTransitionAlpha(1f);
+            return;
+        }
+        final float scale = alpha == 1f ? 1f : 1f - 0.3f * amount;
+        tabMatrix.setScale(scale, scale, tab.getWidth() / 2f, tab.getHeight() / 2f);
+        tabMatrix.postTranslate(x, y);
+        tab.setAnimationMatrix(tabMatrix);
+        tab.setTransitionAlpha(alpha);
+        if (label != null) label.setTransitionAlpha(Math.max(0f, 1f - 2.4f * amount));
+    }
+
+    private static final Matrix tabMatrix = new Matrix();
+
+    @Nullable
+    private static View iconOf(View tab) {
+        for (int id : YouTubeGlassNavigationBar.BUTTON_ICONS) {
+            View icon = id == 0 ? null : tab.findViewById(id);
+            if (icon != null && icon.getVisibility() == View.VISIBLE && icon.getHeight() > 0) return icon;
+        }
+        return null;
+    }
+
+    /** The official patch shows the bar again at once, such as when another tab or page is opened. */
+    static void showAgain() {
+        View view = currentView.get();
+        if (small == 0f || view == null || !view.isShown() || ShortsPlayerState.isOpen()) {
+            resetHidden();
+            return;
+        }
+        if (smallAnimator != null) smallAnimator.cancel();
+        smallAnimator = smallAnimator(false, () -> {});
+        smallAnimator.start();
+    }
+
+    // The touches of the round glass. The app still sees the whole bar there, so it gets none of them.
+    private static boolean smallTouched, taken = true;
+
+    /** Asked after a touch that the bar does not get. If not taken, it goes to the page behind the bar. */
+    public static boolean isTouchTaken() {
+        return taken;
+    }
+
+    /** @return If the touch is not for the bar. */
+    private static boolean onSmallTouch(View navigationBar, MotionEvent event) {
+        taken = true;
+        final int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            smallTouched = false;
+            if (!smallNext || navigationBar != currentView.get()) return false;
+            smallTouched = isOnSmall(navigationBar, event);
+            taken = smallTouched;
+            return true;
+        }
+        if (!smallTouched) return false;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            smallTouched = false;
+            if (action == MotionEvent.ACTION_UP && isOnSmall(navigationBar, event)) {
+                NavigationBarPatch.showNavigationBarHiddenOnScroll();
+            }
+        }
+        return true;
+    }
+
+    /** At least as large as a button should be to be touched. */
+    private static boolean isOnSmall(View view, MotionEvent event) {
+        final float density = view.getResources().getDisplayMetrics().density;
+        final float reach = Math.max(4f * density, 24f * density - wholeCapsule.height() / 2f);
+        return event.getX() >= wholeCapsule.left - reach
+                && event.getX() <= wholeCapsule.left + wholeCapsule.height() + reach
+                && event.getY() >= wholeCapsule.top - reach && event.getY() <= wholeCapsule.bottom + reach;
+    }
+
     /** Full size at once. */
     static void resetHidden() {
+        if (smallAnimator != null) smallAnimator.cancel();
+        smallNext = false;
+        setSmall(0f);
         if (hidden == 0f) return;
         View container = hiddenContainer.get();
         if (container != null) showHidden(container, 0f);
@@ -479,9 +709,11 @@ public final class LiquidGlassNavigationBar {
 
     /**
      * @param longPressed If the touched tab was already long pressed, which opens something else.
-     * @return The touch for the app: the same one, or a cancel while the pill is dragged.
+     * @return The touch for the app: the same one, a cancel while the pill is dragged, or null if it is not for the bar.
      */
-    static MotionEvent onTouch(MotionEvent event, boolean longPressed) {
+    @Nullable
+    static MotionEvent onTouch(View navigationBar, MotionEvent event, boolean longPressed) {
+        if (!synthetic && onSmallTouch(navigationBar, event)) return null;
         if (synthetic || !isActive() || !Settings.LIQUID_GLASS_TOUCH.get()) return event;
         LiquidGlassBar glass = currentBar.get();
         View bar = currentView.get();

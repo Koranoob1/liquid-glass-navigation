@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.74] (2027-01-01)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While scrolling, the navigation bar can shrink to a small glass circle at the left with the icon of the open tab. Tap it or scroll up to open the bar again. Choose between the circle, shrinking away and sliding out in Navigation bar > Liquid Glass
+
 ## [V12.73] (2026-12-31)
 
 ### 🐛 Bug Fixes

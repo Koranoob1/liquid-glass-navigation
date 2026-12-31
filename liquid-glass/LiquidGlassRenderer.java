@@ -381,6 +381,12 @@ final class LiquidGlassRenderer {
         }
         return target.getGlobalVisibleRect(targetVisible);
     }
+    /**
+     * V12.74: the shrunken capsule, or null. Only the lens follows it. The page is still recorded for the whole bar, so
+     * the views behind the bar are not looked up and recorded again for each frame of the movement.
+     */
+    private RectF drawn;
+    void setDrawn(RectF drawn) { this.drawn = drawn; }
     private final int[] sourceLocation = new int[2];
     private final Rect visible = new Rect();
     private final Rect targetVisible = new Rect();
@@ -492,8 +498,9 @@ final class LiquidGlassRenderer {
             captureW=w;captureH=h;boundsLeft=bounds.left;boundsTop=bounds.top;
             recordNode();
         }
-        final float l=capsule.left-bounds.left,t=capsule.top-bounds.top;
-        final float rr=capsule.right-bounds.left,b=capsule.bottom-bounds.top;
+        final RectF lens=drawn==null?capsule:drawn;
+        final float l=lens.left-bounds.left,t=lens.top-bounds.top;
+        final float rr=lens.right-bounds.left,b=lens.bottom-bounds.top;
         final boolean surfaceBlur=raw&&(surfaceUnderBar||overVideo);
         if(w!=lastWidth||h!=lastHeight||radius!=lastRadius||rawSources!=raw
                 ||blurSurface!=surfaceBlur||lastOverVideo!=overVideo
