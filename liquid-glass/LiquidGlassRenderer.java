@@ -206,6 +206,21 @@ final class LiquidGlassRenderer {
     private final RenderNode node = new RenderNode("LiquidGlassNavigation");
     private final RenderNode capture = new RenderNode("LiquidGlassSource");
     private int captureW, captureH;
+    /** V12.69: the page behind the bar and this far around it, for the drop. Only recorded while there is one. */
+    private final RenderNode around = new RenderNode("LiquidGlassAround");
+    private int reach;
+    void setReach(int pixels) {
+        if (reach == pixels) return;
+        reach = pixels;
+        if (pixels == 0) {
+            around.discardDisplayList();
+            // The next copy is without it again.
+            lastRawRecord = -10000L;
+        }
+    }
+    int getReach() { return reach; }
+    /** @return The page {@link #reach} around the bounds of the bar, or null. */
+    RenderNode getAround() { return reach > 0 && ready && sourceWasRaw && around.hasDisplayList() ? around : null; }
     private long lastScan = -10000L, rawRetryAfter;
     private final RectF lastScanCapsule = new RectF();
     private final Rect lastScanBounds = new Rect();
@@ -409,15 +424,18 @@ final class LiquidGlassRenderer {
             raw=!sources.isEmpty();
         } else {sources.clear();sourceParents.clear();lastScan=-10000L;}
         final boolean refreshRaw=raw && (!sourceWasRaw||!capture.hasDisplayList()
-                ||geometryChanged||rescanned||now-lastRawRecord>=interval);
+                ||geometryChanged||rescanned||now-lastRawRecord>=interval||reach>0&&!around.hasDisplayList());
         if(refreshRaw) {
-            RecordingCanvas cc=capture.beginRecording(w,h);
+            // V12.69: with a drop, the views are recorded once with what is around the bar, and the copy refers to that.
+            final RenderNode raws=reach>0?around:capture;
+            if(reach>0) around.setPosition(0,0,w+2*reach,h+2*reach);
+            RecordingCanvas cc=raws.beginRecording(w+(reach>0?2*reach:0),h+(reach>0?2*reach:0));
             boolean success=false;
             try {
-                cc.translate(-bounds.left,-bounds.top);
+                cc.translate(reach-bounds.left,reach-bounds.top);
                 // Restrict raw view traversal/draw to the same finite source bounds
                 // as the RenderNode. Keep all pixels available to lens/blur sampling.
-                cc.clipRect(bounds);
+                cc.clipRect(bounds.left-reach,bounds.top-reach,bounds.right+reach,bounds.bottom+reach);
                 for(View source:sources) {
                     source.getLocationInWindow(sourceLocation);
                     int save=cc.save();
@@ -431,7 +449,12 @@ final class LiquidGlassRenderer {
             } catch(RuntimeException|LinkageError ex) {
                 rawRetryAfter=now+5000L;
                 android.util.Log.w("LiquidGlassNavigation","Raw capture unavailable; using native backdrop",ex);
-            } finally {capture.endRecording();}
+            } finally {raws.endRecording();}
+            if(reach>0) {
+                RecordingCanvas inner=capture.beginRecording(w,h);
+                try {inner.translate(-reach,-reach);inner.drawRenderNode(around);}
+                finally {capture.endRecording();}
+            }
             if(success) {
                 lastRawRecord=now; lastRawX=targetLocation[0];lastRawY=targetLocation[1];
                 rawBounds.set(capsule);

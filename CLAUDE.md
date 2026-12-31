@@ -121,6 +121,7 @@
 | `LiquidGlassSettingsDialog.java` | 프리셋, 블러, 굴절, tint, 반사, 품질, 절전, 터치 설정 |
 | `LiquidGlassBarPreview.java` | 설정 창의 실시간 미리보기. 실제 하단바와 같은 `LiquidGlassBar`를 그린 가짜 화면 위에 쓴다. 따로 흉내 낸 그림으로 되돌리지 않고, 계속 도는 움직임을 넣지 않는다 |
 | `LiquidGlassBar.java` | 하단바 유리 그리기: 캡슐, 알약, 테두리, 누름 빛, 움직임(공식 캡슐 클래스와 독립, `Host.drawCapsule`로 불림) |
+| `LiquidGlassDrop.java` | 누르는 동안의 유리 방울(다크). 바의 부모 overlay에 그려 바의 클리핑을 받지 않음. 쉴 때는 아무것도 기록하거나 그리지 않음 |
 | `LiquidGlassNavigationBar.java` | 하단바의 설정, 터치·끌기, 스크롤 숨기기, 다시 그리기, 단추 재측정(공식 하단바는 연결만) |
 | `LiquidGlassNavigationPatch.kt` | Manager에 보이는 통합 패치 `Liquid Glass UI`, 메뉴·버튼 패치 의존 |
 | `LiquidGlassMenuBackdrop.java`, `LiquidGlassMenuTint.java` | 메뉴 유리: 뒤 화면 기록과 렌즈(공식 `BackdropRenderer`로 불림), 색과 테두리 |

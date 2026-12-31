@@ -11,6 +11,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.RecordingCanvas;
+import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -224,6 +226,7 @@ public final class LiquidGlassBar {
 
     private void beginMotion(long now) {
         cancelRestore();
+        prepareDrop();
         motionFast = true;
         quietUntil = now + 100L;
     }
@@ -305,6 +308,7 @@ public final class LiquidGlassBar {
         view.removeCallbacks(holdEnd);
         holdCenter = Float.NaN;
         press = 0f;
+        if (drop != null) drop.remove();
         motion.reset();
         cancelRestore();
         motionFast = false;
@@ -384,6 +388,67 @@ public final class LiquidGlassBar {
             capsulePath.addRoundRect(capsule, radius, radius, Path.Direction.CW);
         }
 
+        dropping = isDropping(canvas);
+        if (!dropping) {
+            if (drop != null) drop.hide();
+            drawBody(canvas, radius);
+            drawIndicator(canvas);
+            return;
+        }
+        // V12.69: the drop shows the bar too, so it is drawn once and seen twice.
+        if (renderer != null) renderer.setReach((int) Math.ceil(LiquidGlassDrop.REACH * density()));
+        body.setPosition(0, 0, view.getWidth(), view.getHeight());
+        RecordingCanvas recording = body.beginRecording(view.getWidth(), view.getHeight());
+        try {
+            drawBody(recording, radius);
+        } finally {
+            body.endRecording();
+        }
+        canvas.drawRenderNode(body);
+        drawIndicator(canvas);
+    }
+
+    // V12.69: while the bar is held, the pill is a drop of clear glass.
+
+    private LiquidGlassDrop drop;
+    private RenderNode body;
+    private boolean dropFailed, dropping;
+
+    private float density() {
+        return view.getResources().getDisplayMetrics().density;
+    }
+
+    /** Before a frame in which the pill can become a drop. */
+    private void prepareDrop() {
+        if (dropFailed || Build.VERSION.SDK_INT < 33 || !touch) return;
+        try {
+            if (drop == null) {
+                drop = new LiquidGlassDrop(view);
+                body = new RenderNode("LiquidGlassBody");
+            }
+            drop.prepare();
+        } catch (RuntimeException | LinkageError error) {
+            failDrop(error);
+        }
+    }
+
+    private void failDrop(Throwable error) {
+        Log.w(TAG, "Drop fallback", error);
+        dropFailed = true;
+        if (drop != null) drop.hide();
+        drop = null;
+    }
+
+    private boolean isDropping(Canvas canvas) {
+        motion.setDrops(drop != null && dark && touch && drop.canDraw() && !isPowerSaving()
+                && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()));
+        final boolean is = motion.isDropping() && canvas.isHardwareAccelerated() && !GlassBackdrop.isRecording();
+        if (!is && renderer != null && !GlassBackdrop.isRecording()) renderer.setReach(0);
+        return is;
+    }
+
+    /** The bar without the pill. */
+    private void drawBody(Canvas canvas, float radius) {
         // The bar around the capsule keeps the color that the app gives it over the player.
         if (overPlayer && !host.isOverVideo()) {
             host.drawDarkPlayerBar(canvas, glass.getBounds(), glass.getDarkPlayerBarColor());
@@ -418,7 +483,6 @@ public final class LiquidGlassBar {
         // V12.64: the dark lens of the shared look draws the edge itself. Without a lens it is as even, but has no color.
         if (!shared || !dark) drawOptics(canvas, capsule, radius, false);
         else if (renderer == null || !renderer.isReady()) drawDarkEdge(canvas, radius);
-        drawIndicator(canvas);
     }
 
     private void drawShadow(Canvas canvas) {
@@ -508,7 +572,9 @@ public final class LiquidGlassBar {
         final float progress = motion.pressValue();
         if (progress <= 0.01f) return;
         // V12.23.1: softer in the dark theme, so the white icon stays readable over bright content.
-        final float strength = progress * Math.min(1.25f, highlight) * (dark && !overPlayer ? 0.6f : 1f);
+        final float strength = progress * Math.min(1.25f, highlight) * (dark && !overPlayer ? 0.6f : 1f)
+                // V12.69: less under a drop, which is clear.
+                * (dropping ? 0.35f : 1f);
         final float r = capsule.height() * 1.5f;
         final float x = Math.max(capsule.left, Math.min(capsule.right, glowX >= 0f ? glowX : capsule.centerX()));
         final float y = capsule.centerY();
@@ -649,6 +715,34 @@ public final class LiquidGlassBar {
             cancelRestore();
         }
         final float progress = Math.max(touch ? press : 0f, motion.stretch() * 0.65f);
+        if (dropping && !motion.isDropping()) {
+            // The last frame. One more is drawn without the drop, so nothing of it is left at rest.
+            dropping = false;
+            drop.hide();
+            view.postInvalidateOnAnimation();
+        }
+        if (dropping) {
+            // From the resting pill to a little more than the height of the bar.
+            final float swell = motion.dropValue(), shown = Math.max(0f, Math.min(1f, swell));
+            final float out = LiquidGlassDrop.OUT * density();
+            final float height = (scratch.height() + (capsule.height() + 2 * out - scratch.height()) * swell)
+                    * (1f - 0.10f * motion.stretch());
+            final float width = motion.width() * (1f + 0.22f * swell) * (1f + 0.22f * motion.stretch());
+            final float past = INDICATOR_INSET + (-out - INDICATOR_INSET) * shown;
+            final float center = Math.max(capsule.left + past + width / 2f,
+                    Math.min(capsule.right - past - width / 2f, motion.center()));
+            selectedBounds.set(center - width / 2f, scratch.centerY() - height / 2f,
+                    center + width / 2f, scratch.centerY() + height / 2f);
+            final int reach = renderer == null ? 0 : renderer.getReach();
+            try {
+                drop.update(selectedBounds, shown, 48f - 40f * shown, Math.min(1.6f, highlight * 0.8f), density(),
+                        renderer == null || overPlayer ? null : renderer.getAround(),
+                        glass.getBounds().left - reach, glass.getBounds().top - reach, body);
+                return true;
+            } catch (RuntimeException | LinkageError error) {
+                failDrop(error);
+            }
+        }
         if (!selectedBounds.intersect(capsule.left + INDICATOR_INSET * 0.5f,
                 capsule.top + INDICATOR_INSET * 0.5f,
                 capsule.right - INDICATOR_INSET * 0.5f,

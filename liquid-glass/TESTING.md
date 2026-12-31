@@ -437,3 +437,10 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 
 - Manager에서 이 번들에 YouTube Music과 Reddit이 안 보이고, YouTube 패치 목록은 전과 같은지.
 - 번들 비교: 전 번들과 견줘 빠진 파일은 music·reddit뿐이고 `extensions/youtube.mpe`가 같은지.
+
+## V12.69 하단바 유리 방울 (다크)
+
+- 누르거나 끄는 동안만 선택 알약이 맑은 유리 방울이 되고, 바 위아래로 조금 나온 부분이 잘리지 않는지(홈, 영상 페이지, Shorts, 미니플레이어).
+- 손을 떼면 끌어간 탭에 그대로 자리 잡고(되돌아가지 않음), 쉴 때 모양이 전과 같은지.
+- 빠른 탭, 길게 누르기, 스크롤로 바가 숨을 때, 바 뒤에 재생 중인 영상이 있을 때 검은 자국이나 남은 방울이 없는지.
+- 앱이 그냥 꺼지지 않는지(그림 기록이 서로를 가리키면 안드로이드가 꺼짐).

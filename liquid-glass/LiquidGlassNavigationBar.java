@@ -530,6 +530,11 @@ public final class LiquidGlassNavigationBar {
             View destination = dragged && action == MotionEvent.ACTION_UP && !longPressed ? tabAt(bar, x, y) : null;
             // A long press opens something else and does not select the tab.
             if (longPressed) glass.hold(Float.NaN);
+            // V12.69: the pill stays at the tab it was dragged to. It went back until the app had selected that tab.
+            if (destination != null && destination != glass.getSelectedTab()) {
+                destination.getLocationOnScreen(tabLocation);
+                glass.hold(tabLocation[0] + destination.getWidth() / 2f - barLocation[0]);
+            }
             glass.onTouch(action, barX);
             clearGesture(bar);
             if (!dragged) return event;
