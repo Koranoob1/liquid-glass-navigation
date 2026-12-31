@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 YT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/YouTubeGlassNavigationBar.java"
 GLASS = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/GlassCapsuleDrawable.java"
 NAV = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java"
+MINIPLAYER = NAV.replace("NavigationBarPatch", "MiniplayerPatch")
 SETTINGS = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/Settings.java"
 FRAGMENT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment.java"
 MENU = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/GlassMenusPatch.java"
@@ -257,15 +258,28 @@ EDITS = [
         // V12.72: the official switches of what ours draws by itself.
         String own = ko ? "Liquid Glass UI가 직접 그리고 있어 이 설정은 쓰이지 않습니다. 끄거나 바꾸려면 하단바 > 리퀴드 글래스로 가세요"
                 : "Not used, as Liquid Glass UI draws it by itself. Change it in Navigation bar > Liquid Glass";
-        for (app.morphe.extension.shared.settings.BooleanSetting official2 : new app.morphe.extension.shared.settings.BooleanSetting[]{
-                app.morphe.extension.youtube.settings.Settings.NAVIGATION_BAR_GLASS,
-                app.morphe.extension.shared.settings.SharedYouTubeSettings.GLASS_MENUS}) {
-            final boolean ours = official2 == app.morphe.extension.youtube.settings.Settings.NAVIGATION_BAR_GLASS
-                    ? app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isActive()
-                    : app.morphe.extension.shared.patches.glassmenus.LiquidGlassMenuStyle.isOn();
-            android.preference.Preference preference = findPreference(official2.key);
-            if (ours && preference != null) preference.setSummary(own);
+        final boolean ownBar = app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isActive();
+        for (String key : new String[]{"morphe_navigation_bar_glass", "morphe_navigation_bar_glass_round", "morphe_navigation_bar_glass_edge",
+                "morphe_navigation_bar_glass_edge_match_player", "morphe_glass_menus"}) {
+            android.preference.Preference preference = findPreference(key);
+            if (preference != null && (key.equals("morphe_glass_menus")
+                    ? app.morphe.extension.shared.patches.glassmenus.LiquidGlassMenuStyle.isOn() : ownBar)) preference.setSummary(own);
         }
+        for (String key : new String[]{"morphe_liquid_glass_detached_search", "morphe_liquid_glass_hold_drag_tabs"}) {
+            android.preference.Preference preference = findPreference(key);
+            if (ownBar && preference != null) preference.setSummary(
+                    app.morphe.extension.shared.settings.preference.LiquidGlassChoiceLock.text(context));
+        }
+        // Hardly changes ours, which has an opacity of its own. The glass miniplayer follows it, so it stays available.
+        android.preference.Preference opacity = findPreference("morphe_navigation_bar_glass_opacity");
+        if (ownBar && opacity != null) opacity.setSummary(ko
+                ? "글래스 미니 플레이어의 불투명도입니다. 하단바의 투명도는 하단바 > 리퀴드 글래스에서 바꾸세요"
+                : "How opaque the glass miniplayer is. For the navigation bar, use Navigation bar > Liquid Glass");
+        // V12.73: this one does not need the official switch above, which cannot be turned on while ours is used.
+        android.preference.Preference miniplayer = findPreference("morphe_miniplayer_glass");
+        if (ownBar && miniplayer != null) miniplayer.setSummary(ko
+                ? "미니 플레이어를 모서리가 둥근 반투명 글래스 형태로 표시합니다. 미니 플레이어 유형이 '최소화 1'이나 '최소화 2'일 때만 쓸 수 있습니다"
+                : "Shows the miniplayer as translucent glass with rounded corners. Only for the miniplayer types Minimal and Minimal 2");
     }
 
     @Override
@@ -482,11 +496,38 @@ EDITS = [
         (YT, f"{official}\n            && Settings.NAVIGATION_BAR_STYLE", "\n            && Settings.NAVIGATION_BAR_STYLE"),
         (NAV, f"{official} && !Settings.HIDE_NAVIGATION_BAR.get()\n                    ?", " && !Settings.HIDE_NAVIGATION_BAR.get()\n                    ?"),
         (NAV, f"{official} && !Settings.HIDE_NAVIGATION_BAR.get()\n            &&", " && !Settings.HIDE_NAVIGATION_BAR.get()\n            &&"),
-        (NAV.replace("NavigationBarPatch", "MiniplayerPatch"), f"{official};", ";"))],
+        (MINIPLAYER, f"{official};", ";"))],
+    # V12.73: the glass of the miniplayer does not wait for a switch that ours grays out, only for the type of miniplayer
+    # that can be glass, and for the glass style, as that glass is the one of Morphe.
+    (MINIPLAYER, "super.isAvailable() && LiquidGlassNavigationBar.isShown(GlassStyle", "super.isAvailable() && !GlassStyle.isOff() && LiquidGlassNavigationBar.isShown(GlassStyle", "GlassStyle.isShown(Settings.NAVIGATION_BAR_GLASS)"),
+    (MINIPLAYER, "            return List.of(Settings.GLASS_STYLE, Settings.MINIPLAYER_TYPE, Settings.NAVIGATION_BAR_GLASS);\n",
+     """            if (LiquidGlassNavigationBar.isActive()) {
+                return GlassStyle.isOff() ? List.of(Settings.GLASS_STYLE, Settings.MINIPLAYER_TYPE) : List.of(Settings.MINIPLAYER_TYPE);
+            }
+            return List.of(Settings.GLASS_STYLE, Settings.MINIPLAYER_TYPE, Settings.NAVIGATION_BAR_GLASS);
+""", "GlassStyle.isShown(Settings.NAVIGATION_BAR_GLASS)"),
+    (MINIPLAYER, "            return List.of(Settings.MINIPLAYER_TYPE, Settings.NAVIGATION_BAR_GLASS);\n",
+     """            if (LiquidGlassNavigationBar.isActive()) return List.of(Settings.MINIPLAYER_TYPE);
+            return List.of(Settings.MINIPLAYER_TYPE, Settings.NAVIGATION_BAR_GLASS);
+""", "!GlassStyle.isShown(Settings.NAVIGATION_BAR_GLASS)"),
     *[(SETTINGS, f'"morphe_navigation_bar_glass_{name}, true, parentsAll({parent}(NAVIGATION_BAR_GLASS), ',
        f'"morphe_navigation_bar_glass_{name}, true, parentsAll(LiquidGlassChoiceLock.or(() -> LiquidGlassNavigationBar.isActive(), {parent}(NAVIGATION_BAR_GLASS)), ', mark)
       for parent, mark in (("parentGlass", "parentGlass(NAVIGATION_BAR_GLASS)"), ("parent", "!parentGlass(NAVIGATION_BAR_GLASS)"))
-      for name in ('opacity", 20', 'edge", TRUE', 'bottom_margin", 0', 'height", 100', 'width", 100', 'button_spacing", 48')],
+      for name in ('opacity", 20', 'bottom_margin", 0', 'height", 100', 'width", 100', 'button_spacing", 48')],
+    # V12.73: ours is always round and draws its own edge, so these switches change nothing.
+    *[(SETTINGS, f'"morphe_navigation_bar_glass_{name}, true, {rest});',
+       f'"morphe_navigation_bar_glass_{name}, true, LiquidGlassChoiceLock.unless(() -> LiquidGlassNavigationBar.isActive(), {rest}));', mark)
+      for name in ('round", FALSE', 'edge", TRUE') for rest, mark in (
+        ("parentsAll(parentGlass(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability())", "parentGlass(NAVIGATION_BAR_GLASS)"),
+        ("parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability())", "!parentGlass(NAVIGATION_BAR_GLASS)"))],
+    *[(SETTINGS, f'"morphe_navigation_bar_glass_edge_match_player", FALSE, true, {rest});',
+       f'"morphe_navigation_bar_glass_edge_match_player", FALSE, true, LiquidGlassChoiceLock.unless(() -> LiquidGlassNavigationBar.isActive(), {rest}));',
+       "NAVIGATION_BAR_GLASS_EDGE_MATCH_PLAYER")
+      for rest in ("parentsAll(parentGlass(NAVIGATION_BAR_GLASS), parent(NAVIGATION_BAR_GLASS_EDGE), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability(), () -> !LiquidGlass.isActive())",)],
+    # V12.73: only for the liquid glass of Morphe, which cannot be chosen while ours is used.
+    *[(SETTINGS, f'"morphe_liquid_glass_{name}", TRUE, parentsAll(GLASS_STYLE.availability(GlassStyle.LIQUID), parent(NAVIGATION_BAR_GLASS)));',
+       f'"morphe_liquid_glass_{name}", TRUE, LiquidGlassChoiceLock.unless(() -> LiquidGlassNavigationBar.isActive(), parentsAll(GLASS_STYLE.availability(GlassStyle.LIQUID), parent(NAVIGATION_BAR_GLASS))));',
+       "GLASS_STYLE.availability(GlassStyle.LIQUID), parent(NAVIGATION_BAR_GLASS)") for name in ("detached_search", "hold_drag_tabs")],
     *[(SETTINGS, f'"morphe_navigation_bar_glass", FALSE, true, {availability});',
        f'"morphe_navigation_bar_glass", FALSE, true, LiquidGlassChoiceLock.unless(() -> LiquidGlassNavigationBar.isActive(), {availability}));', mark)
       for availability, mark in (

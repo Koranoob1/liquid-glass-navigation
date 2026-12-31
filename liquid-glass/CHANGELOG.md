@@ -9,6 +9,14 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.73] (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass miniplayer setting no longer says that it needs the grayed out "Enable glass navigation bar". It needs the miniplayer type Minimal or Minimal 2
+* **YouTube - Liquid Glass UI:** The official switches for the round ends and the edge of the navigation bar say why they are grayed out while Liquid Glass UI is on: it is always round and draws its own edge
+* **YouTube - Liquid Glass UI:** The official glass opacity says that it is for the glass miniplayer, as Liquid Glass UI has its own opacity for the navigation bar
+
 ## [V12.72] (2026-12-31)
 
 ### ✨ New Features
