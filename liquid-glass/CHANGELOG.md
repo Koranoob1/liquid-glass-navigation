@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.71] (2026-12-31)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While Liquid Glass UI is on, the official Liquid glass of Morphe can no longer be chosen, and the list of glass styles says why. Turn off Navigation > Navigation bar > Liquid Glass and restart to use the official one
+
 ## [V12.70] (2026-12-31)
 
 ### ✨ New Features
