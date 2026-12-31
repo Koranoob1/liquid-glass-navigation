@@ -152,7 +152,8 @@ public final class LiquidGlassBar {
             }
             renderer.setVisualScale(visualScale, visualPivotX, visualPivotY);
             renderer.setOverVideo(aboveVideo);
-            return renderer.draw(canvas, background, view, glass.getBounds(), capsule, radius, dark,
+            renderer.setDrawn(small == 0f ? null : capsule);
+            return renderer.draw(canvas, background, view, glass.getBounds(), small == 0f ? capsule : whole, radius, dark,
                     touch && (tracking || motionFast), touch && SystemClock.uptimeMillis() < rapidUntil);
         } catch (RuntimeException | LinkageError error) {
             rendererFailed = true;
@@ -376,6 +377,39 @@ public final class LiquidGlassBar {
 
     /** @param where The capsule, in the coordinates of the bar. Not empty. */
     public void draw(Canvas canvas, RectF where) {
+        if (small != 0f) {
+            small = 0f;
+            // The pill is at the selected tab at once: another tab may have been opened meanwhile.
+            indicatorAnimator.cancel();
+            motion.reset();
+        }
+        drawCapsule(canvas, where);
+    }
+
+    // V12.74: while the page scrolls, the bar is a small round glass with the icon of the selected tab.
+    /** How far the bar is shrunk, from 0 to 1, or a little past them. */
+    private float small, smallShift;
+    private final RectF whole = new RectF();
+
+    /**
+     * @param full   The capsule of the whole bar.
+     * @param where  What of it is drawn.
+     * @param amount How far it is shrunk. Not 0.
+     * @param shift  How far the selected tab is drawn from its place.
+     */
+    public void drawSmall(Canvas canvas, RectF full, RectF where, float amount, float shift) {
+        small = amount;
+        smallShift = shift;
+        whole.set(full);
+        drawCapsule(canvas, where);
+    }
+
+    /** The bar is drawn again on the next frame, with the same copy of the page if that is not old. */
+    public void redraw() {
+        glass.invalidateSelf();
+    }
+
+    private void drawCapsule(Canvas canvas, RectF where) {
         if (renderer != null) renderer.reset();
         capsule.set(where);
         overPlayer = host.isOverDarkPlayer() || host.isOverVideo();
@@ -388,7 +422,7 @@ public final class LiquidGlassBar {
             capsulePath.addRoundRect(capsule, radius, radius, Path.Direction.CW);
         }
 
-        dropping = isDropping(canvas);
+        dropping = small == 0f && isDropping(canvas);
         if (!dropping) {
             if (drop != null) drop.hide();
             drawBody(canvas, radius);
@@ -663,6 +697,10 @@ public final class LiquidGlassBar {
         if (tab == null || tab.getVisibility() != View.VISIBLE || tab.getWidth() <= 0) return;
         final float tabLeft = GlassNavigationBarLayout.getLeftIn(tab, view);
         if (Float.isNaN(tabLeft)) return;
+        if (small != 0f) {
+            drawSmallIndicator(canvas, tab, tabLeft);
+            return;
+        }
 
         GlassCapsuleDrawable.getIndicatorBounds(tabLeft, tab.getWidth(), capsule,
                 Math.max(capsule.top, host.getIndicatorTop(capsule)), scratch);
@@ -685,6 +723,31 @@ public final class LiquidGlassBar {
         lastLeft = left;
         lastRight = right;
         lastValid = true;
+    }
+
+    /** The pill fades into the round glass, which has none. The springs of the pill wait until the bar is whole. */
+    private void drawSmallIndicator(Canvas canvas, View tab, float tabLeft) {
+        motionFast = false;
+        cancelRestore();
+        final float shown = 1f - Math.max(0f, small) / 0.8f;
+        if (shown <= 0f) return;
+        GlassCapsuleDrawable.getIndicatorBounds(tabLeft, tab.getWidth(), whole,
+                Math.max(whole.top, host.getIndicatorTop(whole)), scratch);
+        if (host.getTabLabelBounds(tab, labelBounds)) {
+            labelBounds.offset(tabLeft, GlassNavigationBarLayout.getTopIn(tab, view));
+            GlassCapsuleDrawable.fitIndicatorToLabel(scratch,
+                    GlassCapsuleDrawable.getIndicatorRadius(host.getCornerRadius(whole), scratch.height()),
+                    labelBounds, INDICATOR_INSET, whole.left, whole.right);
+        }
+        scratch.offset(smallShift, 0f);
+        if (!scratch.intersect(capsule.left + INDICATOR_INSET, capsule.top, capsule.right - INDICATOR_INSET,
+                capsule.bottom)) return;
+        final float radius = Math.min(scratch.width(), scratch.height()) / 2f;
+        opticsPaint.setShader(null);
+        opticsPaint.setStyle(Paint.Style.FILL);
+        opticsPaint.setColor(dark ? Color.WHITE : Color.BLACK);
+        opticsPaint.setAlpha(Math.round((dark ? 48f : 20f) * Math.min(1f, shown)));
+        canvas.drawRoundRect(scratch, radius, radius, opticsPaint);
     }
 
     /** Draws the pill, which rests at {@link #scratch}. */

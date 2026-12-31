@@ -6,6 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 YT = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/YouTubeGlassNavigationBar.java"
 GLASS = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/GlassCapsuleDrawable.java"
+NAV_PATCH = "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt"
 NAV = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/NavigationBarPatch.java"
 MINIPLAYER = NAV.replace("NavigationBarPatch", "MiniplayerPatch")
 SETTINGS = "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/Settings.java"
@@ -324,6 +325,7 @@ EDITS = [
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true);
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true);
+    public static final BooleanSetting LIQUID_GLASS_MINIMIZE_CIRCLE = new BooleanSetting("morphe_liquid_glass_minimize_circle", FALSE, true);
     public static final BooleanSetting LIQUID_GLASS_SHORTS_VIDEO = new BooleanSetting("morphe_liquid_glass_shorts_video", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_PLAYER_VIDEO = new BooleanSetting("morphe_liquid_glass_player_video", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_UI_SNACKBAR = new BooleanSetting("morphe_liquid_glass_ui_snackbar", TRUE, true);
@@ -382,17 +384,27 @@ EDITS = [
         ObjectAnimator animator = ObjectAnimator.ofFloat(container, View.TRANSLATION_Y,
 """),
     (NAV, "                container.setTranslationY(0);\n                container.setVisibility(View.VISIBLE);\n",
-     "                container.setTranslationY(0);\n                LiquidGlassNavigationBar.resetHidden();\n"
+     "                container.setTranslationY(0);\n                LiquidGlassNavigationBar.showAgain();\n"
      "                container.setVisibility(View.VISIBLE);\n"),
     (NAV, "    public static MotionEvent navigationBarTouched(View navigationBar, MotionEvent event) {\n",
      """    public static MotionEvent navigationBarTouched(View navigationBar, MotionEvent event) {
-        MotionEvent liquidEvent = LiquidGlassNavigationBar.onTouch(event, tabLongPressed);
+        MotionEvent liquidEvent = LiquidGlassNavigationBar.onTouch(navigationBar, event, tabLongPressed);
         if (liquidEvent != event) {
             cancelTabLongPress();
             touchedTabRef = new WeakReference<>(null);
             tabLongPressed = false;
             return liquidEvent;
         }
+"""),
+    # V12.74: the bar can shrink to a round glass that stays. A tap on it opens the bar, a touch beside it is for the page.
+    (NAV, "    private static void showNavigationBarHiddenOnScroll() {", "    static void showNavigationBarHiddenOnScroll() {"),
+    (NAV, "            return navigationBarHiddenOnScroll ? 0 : height;\n",
+     "            return navigationBarHiddenOnScroll && !LiquidGlassNavigationBar.keepsRoom() ? 0 : height;\n"),
+    (NAV_PATCH, """                const/4 t0, 0x1
+                return t0
+""", """                invoke-static { }, Lapp/morphe/extension/youtube/patches/LiquidGlassNavigationBar;->isTouchTaken()Z
+                move-result t0
+                return t0
 """),
     # V12.67: the token API of Morphe is a private service that only the official patches may use, and an app that uses it
     # has to state that it was not patched with a fork. That is not true for this bundle, so the API and the statement are

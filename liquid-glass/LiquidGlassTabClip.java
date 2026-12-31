@@ -45,6 +45,7 @@ final class LiquidGlassTabClip {
             clear();
             return;
         }
+        LiquidGlassNavigationBar.shrink(bar, capsule);
         // Drawable and PivotBar use the same local coordinate system.
         local.set((int)Math.ceil(capsule.left), (int)Math.ceil(capsule.top),
                 (int)Math.floor(capsule.right), (int)Math.floor(capsule.bottom));

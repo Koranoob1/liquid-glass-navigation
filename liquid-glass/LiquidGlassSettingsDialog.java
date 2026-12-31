@@ -44,7 +44,7 @@ final class LiquidGlassSettingsDialog {
     private final TextView[] choices = new TextView[4];
     private final SeekBar[] bars = new SeekBar[4];
     private final TextView[] numbers = new TextView[4];
-    private Switch enabled, power, touch, haptic, minimize, shortsVideo, playerVideo, snackbar, menus;
+    private Switch enabled, power, touch, haptic, shortsVideo, playerVideo, snackbar, menus;
     private LinearLayout controls;
     private TextView presetSummary, valuesSummary;
     private LiquidGlassBarPreview preview;
@@ -52,6 +52,10 @@ final class LiquidGlassSettingsDialog {
     private int selected;
     private int quality;
     private final TextView[] qualityChoices=new TextView[3];
+    /** What scrolling does to the bar: 0 shrinks it to a round glass, 1 shrinks it away, 2 slides it out. */
+    private int scrolling;
+    private final TextView[] scrollChoices=new TextView[3];
+    private TextView scrollSummary;
 
     static void show(Context context, boolean ko) {
         if (context instanceof Activity activity) {
@@ -69,6 +73,7 @@ final class LiquidGlassSettingsDialog {
         this.ko = ko;
         selected = Settings.LIQUID_GLASS_PRESET.get().ordinal();
         quality=Settings.LIQUID_GLASS_QUALITY.get().ordinal();
+        scrolling=!Settings.LIQUID_GLASS_MINIMIZE.get()?2:Settings.LIQUID_GLASS_MINIMIZE_CIRCLE.get()?0:1;
         for (int i=0; i<4; i++) custom[i] = Math.max(0,Math.min(100,SETTINGS[i].get()));
     }
 
@@ -207,6 +212,21 @@ final class LiquidGlassSettingsDialog {
         }
         add(root,qualityRow,-2,8);
         add(root,text(tr("고품질은 배경을 더 자주 갱신하고 가장자리에 옅은 색 분산을 더합니다. 절전은 기본 배경을 우선하고 플레이어 버튼 유리의 영상을 절반만 갱신합니다.","High updates the backdrop more often and adds a faint colour split at the edge. Eco prefers the native backdrop and updates the video in the player button glass half as often."),12,secondary,false),-2,8);
+        heading(root,tr("스크롤할 때 하단바","BAR WHILE SCROLLING"));
+        LinearLayout scrollRow=horizontal();
+        String[] scrollNames=ko?new String[]{"동그라미","사라지기","미끄러지기"}:new String[]{"Circle","Shrink away","Slide out"};
+        for(int i=0;i<3;i++){
+            final int index=i;
+            TextView button=text(scrollNames[i],13,ink,true);
+            button.setGravity(Gravity.CENTER);button.setFocusable(true);button.setClickable(true);
+            button.setOnClickListener(v->{scrolling=index;refresh();});
+            LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(46),1);
+            if(i>0)sp.leftMargin=dp(6);
+            scrollRow.addView(button,sp);scrollChoices[i]=button;
+        }
+        add(root,scrollRow,-2,8);
+        scrollSummary=text("",12,secondary,false);
+        add(root,scrollSummary,-2,8);
         heading(root,tr("성능 및 움직임","PERFORMANCE & MOTION"));
         LinearLayout performance=panel(root,8);
         power=toggle(performance,tr("자동 절전","Automatic battery saver"),tr("절전 또는 심한 발열 시 굴절 효과 줄이기","Reduce lens effects during battery saver or severe thermal stress"),Settings.LIQUID_GLASS_POWER_SAVER.get());
@@ -214,8 +234,6 @@ final class LiquidGlassSettingsDialog {
         touch=toggle(performance,tr("터치 애니메이션","Touch animation"),tr("탄성 렌즈 및 선택 탭 드래그","Spring lens and drag to select"),Settings.LIQUID_GLASS_TOUCH.get());
         View hapticDivider=new View(context); hapticDivider.setBackgroundColor(stroke); add(performance,hapticDivider,1,8);
         haptic=toggle(performance,tr("드래그 햅틱","Drag haptics"),tr("다른 탭에 닿을 때 가볍게 진동","Light tick when crossing a tab"),Settings.LIQUID_GLASS_HAPTIC.get());
-        View minimizeDivider=new View(context); minimizeDivider.setBackgroundColor(stroke); add(performance,minimizeDivider,1,8);
-        minimize=toggle(performance,tr("작아지며 사라지기","Shrink away on scroll"),tr("스크롤로 하단바가 숨을 때 미끄러지는 대신 작아지며 사라짐","When scrolling hides the bar, shrink and fade it instead of sliding it out"),Settings.LIQUID_GLASS_MINIMIZE.get());
         View videoDivider=new View(context); videoDivider.setBackgroundColor(stroke); add(performance,videoDivider,1,8);
         // V12.14.1: independent of the bar's Liquid Glass switch; used by the Liquid Glass buttons patch.
         shortsVideo=toggle(performance,tr("Shorts 영상 유리","Shorts video glass"),tr("Shorts 버튼 원에 영상 굴절 (초당 10회 영상 복사, 배터리 사용 증가)","Refract the video in Shorts button circles (copies the video 10 times a second, uses more battery)"),Settings.LIQUID_GLASS_SHORTS_VIDEO.get());
@@ -245,7 +263,7 @@ final class LiquidGlassSettingsDialog {
         CustomDialog dialog=builder.addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
                 .setNeutralButton(tr("초기화","Reset"),()->{
                     System.arraycopy(PRESETS[0],0,custom,0,4); selected=0; quality=1;
-                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); minimize.setChecked(true); shortsVideo.setChecked(true); playerVideo.setChecked(true); snackbar.setChecked(true); menus.setChecked(true); refresh();
+                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); scrolling=1; shortsVideo.setChecked(true); playerVideo.setChecked(true); snackbar.setChecked(true); menus.setChecked(true); refresh();
                 }).keepOpenOnNeutralClick()
                 .setCancelButton()
                 .setOkButton(tr("저장","Save"),this::save)
@@ -272,6 +290,16 @@ final class LiquidGlassSettingsDialog {
             qualityChoices[i].setSelected(chosen);qualityChoices[i].setEnabled(active);
             qualityChoices[i].setAlpha(active?1f:0.5f);
         }
+        for(int i=0;i<3;i++){
+            boolean chosen=i==scrolling;
+            scrollChoices[i].setBackground(rounded(chosen?accent:surface,chosen?0:stroke,14));
+            scrollChoices[i].setTextColor(chosen?accentInk:ink);
+            scrollChoices[i].setSelected(chosen);scrollChoices[i].setEnabled(active);
+            scrollChoices[i].setAlpha(active?1f:0.5f);
+        }
+        String[] scrollTexts=ko?new String[]{"왼쪽 동그라미로 줄어듦. 동그라미를 누르거나 위로 스크롤하면 다시 펴짐","작아지면서 완전히 사라짐","아래로 미끄러져 사라짐"}:
+            new String[]{"Shrinks to a circle at the left. Tap it or scroll up to open the bar again","Gets smaller and fades away","Slides out at the bottom"};
+        scrollSummary.setText(scrollTexts[scrolling]+tr(". Morphe의 \"하단바 자동 숨기기 비활성화하기\"를 켜면 하단바가 그대로 있습니다.",". The bar stays as it is if \"Disable auto-hiding navigation bar\" of Morphe is on."));
         for(int i=0;i<4;i++){
             boolean chosen=i==selected;
             choices[i].setBackground(rounded(chosen?accent:surface,chosen?0:stroke,14));
@@ -298,7 +326,8 @@ final class LiquidGlassSettingsDialog {
                 || Settings.LIQUID_GLASS_POWER_SAVER.get()!=power.isChecked()
                 || Settings.LIQUID_GLASS_TOUCH.get()!=touch.isChecked()
                 || Settings.LIQUID_GLASS_HAPTIC.get()!=haptic.isChecked()
-                || Settings.LIQUID_GLASS_MINIMIZE.get()!=minimize.isChecked()
+                || Settings.LIQUID_GLASS_MINIMIZE.get()!=(scrolling!=2)
+                || Settings.LIQUID_GLASS_MINIMIZE_CIRCLE.get()!=(scrolling==0)
                 || Settings.LIQUID_GLASS_SHORTS_VIDEO.get()!=shortsVideo.isChecked()
                 || Settings.LIQUID_GLASS_PLAYER_VIDEO.get()!=playerVideo.isChecked()
                 || Settings.LIQUID_GLASS_UI_SNACKBAR.get()!=snackbar.isChecked()
@@ -312,7 +341,8 @@ final class LiquidGlassSettingsDialog {
         Settings.LIQUID_GLASS_POWER_SAVER.save(power.isChecked());
         Settings.LIQUID_GLASS_TOUCH.save(touch.isChecked());
         Settings.LIQUID_GLASS_HAPTIC.save(haptic.isChecked());
-        Settings.LIQUID_GLASS_MINIMIZE.save(minimize.isChecked());
+        Settings.LIQUID_GLASS_MINIMIZE.save(scrolling!=2);
+        Settings.LIQUID_GLASS_MINIMIZE_CIRCLE.save(scrolling==0);
         Settings.LIQUID_GLASS_SHORTS_VIDEO.save(shortsVideo.isChecked());
         Settings.LIQUID_GLASS_PLAYER_VIDEO.save(playerVideo.isChecked());
         Settings.LIQUID_GLASS_UI_SNACKBAR.save(snackbar.isChecked());
