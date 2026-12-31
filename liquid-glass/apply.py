@@ -13,6 +13,10 @@ MENU = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/sha
 SNACKBAR = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/SnackbarPatch.java"
 OFFICIAL = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/liquidglass/LiquidGlassSettings.java"
 PLAYER = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/GlassPlayerControlsPatch.java"
+SPOOF = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/spoof/MicroGStreamSpoofingPatch.java"
+SPOOF_PATCH = "patches/src/main/kotlin/app/morphe/patches/shared/misc/spoof/MicroGStreamSpoofingPatch.kt"
+SHARED_SETTINGS = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/SharedYouTubeSettings.java"
+ARRAYS = "patches/src/main/resources/addresources/values/{}/arrays.xml"
 EDITS = [
     # V12.50: the glass of the player buttons is our own (LiquidGlassPlayerButtons). The official class only hands over
     # where a background is made, and its own drawing is as it was. Its liquid glass still goes first, if it is on.
@@ -302,6 +306,150 @@ EDITS = [
             tabLongPressed = false;
             return liquidEvent;
         }
+"""),
+    # V12.67: the token API of Morphe is a private service that only the official patches may use, and an app that uses it
+    # has to state that it was not patched with a fork. That is not true for this bundle, so the API and the statement are
+    # taken out. YouTube makes its tokens on the device as before. YouTube Music, where that does not work, uses
+    # 'Spoof video streams'. If an anchor here is not found, look at what changed. Never build with the API in it.
+    (SPOOF, """        LOCAL("app.morphe.microg.local", "Local token"),
+        /**
+         * Made by Morphe.
+         */
+        API("app.morphe.microg.api", "API token");
+""", """        LOCAL("app.morphe.microg.local", "Local token");
+"""),
+    (SPOOF, "            return IS_YOUTUBE_MUSIC ? API : LOCAL;\n", "            return IS_YOUTUBE_MUSIC ? DISABLED : LOCAL;\n"),
+    (SPOOF, """        public boolean isAvailable() {
+            return isMicroGSpoofingSupported();
+        }
+    }
+""", """        public boolean isAvailable() {
+            return isMicroGSpoofingSupported() && !IS_YOUTUBE_MUSIC;
+        }
+    }
+
+    /**
+     * If this app is YouTube Music and used the token API of Morphe, which this bundle does not have. 'Spoof video streams'
+     * was saved as off by that, so without turning it on again playback would stop after a minute.
+     */
+    public static boolean hasLostApi(String savedSpoofing) {
+        return IS_YOUTUBE_MUSIC && isMicroGSpoofingSupported() && !MicroGStreamSpoofing.DISABLED.name().equals(savedSpoofing);
+    }
+"""),
+    (SPOOF, """    private static final String API_STATEMENT_KEY = "app.morphe.microg.api.statement";
+    /**
+     * Forks and derivative works must change this statement, because it is not true for them.
+     * <p>
+     * The terms of the NOTICE file (GPLv3 Section 7c) prohibit misrepresenting the origin of this code,
+     * and require that modified versions are marked as different from the original. A fork or derivative work
+     * that keeps this text claims to be the official Morphe patches, which these terms do not allow.
+     * <p>
+     * The Morphe token API is not part of this code and has no open source license. It is a private service that
+     * only the official Morphe patches may use. Forks and derivative works must use local spoofing or
+     * 'Spoof video streams' instead.
+     */
+    private static final String API_STATEMENT = "This app was patched with the official patches of "
+            + "https://github.com/MorpheApp/morphe-patches, and not with a fork or derivative work. "
+            + "I understand that the Morphe token API is a private service, is not open source, "
+            + "and must not be used by any other project.";
+""", """    // This bundle is a derivative work, so it has no token API and no statement for it.
+"""),
+    (SPOOF, """    /**
+     * Injection point.
+     * Called each time the app connects to a service of Google Play services.
+     *
+     * @param serviceAction Original action of the service.
+     * @param extras        What the app sends to the service.
+     */
+    public static void addApiStatement(@Nullable String serviceAction, Bundle extras) {
+        try {
+            if (isApiUsed(serviceAction)) {
+                extras.putString(API_STATEMENT_KEY, API_STATEMENT);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "addApiStatement failure", ex);
+        }
+    }
+
+    static boolean isApiUsed(@Nullable String serviceAction) {
+        return MicroGStreamSpoofing.API.serviceAction.equals(getOverriddenServiceAction(serviceAction));
+    }
+
+    /**
+     * Injection point.
+     * The app does not wait long enough for its first token.
+""", """    /**
+     * Injection point.
+     * The app does not wait long enough for its first token. This bundle only has the ones of the device.
+"""),
+    (SPOOF_PATCH, """        // Morphe MicroG only gives out tokens of the API to apps that send a statement.
+        GetRemoteServiceFingerprint.let {
+            it.method.apply {
+                val extrasIndex = it.instructionMatches[1].index
+                val extrasRegister = getInstruction<OneRegisterInstruction>(extrasIndex).registerA
+                val clientRegister = it.instructionMatches.first().instruction.registersUsed.first()
+                val actionRegister = getFreeRegisterProvider(
+                    extrasIndex + 1, 1, extrasRegister, clientRegister
+                ).getFreeRegister()
+                val getServiceAction = PoTokenServiceActionFingerprint.method.name
+
+                addInstructions(
+                    extrasIndex + 1,
+                    \"\"\"
+                        invoke-virtual { v$clientRegister }, $definingClass->$getServiceAction()Ljava/lang/String;
+                        move-result-object v$actionRegister
+                        invoke-static { v$actionRegister, v$extrasRegister }, $EXTENSION_CLASS->addApiStatement(Ljava/lang/String;Landroid/os/Bundle;)V
+                    \"\"\"
+                )
+            }
+        }
+""", """        // This bundle has no token API, so nothing is sent with the request.
+"""),
+    (SHARED_SETTINGS, """    // Spoof video streams
+    public static final BooleanSetting SPOOF_VIDEO_STREAMS = """, """    /** If 'Spoof video streams' was turned on again in YouTube Music, after the token API was taken out. */
+    private static final BooleanSetting MICROG_API_REMOVED = new BooleanSetting("morphe_microg_api_removed", FALSE);
+
+    // Spoof video streams
+    public static final BooleanSetting SPOOF_VIDEO_STREAMS = """),
+    (SHARED_SETTINGS, """        // The settings can be different after an import, such as the ones of YouTube in YouTube Music.
+""", """        // Once, and again after an import of settings from before this.
+        if (IS_YOUTUBE_MUSIC && !MICROG_API_REMOVED.get()) {
+            if (MicroGStreamSpoofingPatch.hasLostApi(Setting.preferences.getString(MICROG_STREAM_SPOOFING.key, ""))) {
+                SPOOF_VIDEO_STREAMS.save(true);
+            }
+            MICROG_API_REMOVED.save(true);
+        }
+
+        // The settings can be different after an import, such as the ones of YouTube in YouTube Music.
+"""),
+    (SHARED_SETTINGS, "import app.morphe.extension.shared.spoof.MicroGStreamSpoofingPatch.MicroGStreamSpoofing;\n",
+     "import app.morphe.extension.shared.spoof.MicroGStreamSpoofingPatch;\nimport app.morphe.extension.shared.spoof.MicroGStreamSpoofingPatch.MicroGStreamSpoofing;\n"),
+    (ARRAYS.format("youtube"), """        <item>@string/morphe_microg_stream_spoofing_entry_2</item>
+        <item>@string/morphe_microg_stream_spoofing_entry_3</item>
+    </string-array>
+    <string-array name="morphe_microg_stream_spoofing_entry_values">
+        <item>DISABLED</item>
+        <item>LOCAL</item>
+        <item>API</item>
+""", """        <item>@string/morphe_microg_stream_spoofing_entry_2</item>
+    </string-array>
+    <string-array name="morphe_microg_stream_spoofing_entry_values">
+        <item>DISABLED</item>
+        <item>LOCAL</item>
+"""),
+    (ARRAYS.format("music"), """        <item>@string/morphe_microg_stream_spoofing_entry_1</item>
+        <item>@string/morphe_microg_stream_spoofing_entry_3</item>
+    </string-array>
+    <string-array name="morphe_microg_stream_spoofing_entry_values">
+        <item>DISABLED</item>
+        <item>API</item>
+""", """        <item>@string/morphe_microg_stream_spoofing_entry_1</item>
+    </string-array>
+    <string-array name="morphe_microg_stream_spoofing_entry_values">
+        <item>DISABLED</item>
+"""),
+    ("patches/src/main/kotlin/app/morphe/patches/music/misc/spoof/SpoofVideoStreamsPatch.kt", """                    noTitleUnsortedPreferenceCategory(microGStreamSpoofingPreferences),
+""", """                    // Without the token API there is nothing to choose for MicroG.
 """),
 ]
 ADDITIONS = {

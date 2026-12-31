@@ -427,3 +427,9 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 - Rotate, open the search and go back, and close and open the app: the bar is glass again and its tabs react.
 - Liquid Glass off (restart): the official glass bar as before, sliding out on scroll.
 - logcat: `v12.52 navigation bar glass` once for each bar.
+
+## V12.67 모르페 토큰 API 제거
+
+- YouTube Music: 이미 쓰던 앱 위에 업데이트해도 설정의 "Spoof video streams"가 켜져 있고, 노래가 1분 넘게 끊기지 않고 재생되는지. "Morphe MicroG 스트림 스푸핑" 항목은 없어야 함.
+- YouTube: "Morphe MicroG 스트림 스푸핑"에 끔과 로컬만 있고 로컬이 골라져 있는지, 영상이 1분 넘게 재생되는지.
+- 번들 안에 `not with a fork`와 `app.morphe.microg.api`가 없는지.
