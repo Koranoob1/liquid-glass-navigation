@@ -14,8 +14,8 @@ OFFICIAL = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patche
 PLAYER = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/GlassPlayerControlsPatch.java"
 SPOOF = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/spoof/MicroGStreamSpoofingPatch.java"
 SPOOF_PATCH = "patches/src/main/kotlin/app/morphe/patches/shared/misc/spoof/MicroGStreamSpoofingPatch.kt"
-SHARED_SETTINGS = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/SharedYouTubeSettings.java"
-ARRAYS = "patches/src/main/resources/addresources/values/{}/arrays.xml"
+ARRAYS = "patches/src/main/resources/addresources/values/youtube/arrays.xml"
+BUILD = "patches/build.gradle.kts"
 EDITS = [
     # V12.50: the glass of the player buttons is our own (LiquidGlassPlayerButtons). The official class only hands over
     # where a background is made, and its own drawing is as it was. Its liquid glass still goes first, if it is on.
@@ -224,8 +224,7 @@ EDITS = [
 """),
     # V12.67: the token API of Morphe is a private service that only the official patches may use, and an app that uses it
     # has to state that it was not patched with a fork. That is not true for this bundle, so the API and the statement are
-    # taken out. YouTube makes its tokens on the device as before. YouTube Music, where that does not work, uses
-    # 'Spoof video streams'. If an anchor here is not found, look at what changed. Never build with the API in it.
+    # taken out. YouTube makes its tokens on the device as before. If an anchor here is not found, look at what changed. Never build with the API in it.
     (SPOOF, """        LOCAL("app.morphe.microg.local", "Local token"),
         /**
          * Made by Morphe.
@@ -234,23 +233,6 @@ EDITS = [
 """, """        LOCAL("app.morphe.microg.local", "Local token");
 """),
     (SPOOF, "            return IS_YOUTUBE_MUSIC ? API : LOCAL;\n", "            return IS_YOUTUBE_MUSIC ? DISABLED : LOCAL;\n"),
-    (SPOOF, """        public boolean isAvailable() {
-            return isMicroGSpoofingSupported();
-        }
-    }
-""", """        public boolean isAvailable() {
-            return isMicroGSpoofingSupported() && !IS_YOUTUBE_MUSIC;
-        }
-    }
-
-    /**
-     * If this app is YouTube Music and used the token API of Morphe, which this bundle does not have. 'Spoof video streams'
-     * was saved as off by that, so without turning it on again playback would stop after a minute.
-     */
-    public static boolean hasLostApi(String savedSpoofing) {
-        return IS_YOUTUBE_MUSIC && isMicroGSpoofingSupported() && !MicroGStreamSpoofing.DISABLED.name().equals(savedSpoofing);
-    }
-"""),
     (SPOOF, """    private static final String API_STATEMENT_KEY = "app.morphe.microg.api.statement";
     /**
      * Forks and derivative works must change this statement, because it is not true for them.
@@ -320,26 +302,7 @@ EDITS = [
         }
 """, """        // This bundle has no token API, so nothing is sent with the request.
 """),
-    (SHARED_SETTINGS, """    // Spoof video streams
-    public static final BooleanSetting SPOOF_VIDEO_STREAMS = """, """    /** If 'Spoof video streams' was turned on again in YouTube Music, after the token API was taken out. */
-    private static final BooleanSetting MICROG_API_REMOVED = new BooleanSetting("morphe_microg_api_removed", FALSE);
-
-    // Spoof video streams
-    public static final BooleanSetting SPOOF_VIDEO_STREAMS = """),
-    (SHARED_SETTINGS, """        // The settings can be different after an import, such as the ones of YouTube in YouTube Music.
-""", """        // Once, and again after an import of settings from before this.
-        if (IS_YOUTUBE_MUSIC && !MICROG_API_REMOVED.get()) {
-            if (MicroGStreamSpoofingPatch.hasLostApi(Setting.preferences.getString(MICROG_STREAM_SPOOFING.key, ""))) {
-                SPOOF_VIDEO_STREAMS.save(true);
-            }
-            MICROG_API_REMOVED.save(true);
-        }
-
-        // The settings can be different after an import, such as the ones of YouTube in YouTube Music.
-"""),
-    (SHARED_SETTINGS, "import app.morphe.extension.shared.spoof.MicroGStreamSpoofingPatch.MicroGStreamSpoofing;\n",
-     "import app.morphe.extension.shared.spoof.MicroGStreamSpoofingPatch;\nimport app.morphe.extension.shared.spoof.MicroGStreamSpoofingPatch.MicroGStreamSpoofing;\n"),
-    (ARRAYS.format("youtube"), """        <item>@string/morphe_microg_stream_spoofing_entry_2</item>
+    (ARRAYS, """        <item>@string/morphe_microg_stream_spoofing_entry_2</item>
         <item>@string/morphe_microg_stream_spoofing_entry_3</item>
     </string-array>
     <string-array name="morphe_microg_stream_spoofing_entry_values">
@@ -352,19 +315,23 @@ EDITS = [
         <item>DISABLED</item>
         <item>LOCAL</item>
 """),
-    (ARRAYS.format("music"), """        <item>@string/morphe_microg_stream_spoofing_entry_1</item>
-        <item>@string/morphe_microg_stream_spoofing_entry_3</item>
-    </string-array>
-    <string-array name="morphe_microg_stream_spoofing_entry_values">
-        <item>DISABLED</item>
-        <item>API</item>
-""", """        <item>@string/morphe_microg_stream_spoofing_entry_1</item>
-    </string-array>
-    <string-array name="morphe_microg_stream_spoofing_entry_values">
-        <item>DISABLED</item>
+    # V12.68: this bundle is for YouTube only, as the user asked. The patches of YouTube Music and Reddit stay in the source,
+    # so its archive is complete, but are not compiled or put into the bundle. The patches of YouTube do not use them.
+    (BUILD, """    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+""", """    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+    sourceSets["main"].kotlin.exclude("app/morphe/patches/music/**", "app/morphe/patches/reddit/**")
+}
 """),
-    ("patches/src/main/kotlin/app/morphe/patches/music/misc/spoof/SpoofVideoStreamsPatch.kt", """                    noTitleUnsortedPreferenceCategory(microGStreamSpoofingPreferences),
-""", """                    // Without the token API there is nothing to choose for MicroG.
+    (BUILD, """        exclude("addresources/values-*/*/strings.xml")
+""", """        exclude("addresources/values-*/*/strings.xml")
+        listOf("music", "reddit").forEach { app ->
+            exclude("addresources/values*/$app/**", "addresources-json/*/$app.json", "settings/$app/**", "extensions/$app.mpe")
+        }
 """),
 ]
 ADDITIONS = {

@@ -412,6 +412,10 @@ Look at it moving, with a screen recording. Screenshots cannot show what was wro
 
 ## V12.67 모르페 토큰 API 제거
 
-- YouTube Music: 이미 쓰던 앱 위에 업데이트해도 설정의 "Spoof video streams"가 켜져 있고, 노래가 1분 넘게 끊기지 않고 재생되는지. "Morphe MicroG 스트림 스푸핑" 항목은 없어야 함.
 - YouTube: "Morphe MicroG 스트림 스푸핑"에 끔과 로컬만 있고 로컬이 골라져 있는지, 영상이 1분 넘게 재생되는지.
 - 번들 안에 `not with a fork`와 `app.morphe.microg.api`가 없는지.
+
+## V12.68 유튜브 전용 번들
+
+- Manager에서 이 번들에 YouTube Music과 Reddit이 안 보이고, YouTube 패치 목록은 전과 같은지.
+- 번들 비교: 전 번들과 견줘 빠진 파일은 music·reddit뿐이고 `extensions/youtube.mpe`가 같은지.
