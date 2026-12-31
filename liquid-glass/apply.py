@@ -226,6 +226,8 @@ EDITS = [
     protected void initialize() {""", """    // Runtime-only preference: no additional Android resource IDs or XML declarations.
     private void addLiquidGlassPreference() {
         if (!app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isPatchIncluded()) return;
+        app.morphe.extension.shared.settings.preference.LiquidGlassChoiceLock.setUsed(
+                app.morphe.extension.youtube.patches.LiquidGlassNavigationBar::isActive);
         android.preference.Preference target = findPreference("morphe_navigation_bar_screen");
         if (!(target instanceof android.preference.PreferenceGroup group)
                 || findPreference("morphe_liquid_glass_screen") != null) return;
@@ -455,8 +457,20 @@ EDITS = [
         <item>DISABLED</item>
         <item>LOCAL</item>
 """),
+    # V12.71: while ours is used, the liquid glass of the official patch cannot be chosen. It is an entry of the list of
+    # glass styles. Until v2.9.0-dev.6 it had a dialog of its own.
+    (LIST, "                getEntriesForDialog(),\n", "                LiquidGlassChoiceLock.entries(this, getEntriesForDialog()),\n"),
+    (LIST, "                    if (callChangeListener(selectedValue)) {\n",
+     "                    if (LiquidGlassChoiceLock.allows(this, selectedValue) && callChangeListener(selectedValue)) {\n"),
+    (YT.replace("patches/YouTubeGlassNavigationBar", "settings/preference/LiquidGlassPreference"),
+     "        setSummary(LiquidGlassSettings.buildSummary());\n", """        final boolean locked = app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isActive();
+        setEnabled(!locked);
+        setSummary(locked ? app.morphe.extension.shared.settings.preference.LiquidGlassChoiceLock.text(getContext())
+                : LiquidGlassSettings.buildSummary());
+""", "?"),
     # V12.70: the list of the kinds of spoofing says why there is none with the API.
     (LIST, "        // Add a listener to clear when the dialog is closed in any way.\n", """        onDialogCreated(dialog);
+        LiquidGlassChoiceLock.addNote(this, dialog);
 
         // Add a listener to clear when the dialog is closed in any way.
 """),
@@ -499,6 +513,7 @@ EDITS = [
 """),
 ]
 ADDITIONS = {
+    "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/LiquidGlassChoiceLock.java": "LiquidGlassChoiceLock.java",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/preference/LiquidGlassApiNote.java": "LiquidGlassApiNote.java",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassBar.java": "LiquidGlassBar.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassNavigationBar.java": "LiquidGlassNavigationBar.java",
