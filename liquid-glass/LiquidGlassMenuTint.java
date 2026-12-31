@@ -40,7 +40,7 @@ final class LiquidGlassMenuTint {
 
     /** Connection: the corner radius of a menu. */
     static float radius(float radius) {
-        return LiquidGlassMenuStyle.isPatchIncluded() && radius > 0f ? Math.max(radius, Dim.dp(18)) : radius;
+        return LiquidGlassMenuStyle.isOn() && radius > 0f ? Math.max(radius, Dim.dp(18)) : radius;
     }
 
     /**
@@ -49,7 +49,7 @@ final class LiquidGlassMenuTint {
      * @return If it was drawn here.
      */
     static boolean draw(Canvas canvas, Drawable official, Path shape, Path rimShape, int alpha) {
-        if (!LiquidGlassMenuStyle.isPatchIncluded()) return false;
+        if (!LiquidGlassMenuStyle.isOn()) return false;
         Rect bounds = official.getBounds();
         if (bounds.isEmpty()) return true;
         LiquidGlassMenuTint tint = tints.get(official);

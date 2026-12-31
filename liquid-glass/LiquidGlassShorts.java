@@ -73,7 +73,7 @@ public final class LiquidGlassShorts {
     /** Connection: the view of a Shorts fragment is created. Called before the official patch adds its listener. */
     public static void onShortsViewCreated(View view) {
         try {
-            if (!LiquidGlassButtons.isPatchIncluded() || !(view instanceof ViewGroup root) || roots.containsKey(root)) {
+            if (!LiquidGlassButtons.isOn() || !(view instanceof ViewGroup root) || roots.containsKey(root)) {
                 return;
             }
             roots.put(root, Boolean.TRUE);
@@ -85,7 +85,7 @@ public final class LiquidGlassShorts {
 
     /** Connection: the official patch puts its column of buttons on a Short. */
     public static void onButtonsAdded(View column) {
-        if (!LiquidGlassButtons.isPatchIncluded() || addedColumns.put(column, Boolean.TRUE) != null) return;
+        if (!LiquidGlassButtons.isOn() || addedColumns.put(column, Boolean.TRUE) != null) return;
         if (!(column instanceof ViewGroup cells)) return;
         for (int i = 0; i < cells.getChildCount(); i++) {
             // The view count is not a button.

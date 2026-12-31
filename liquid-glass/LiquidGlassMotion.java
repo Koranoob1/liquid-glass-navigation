@@ -2,9 +2,9 @@ package app.morphe.extension.shared.ui.glass;
 
 /** Frame-rate independent damped springs (semi-implicit Euler, bounded substeps). */
 final class LiquidGlassMotion {
-    private final Axis center=new Axis(),width=new Axis(),press=new Axis();
+    private final Axis center=new Axis(),width=new Axis(),press=new Axis(),drop=new Axis();
     private long last;
-    private boolean initialized,pressed,moving;
+    private boolean initialized,pressed,moving,drops;
     private float stretch;
     private static final class Axis {
         float value,velocity;
@@ -24,15 +24,20 @@ final class LiquidGlassMotion {
     float width(){return Math.max(1f,width.value);}
     float pressValue(){return Math.max(0f,Math.min(1f,press.value));}
     float stretch(){return stretch;}
+    /** V12.69: how much of the pill is a drop. It swings a little past 0 and 1. */
+    float dropValue(){return drop.value;}
+    /** If the pill becomes a drop while the bar is held. */
+    void setDrops(boolean on){drops=on;}
+    boolean isDropping(){return drops&&(pressed||drop.value!=0f||drop.velocity!=0f);}
     boolean isMoving(){return moving;}
     void step(long now,float targetCenter,float targetWidth,float density,boolean animate){
         float targetPress=pressed?1f:0f;
         if(!initialized){
-            center.snap(targetCenter);width.snap(targetWidth);press.snap(0f);
+            center.snap(targetCenter);width.snap(targetWidth);press.snap(0f);drop.snap(0f);
             last=now-16L;initialized=true;
         }
         if(!animate){
-            center.snap(targetCenter);width.snap(targetWidth);press.snap(targetPress);
+            center.snap(targetCenter);width.snap(targetWidth);press.snap(targetPress);drop.snap(0f);
             stretch=0f;last=now;moving=false;return;
         }
         // An idle gap is not simulated as a long frame. Retain the settled position
@@ -46,6 +51,9 @@ final class LiquidGlassMotion {
             center.step(targetCenter,sub,pressed?720f:410f,pressed?44f:29f);
             width.step(targetWidth,sub,360f,28f);
             press.step(targetPress,sub,380f,29f);
+            // The drop is one until it nearly is at its tab.
+            boolean held=drops&&(pressed||Math.abs(targetCenter-center.value)>targetWidth*0.3f);
+            drop.step(held?1f:0f,sub,held?300f:210f,held?18f:17f);
         }
         // End invisible sub-pixel tails sooner, scaling the threshold by density.
         // Retargeting retains velocity; it does not restart the spring.
@@ -54,7 +62,10 @@ final class LiquidGlassMotion {
         boolean centerDone=center.settle(targetCenter,pixelEpsilon,velocityEpsilon);
         boolean widthDone=width.settle(targetWidth,pixelEpsilon,velocityEpsilon);
         boolean pressDone=press.settle(targetPress,0.005f,0.05f);
+        // Ends as soon as the swing is too small to be seen, so no frames are drawn for it.
+        boolean dropDone=!drops||drop.settle(pressed||!centerDone&&Math.abs(targetCenter-center.value)>targetWidth*0.3f?1f:0f,0.02f,0.35f);
+        if(!drops) drop.snap(0f);
         stretch=Math.min(1f,Math.abs(center.velocity)/Math.max(1f,1600f*density));
-        moving=!(centerDone&&widthDone&&pressDone);
+        moving=!(centerDone&&widthDone&&pressDone&&dropDone);
     }
 }

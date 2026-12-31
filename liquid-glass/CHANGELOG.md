@@ -9,6 +9,23 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.70] (2026-12-31)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While the official Liquid glass of Morphe is on (glass style "Liquid"), all glass of Liquid Glass UI is off and its settings are locked, so the two are never mixed. Choose another glass style and restart to use it again
+* **YouTube - MicroG support:** The list of "Morphe MicroG stream spoofing" says why there is no API spoofing in this bundle
+
+## [V12.69] (2026-12-31)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While you press or drag on the navigation bar, the selected tab swells into a drop of clear glass that bends the page and the icons at its edge (dark theme, Android 13 and later). At rest the bar looks as before
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** After dragging to another tab and letting go, the selection no longer jumps back for a moment
+
 ## [V12.68] (2026-12-31)
 
 ### ✨ New Features

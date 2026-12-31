@@ -34,9 +34,10 @@ import app.morphe.extension.youtube.shared.ShortsPlayerState;
 final class LiquidGlassSnackbar {
     /**
      * If the official patch uses this glass. Custom colors that were chosen in its settings are kept.
-     * Its own liquid glass goes first, if that is on.
+     * V12.70: off while the liquid glass of Morphe is chosen.
      */
     static final boolean ENABLED = Build.VERSION.SDK_INT >= 33 && LiquidGlassNavigationBar.isPatchIncluded()
+            && !LiquidGlassNavigationBar.OFFICIAL_CHOSEN
             && Settings.LIQUID_GLASS_UI_SNACKBAR.get() && !Settings.HIDE_SNACKBAR.get()
             && !Settings.CUSTOM_SNACKBAR_THEME.get();
 
