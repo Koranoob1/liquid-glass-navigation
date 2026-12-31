@@ -38,6 +38,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.shared.ui.glass.LiquidGlassBar;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
@@ -66,8 +67,14 @@ public final class LiquidGlassNavigationBar {
         return false;
     }
 
-    static boolean isActive() {
-        return isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
+    /**
+     * V12.70: if the liquid glass of Morphe was chosen when the app started. None of ours is drawn then, so there are
+     * never two kinds of liquid glass at once. Read once, as the glass of Morphe also changes with a restart.
+     */
+    static final boolean OFFICIAL_CHOSEN = LiquidGlassSettings.isLiquidGlassChosen();
+
+    public static boolean isActive() {
+        return !OFFICIAL_CHOSEN && isPatchIncluded() && Settings.LIQUID_GLASS_ENABLED.get();
     }
 
     /** Blur, refraction, opacity and reflection in percent. */

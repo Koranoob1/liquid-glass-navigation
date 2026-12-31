@@ -34,8 +34,11 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
+    /** V12.70: not while the liquid glass of Morphe is chosen. */
+    public static boolean isOn() { return isPatchIncluded() && !LiquidGlassNavigationBar.OFFICIAL_CHOSEN; }
+
     public static void styleShorts(View view, View icon) {
-        if (!isPatchIncluded() || view == null || !(icon instanceof ImageView)) return;
+        if (!isOn() || view == null || !(icon instanceof ImageView)) return;
         install(view, icon, true, true, null);
         if (view.getBackground() instanceof ButtonBackground background) {
             background.surface.refreshShortsLayout();
@@ -2089,7 +2092,7 @@ public final class LiquidGlassButtons {
     }
 
     private static void install(View view, View icon, boolean shorts, boolean dark, String desc) {
-        if (!isPatchIncluded() || view == null) return;
+        if (!isOn() || view == null) return;
         try {
             Drawable original = view.getBackground();
             if (original instanceof ButtonBackground current) {

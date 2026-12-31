@@ -21,9 +21,12 @@ import app.morphe.extension.shared.ui.glass.LiquidGlassLook;
 public final class LiquidGlassMenuStyle {
     public static boolean isPatchIncluded(){return false;}
 
+    /** V12.70: not while the liquid glass of Morphe is chosen. */
+    static boolean isOn(){return isPatchIncluded()&&!GlassMenusPatch.isLiquidGlassChosen();}
+
     /** Connection: what draws the glass of the menus, or null for the official glass. */
     static GlassMenusPatch.BackdropRenderer renderer(){
-        return isPatchIncluded()&&Build.VERSION.SDK_INT>=33?new LiquidGlassMenuBackdrop():null;
+        return isOn()&&Build.VERSION.SDK_INT>=33?new LiquidGlassMenuBackdrop():null;
     }
 
     static boolean isPowerAllowed(){

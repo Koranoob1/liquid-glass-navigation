@@ -64,7 +64,7 @@ import app.morphe.extension.youtube.videoplayer.PlayerTopButtons;
  */
 public final class LiquidGlassPlayer {
     public static final boolean ENABLED = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-            && isPatchIncluded() && Settings.LIQUID_GLASS_PLAYER_VIDEO.get();
+            && isPatchIncluded() && !LiquidGlassNavigationBar.OFFICIAL_CHOSEN && Settings.LIQUID_GLASS_PLAYER_VIDEO.get();
 
     private static final String LENS = LiquidGlassLook.SHADER + """
         uniform shader video;

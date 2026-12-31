@@ -16,6 +16,7 @@ PLAYER = "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/
 SPOOF = "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/spoof/MicroGStreamSpoofingPatch.java"
 SPOOF_PATCH = "patches/src/main/kotlin/app/morphe/patches/shared/misc/spoof/MicroGStreamSpoofingPatch.kt"
 ARRAYS = "patches/src/main/resources/addresources/values/youtube/arrays.xml"
+LIST = "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/CustomDialogListPreference.java"
 BUILD = "patches/build.gradle.kts"
 EDITS = [
     # V12.50: the glass of the player buttons is our own (LiquidGlassPlayerButtons). The official class only hands over
@@ -109,7 +110,7 @@ EDITS = [
 """, """    public static boolean disableAutoHidingNavigationBar() {
         return true;
 """, "disableAutoHidingNavigationBar"),
-    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerIcons.java", "    public static String shorts(String baseName, String appName) {\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }", "    public static String shorts(String baseName, String appName) {\n        // Shared by both the original constructor wrappers and the attribute-based\n        // wrappers introduced in Morphe v2.6.0-dev.8.\n        if (app.morphe.extension.youtube.patches.LiquidGlassButtons.isPatchIncluded()) {\n            String heart = null;\n            if (baseName.equals(\"morphe_shorts_like\")) heart = \"morphe_shorts_heart\";\n            else if (baseName.equals(\"morphe_shorts_like_fill\")) heart = \"morphe_shorts_heart_fill\";\n            if (heart != null) {\n                String candidate = shorts(SHORTS_STYLE, heart, heart);\n                if (exists(candidate)) return candidate;\n                if (exists(heart + \"_fluent\")) return heart + \"_fluent\";\n                if (exists(heart)) return heart;\n            }\n        }\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }"),
+    ("extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/PlayerIcons.java", "    public static String shorts(String baseName, String appName) {\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }", "    public static String shorts(String baseName, String appName) {\n        // Shared by both the original constructor wrappers and the attribute-based\n        // wrappers introduced in Morphe v2.6.0-dev.8.\n        if (app.morphe.extension.youtube.patches.LiquidGlassButtons.isOn()) {\n            String heart = null;\n            if (baseName.equals(\"morphe_shorts_like\")) heart = \"morphe_shorts_heart\";\n            else if (baseName.equals(\"morphe_shorts_like_fill\")) heart = \"morphe_shorts_heart_fill\";\n            if (heart != null) {\n                String candidate = shorts(SHORTS_STYLE, heart, heart);\n                if (exists(candidate)) return candidate;\n                if (exists(heart + \"_fluent\")) return heart + \"_fluent\";\n                if (exists(heart)) return heart;\n            }\n        }\n        return shorts(SHORTS_STYLE, baseName, appName);\n    }"),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/ShortsActionButtonsPatch.java", """    public static void onShortsViewCreated(View view) {
 """, """    public static void onShortsViewCreated(View view) {
         LiquidGlassShorts.onShortsViewCreated(view);
@@ -127,8 +128,36 @@ EDITS = [
     ("extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/about/MorpheAboutPreference.java", "        if (currentVersion != null) {\n            if (appPatchesVersion.equalsIgnoreCase(currentVersion)) {", "        Integer comparison = AboutRoutes.compareBundleVersions(currentVersion, appPatchesVersion);\n        if (comparison != null) {\n            if (comparison <= 0) {"),
     # V12.54: LiquidGlassMenuBackdrop draws the glass of the menus as their renderer, in place of the one of the
     # official "Liquid glass" patch. LiquidGlassMenuTint draws their color and rim.
-    (MENU, "    static volatile BackdropRenderer backdropRenderer;", "    static volatile BackdropRenderer backdropRenderer = LiquidGlassMenuStyle.renderer();"),
-    (MENU, "    public static void setBackdropRenderer(BackdropRenderer renderer) {\n", "    public static void setBackdropRenderer(BackdropRenderer renderer) {\n        if (LiquidGlassMenuStyle.isPatchIncluded()) return;\n"),
+    (MENU, "    @Nullable\n    static volatile BackdropRenderer backdropRenderer;", """    /**
+     * If the liquid glass of the "Liquid glass" patch was chosen when the app started. Then nothing of ours is drawn.
+     */
+    private static final boolean LIQUID_GLASS_CHOSEN = GlassStyle.getCurrent() == GlassStyle.LIQUID;
+
+    static boolean isLiquidGlassChosen() {
+        return LIQUID_GLASS_CHOSEN;
+    }
+
+    @Nullable
+    static volatile BackdropRenderer backdropRenderer = LiquidGlassMenuStyle.renderer();""", "import app.morphe.extension.shared.ui.glass.GlassStyle;"),
+    # Until v2.9.0-dev.6 the setting is not in the shared code, so its patch tells when the app is opened.
+    (MENU, "    @Nullable\n    static volatile BackdropRenderer backdropRenderer;", """    private static volatile boolean liquidGlassChosen;
+
+    static boolean isLiquidGlassChosen() {
+        return liquidGlassChosen;
+    }
+
+    public static void setLiquidGlassChosen(boolean chosen) {
+        liquidGlassChosen = chosen;
+        // Until then it is ours, which needs the same Android version.
+        if (chosen) backdropRenderer = null;
+    }
+
+    @Nullable
+    static volatile BackdropRenderer backdropRenderer = LiquidGlassMenuStyle.renderer();""", "!import app.morphe.extension.shared.ui.glass.GlassStyle;"),
+    (OFFICIAL.replace("LiquidGlassSettings", "LiquidGlassMenus"), "    public static void initialize() {\n", """    public static void initialize() {
+        GlassMenusPatch.setLiquidGlassChosen(LiquidGlassSettings.isLiquidGlassChosen());
+""", "return LiquidGlassSettings.isMenusActive();"),
+    (MENU, "    public static void setBackdropRenderer(BackdropRenderer renderer) {\n", "    public static void setBackdropRenderer(BackdropRenderer renderer) {\n        if (LiquidGlassMenuStyle.isOn()) return;\n"),
     (MENU, "            tint = new GlassDrawable(corners == CORNERS_NONE ? 0 : cornerRadiusOf(originalBackground));", "            tint = new GlassDrawable(corners == CORNERS_NONE ? 0 : LiquidGlassMenuTint.radius(cornerRadiusOf(originalBackground)));"),
     (MENU, "                final float radius = fillOutline.getRadius();", "                final float radius = LiquidGlassMenuTint.radius(fillOutline.getRadius());"),
     (MENU, "            if (drawnByRenderer) return;\n", "            if (LiquidGlassMenuTint.draw(canvas, this, fillPath, rimPath, fill.getAlpha())) return;\n            if (drawnByRenderer) return;\n"),
@@ -207,7 +236,13 @@ EDITS = [
         row.setKey("morphe_liquid_glass_screen");
         row.setPersistent(false);
         row.setTitle(ko ? "리퀴드 글래스" : "Liquid Glass");
-        row.setSummary(ko ? "프리셋, 굴절, 투명도 및 절전 설정" : "Presets, refraction, tint and power saving");
+        // V12.70: only one of the two kinds of liquid glass can be used.
+        final boolean official = app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings.isLiquidGlassChosen();
+        row.setEnabled(!official);
+        row.setSummary(official
+                ? (ko ? "모르페 공식 리퀴드 글래스를 사용 중이라 쓸 수 없습니다. 공식 리퀴드 글래스를 끄면(글래스 스타일을 '프로스티드'로) 다시 쓸 수 있습니다"
+                : "Not available while the official Liquid glass of Morphe is on. Turn it off (glass style 'Frosted') to use this one")
+                : (ko ? "프리셋, 굴절, 투명도 및 절전 설정" : "Presets, refraction, tint and power saving"));
         row.setOnPreferenceClickListener(p -> {
             LiquidGlassSettingsDialog.show(context, ko);
             return true;
@@ -220,20 +255,40 @@ EDITS = [
     (FRAGMENT, "            preferenceScreen = getPreferenceScreen();", """            preferenceScreen = getPreferenceScreen();
             addLiquidGlassPreference();""", '!            PreferenceScreen preferenceScreen = getPreferenceScreen();'),
     (FRAGMENT, "            PreferenceScreen preferenceScreen = getPreferenceScreen();\n", "            PreferenceScreen preferenceScreen = getPreferenceScreen();\n            addLiquidGlassPreference();\n", "            PreferenceScreen preferenceScreen = getPreferenceScreen();"),
-    # The official "Liquid glass" patch (v2.8.0-dev.3) and ours draw the same bar. If both are
-    # included, ours draws it and the official one keeps the miniplayer and the thumbnail badges.
+    # V12.70: while the liquid glass of the official "Liquid glass" patch is chosen, nothing of ours is drawn. What was
+    # chosen when the app started counts for ours, so until the restart the official one does not draw the same bar.
+    (OFFICIAL, "    public static boolean isNavbarActive() {\n", """    /**
+     * @return If this liquid glass is turned on, so that the one of LiquidGlassNavigationBar is not used.
+     */
+    public static boolean isLiquidGlassChosen() {
+        return isPatchIncluded() && enabled;
+    }
+
+    public static boolean isNavbarActive() {
+""", "enabled && applyNavbar"),
+    (OFFICIAL, """    /**
+     * @return If the detached search button is shown.
+     */
+""", """    /**
+     * @return If this liquid glass is turned on, so that the one of LiquidGlassNavigationBar is not used.
+     */
+    public static boolean isLiquidGlassChosen() {
+        return LiquidGlass.isActive();
+    }
+
+    /**
+     * @return If the detached search button is shown.
+     */
+""", "return LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get()"),
     (OFFICIAL, "        return isPatchIncluded() && enabled && applyNavbar;", """        return isPatchIncluded() && enabled && applyNavbar
-                && !(app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isPatchIncluded()
-                && Settings.LIQUID_GLASS_ENABLED.get());""", "enabled && applyNavbar"),
+                && !app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isActive();""", "enabled && applyNavbar"),
     # Since v2.9.0-dev.2 it reads its settings directly.
     (OFFICIAL, "        return isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR);", """        return isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)
-                && !(app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isPatchIncluded()
-                && Settings.LIQUID_GLASS_ENABLED.get());""", "isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)"),
+                && !app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isActive();""", "isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)"),
     # Since v2.9.0-dev.7 the bar asks ours first (below), and only the search button next to the bar is decided there.
     (OFFICIAL, "        return LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get();",
      """        return LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get()
-                && !(app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isPatchIncluded()
-                && Settings.LIQUID_GLASS_ENABLED.get());""", "LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get()"),
+                && !app.morphe.extension.youtube.patches.LiquidGlassNavigationBar.isActive();""", "LiquidGlass.isActive() && Settings.LIQUID_GLASS_DETACHED_SEARCH.get()"),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));
@@ -400,6 +455,30 @@ EDITS = [
         <item>DISABLED</item>
         <item>LOCAL</item>
 """),
+    # V12.70: the list of the kinds of spoofing says why there is none with the API.
+    (LIST, "        // Add a listener to clear when the dialog is closed in any way.\n", """        onDialogCreated(dialog);
+
+        // Add a listener to clear when the dialog is closed in any way.
+"""),
+    (LIST, """    @Override
+    protected void showDialog(Bundle state) {
+""", """    /**
+     * The dialog was made and is not shown yet.
+     */
+    protected void onDialogCreated(Dialog dialog) {
+    }
+
+    @Override
+    protected void showDialog(Bundle state) {
+"""),
+    (LIST.replace("shared/library", "shared-youtube/library").replace("CustomDialogList", "MicroGStreamSpoofing"), """    public MicroGStreamSpoofingPreference(Context context, AttributeSet attrs) {
+""", """    @Override
+    protected void onDialogCreated(android.app.Dialog dialog) {
+        LiquidGlassApiNote.addTo(getContext(), dialog);
+    }
+
+    public MicroGStreamSpoofingPreference(Context context, AttributeSet attrs) {
+"""),
     # V12.68: this bundle is for YouTube only, as the user asked. The patches of YouTube Music and Reddit stay in the source,
     # so its archive is complete, but are not compiled or put into the bundle. The patches of YouTube do not use them.
     (BUILD, """    compilerOptions {
@@ -420,6 +499,7 @@ EDITS = [
 """),
 ]
 ADDITIONS = {
+    "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/preference/LiquidGlassApiNote.java": "LiquidGlassApiNote.java",
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassBar.java": "LiquidGlassBar.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassNavigationBar.java": "LiquidGlassNavigationBar.java",
     "extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassPlayer.java": "LiquidGlassPlayer.java",

@@ -9,6 +9,13 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.70] (2026-12-31)
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While the official Liquid glass of Morphe is on (glass style "Liquid"), all glass of Liquid Glass UI is off and its settings are locked, so the two are never mixed. Choose another glass style and restart to use it again
+* **YouTube - MicroG support:** The list of "Morphe MicroG stream spoofing" says why there is no API spoofing in this bundle
+
 ## [V12.69] (2026-12-31)
 
 ### ✨ New Features
