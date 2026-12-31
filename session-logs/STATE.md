@@ -1,15 +1,15 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-31 19:13 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
+마지막 갱신: 2026-12-31 19:23 KST. 스냅샷이므로 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장부터 따른다. 옛 기록은 [STATE-ARCHIVE.md](STATE-ARCHIVE.md)에 있으며 지금 상태가 아니다.
 
 ## 지금 상태 (새 세션은 여기부터)
 
 | 채널 | 버전 | 소스 | 공식 | Actions |
 |---|---|---|---|---|
-| Stable (main) | 3.0.301 | 2f08486 (V12.59.1) | v2.8.0 | #301 |
-| Prerelease (dev) | 3.0.300-dev.1 | 9a437fb (V12.66) | v2.9.0-dev.7 | #300 |
+| Stable (main) | 3.0.302 | d5d5616 (V12.59.1+V12.67) | v2.8.0 | #302 |
+| Prerelease (dev) | 3.0.303-dev.1 | 5b1409a (V12.67) | v2.9.0-dev.7 | #303 |
 
-- **V12.67(모르페 토큰 API 제거, 사용자 승인): main d5d5616(#302)·dev 5b1409a(#303) 빌드 확인 중.** Music은 "Spoof video streams"로 재생, 실기기 미검증. 사용자 기기는 YouTube 21.50(실험)으로 추정.
+- V12.67(모르페 토큰 API 제거): Stable·dev 배포됨. **V12.68(유튜브 전용 번들, "레딧 뮤직 빼줘"): 작업 브랜치에만, 두 공식 버전 빌드 통과, main·dev 승인 대기.** 사용자는 유튜브만 원함. 기기는 YouTube 21.50(실험)으로 추정.
 - **Stable 기준(사용자 결정 2026-12-27): dev에 모아 두고, 마지막 변경 뒤 3일 동안 버그가 없으면 한꺼번에 올림. 핫픽스만 예외로 그 수정만 바로 Stable에. 둘 다 올리기 전에 물음(CLAUDE.md 0장).** V12.47~V12.59.1과 문서는 12-31 Stable에 들어감. 공식 새 정식판은 이와 별개로 자동으로 Stable에 들어감.
 - **V12.47(영상 밖 Shorts 버튼이 영상 색으로 칠해지던 것) Prerelease 3.0.275-dev.1, 정사각형 쇼츠 실기기 성공(2026-12-26 스크린샷 실측: 영상 밖 리믹스 28, 경계의 공유는 위만 영상 색).** 남은 확인: 버튼이 영상과 전혀 안 겹치는 가로 영상에서 이전 쇼츠 색이 안 남는지.
 - Manager에 보이는 우리 패치는 `Liquid Glass UI` 하나(V12.27에서 통합). 공식 `Liquid glass`는 다른 패치이며 dev.5부터 Manager 기본 선택.
@@ -45,6 +45,6 @@
 
 ## 필수 보존 사항
 
-V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, Shorts 하트/38dp 목표 및 Litho 보정, 하나로 통합된 기본 선택 패치 `Liquid Glass UI`, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자가 승인한 Shorts 영상 원 버튼과 플레이어 버튼 유리의 PixelCopy, CLAUDE.md 5장 조건).
+V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, Shorts 하트/38dp 목표 및 Litho 보정, 하나로 통합된 기본 선택 패치 `Liquid Glass UI`, 유튜브용 공식 패치 전체, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자가 승인한 Shorts 영상 원 버튼과 플레이어 버튼 유리의 PixelCopy, CLAUDE.md 5장 조건).
 
 자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 이 폴더의 날짜별 파일(2026-12-10부터, 최신 날짜 우선), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
