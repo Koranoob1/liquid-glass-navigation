@@ -1,11 +1,11 @@
 {
-  "version": "3.0.309-dev.1",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.309-dev.1/patches-3.0.309-dev.1.mpp",
-  "created_at": "2026-12-31T13:21:25+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass miniplayer setting no longer says that it needs the grayed out \"Enable glass navigation bar\". It needs the miniplayer type Minimal or Minimal 2\n* **YouTube - Liquid Glass UI:** The official switches for the round ends and the edge of the navigation bar say why they are grayed out while Liquid Glass UI is on: it is always round and draws its own edge\n* **YouTube - Liquid Glass UI:** The official glass opacity says that it is for the glass miniplayer, as Liquid Glass UI has its own opacity for the navigation bar\n\n---\n\nUnofficial Liquid Glass Navigation build from 5b387a8a0e575b7c6578a91117985495dd838db0; upstream v2.9.0-dev.8 (8c47eeaa8c156f116d70b2cad0bfe56f8e4061c5). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.310-dev.1",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.310-dev.1/patches-3.0.310-dev.1.mpp",
+  "created_at": "2027-01-01T12:16:27+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass UI:** The glass circles behind the Shorts buttons can be turned off. No setting removed them before: \"Shorts video glass\" only changes them to plain circles. The new switch \"Shorts button glass\" is in Navigation bar > Liquid Glass\n\n### \u2728 New Features\n\n* **YouTube - Liquid Glass UI:** While scrolling, the navigation bar can shrink to a small glass circle at the left with the icon of the open tab. Tap it or scroll up to open the bar again. Choose between the circle, shrinking away and sliding out in Navigation bar > Liquid Glass\n\n---\n\nUnofficial Liquid Glass Navigation build from 507eade6634b83604f9c55efb5d07ddab67e29bc; upstream v2.9.0-dev.8 (8c47eeaa8c156f116d70b2cad0bfe56f8e4061c5). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.9.0-dev.8",
   "upstream_commit": "8c47eeaa8c156f116d70b2cad0bfe56f8e4061c5",
-  "source_commit": "5b387a8a0e575b7c6578a91117985495dd838db0"
+  "source_commit": "507eade6634b83604f9c55efb5d07ddab67e29bc"
 }

@@ -2,6 +2,19 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.310-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.310-dev.1) (2027-01-01)
+
+<!-- liquid-glass: V12.75 V12.74 -->
+<!-- upstream: v2.9.0-dev.8 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass circles behind the Shorts buttons can be turned off. No setting removed them before: "Shorts video glass" only changes them to plain circles. The new switch "Shorts button glass" is in Navigation bar > Liquid Glass
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass UI:** While scrolling, the navigation bar can shrink to a small glass circle at the left with the icon of the open tab. Tap it or scroll up to open the bar again. Choose between the circle, shrinking away and sliding out in Navigation bar > Liquid Glass
+
 ## [3.0.309-dev.1](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.309-dev.1) (2026-12-31)
 
 <!-- liquid-glass: V12.73 -->
