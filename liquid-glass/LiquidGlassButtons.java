@@ -37,8 +37,16 @@ public final class LiquidGlassButtons {
     /** V12.70: not while the liquid glass of Morphe is chosen. */
     public static boolean isOn() { return isPatchIncluded() && !LiquidGlassNavigationBar.OFFICIAL_CHOSEN; }
 
+    /**
+     * V12.75: the circles have a switch of their own. The heart only needs {@link #isOn()}: it is an icon and no glass,
+     * and the icons can be asked for before the settings can be read.
+     */
+    static boolean hasCircles() {
+        return isOn() && app.morphe.extension.youtube.settings.Settings.LIQUID_GLASS_SHORTS_BUTTONS.get();
+    }
+
     public static void styleShorts(View view, View icon) {
-        if (!isOn() || view == null || !(icon instanceof ImageView)) return;
+        if (!hasCircles() || view == null || !(icon instanceof ImageView)) return;
         install(view, icon, true, true, null);
         if (view.getBackground() instanceof ButtonBackground background) {
             background.surface.refreshShortsLayout();
@@ -2092,7 +2100,7 @@ public final class LiquidGlassButtons {
     }
 
     private static void install(View view, View icon, boolean shorts, boolean dark, String desc) {
-        if (!isOn() || view == null) return;
+        if (!hasCircles() || view == null) return;
         try {
             Drawable original = view.getBackground();
             if (original instanceof ButtonBackground current) {

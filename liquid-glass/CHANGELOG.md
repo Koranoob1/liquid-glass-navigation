@@ -9,6 +9,12 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.75] (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass UI:** The glass circles behind the Shorts buttons can be turned off. No setting removed them before: "Shorts video glass" only changes them to plain circles. The new switch "Shorts button glass" is in Navigation bar > Liquid Glass
+
 ## [V12.74] (2027-01-01)
 
 ### ✨ New Features

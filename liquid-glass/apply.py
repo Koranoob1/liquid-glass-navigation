@@ -326,6 +326,7 @@ EDITS = [
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true);
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE_CIRCLE = new BooleanSetting("morphe_liquid_glass_minimize_circle", FALSE, true);
+    public static final BooleanSetting LIQUID_GLASS_SHORTS_BUTTONS = new BooleanSetting("morphe_liquid_glass_shorts_buttons", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_SHORTS_VIDEO = new BooleanSetting("morphe_liquid_glass_shorts_video", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_PLAYER_VIDEO = new BooleanSetting("morphe_liquid_glass_player_video", TRUE, true);
     public static final BooleanSetting LIQUID_GLASS_UI_SNACKBAR = new BooleanSetting("morphe_liquid_glass_ui_snackbar", TRUE, true);
