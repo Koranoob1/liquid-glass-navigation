@@ -44,7 +44,7 @@ final class LiquidGlassSettingsDialog {
     private final TextView[] choices = new TextView[4];
     private final SeekBar[] bars = new SeekBar[4];
     private final TextView[] numbers = new TextView[4];
-    private Switch enabled, power, touch, haptic, shortsVideo, playerVideo, snackbar, menus;
+    private Switch enabled, power, touch, haptic, shortsButtons, shortsVideo, playerVideo, snackbar, menus;
     private LinearLayout controls;
     private TextView presetSummary, valuesSummary;
     private LiquidGlassBarPreview preview;
@@ -127,7 +127,7 @@ final class LiquidGlassSettingsDialog {
         s.setThumbTintList(new ColorStateList(states,new int[]{accentInk,secondary}));
         s.setTrackTintList(new ColorStateList(states,new int[]{accent,stroke}));
         row.addView(s,new LinearLayout.LayoutParams(-2,-2));
-        row.setOnClickListener(v->s.toggle());
+        row.setOnClickListener(v->{if(s.isEnabled())s.toggle();});
         add(parent,row,-2,0); return s;
     }
     private void open() {
@@ -235,8 +235,11 @@ final class LiquidGlassSettingsDialog {
         View hapticDivider=new View(context); hapticDivider.setBackgroundColor(stroke); add(performance,hapticDivider,1,8);
         haptic=toggle(performance,tr("드래그 햅틱","Drag haptics"),tr("다른 탭에 닿을 때 가볍게 진동","Light tick when crossing a tab"),Settings.LIQUID_GLASS_HAPTIC.get());
         View videoDivider=new View(context); videoDivider.setBackgroundColor(stroke); add(performance,videoDivider,1,8);
+        // V12.75: without it there are no circles at all. The next one only changes what is seen in them.
+        shortsButtons=toggle(performance,tr("Shorts 버튼 유리","Shorts button glass"),tr("Shorts 버튼 뒤의 유리 원. 끄면 원이 사라지고 아이콘만 남음","The glass circles behind the Shorts buttons. Off leaves only the icons"),Settings.LIQUID_GLASS_SHORTS_BUTTONS.get());
+        View shortsDivider=new View(context); shortsDivider.setBackgroundColor(stroke); add(performance,shortsDivider,1,8);
         // V12.14.1: independent of the bar's Liquid Glass switch; used by the Liquid Glass buttons patch.
-        shortsVideo=toggle(performance,tr("Shorts 영상 유리","Shorts video glass"),tr("Shorts 버튼 원에 영상 굴절 (초당 10회 영상 복사, 배터리 사용 증가)","Refract the video in Shorts button circles (copies the video 10 times a second, uses more battery)"),Settings.LIQUID_GLASS_SHORTS_VIDEO.get());
+        shortsVideo=toggle(performance,tr("Shorts 영상 유리","Shorts video glass"),tr("Shorts 버튼 원에 영상 굴절 (초당 10회 영상 복사, 배터리 사용 증가). 끄면 단순한 원","Refract the video in Shorts button circles (copies the video 10 times a second, uses more battery). Off shows plain circles"),Settings.LIQUID_GLASS_SHORTS_VIDEO.get());
         View playerDivider=new View(context); playerDivider.setBackgroundColor(stroke); add(performance,playerDivider,1,8);
         playerVideo=toggle(performance,tr("플레이어 버튼 유리","Player button glass"),tr("영상과 함께 움직이는 유리 (버튼이 보일 때만 영상 프레임마다 복사)","Glass that moves with the video (copies each frame of the video, only while the buttons show)"),Settings.LIQUID_GLASS_PLAYER_VIDEO.get());
         View snackbarDivider=new View(context); snackbarDivider.setBackgroundColor(stroke); add(performance,snackbarDivider,1,8);
@@ -245,6 +248,7 @@ final class LiquidGlassSettingsDialog {
         menus=toggle(performance,tr("메뉴 유리","Menu glass"),tr("아래에서 올라오는 메뉴와 팝업을 유리로 표시","Show menus and popups as glass"),SharedYouTubeSettings.LIQUID_GLASS_UI_MENUS.get());
         add(root,text(tr("저장 후 앱을 재시작하면 적용됩니다.","Changes apply after restarting YouTube."),12,secondary,false),-2,12);
         enabled.setOnCheckedChangeListener((b,on)->refresh());
+        shortsButtons.setOnCheckedChangeListener((b,on)->refresh());
         refresh();
 
         ScrollView scroll=new ScrollView(context){
@@ -263,7 +267,7 @@ final class LiquidGlassSettingsDialog {
         CustomDialog dialog=builder.addContent(scroll,new LinearLayout.LayoutParams(-1,-2))
                 .setNeutralButton(tr("초기화","Reset"),()->{
                     System.arraycopy(PRESETS[0],0,custom,0,4); selected=0; quality=1;
-                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); scrolling=1; shortsVideo.setChecked(true); playerVideo.setChecked(true); snackbar.setChecked(true); menus.setChecked(true); refresh();
+                    enabled.setChecked(true); power.setChecked(true); touch.setChecked(true); haptic.setChecked(false); scrolling=1; shortsButtons.setChecked(true); shortsVideo.setChecked(true); playerVideo.setChecked(true); snackbar.setChecked(true); menus.setChecked(true); refresh();
                 }).keepOpenOnNeutralClick()
                 .setCancelButton()
                 .setOkButton(tr("저장","Save"),this::save)
@@ -312,7 +316,7 @@ final class LiquidGlassSettingsDialog {
             new String[]{"The default: clear, with readable icons","The page shows through, with strongly bent edges","Blurs the text behind, for the most readable icons","Tune all four optical controls"};
         presetSummary.setText(descriptions[selected]);
         controls.setVisibility(active&&selected==3?View.VISIBLE:View.GONE);
-        power.setEnabled(active); touch.setEnabled(active);
+        power.setEnabled(active); touch.setEnabled(active); shortsVideo.setEnabled(shortsButtons.isChecked());
         for(int i=0;i<4;i++){
             bars[i].setProgress(custom[i]); numbers[i].setText(custom[i]+"%");
         }
@@ -328,6 +332,7 @@ final class LiquidGlassSettingsDialog {
                 || Settings.LIQUID_GLASS_HAPTIC.get()!=haptic.isChecked()
                 || Settings.LIQUID_GLASS_MINIMIZE.get()!=(scrolling!=2)
                 || Settings.LIQUID_GLASS_MINIMIZE_CIRCLE.get()!=(scrolling==0)
+                || Settings.LIQUID_GLASS_SHORTS_BUTTONS.get()!=shortsButtons.isChecked()
                 || Settings.LIQUID_GLASS_SHORTS_VIDEO.get()!=shortsVideo.isChecked()
                 || Settings.LIQUID_GLASS_PLAYER_VIDEO.get()!=playerVideo.isChecked()
                 || Settings.LIQUID_GLASS_UI_SNACKBAR.get()!=snackbar.isChecked()
@@ -343,6 +348,7 @@ final class LiquidGlassSettingsDialog {
         Settings.LIQUID_GLASS_HAPTIC.save(haptic.isChecked());
         Settings.LIQUID_GLASS_MINIMIZE.save(scrolling!=2);
         Settings.LIQUID_GLASS_MINIMIZE_CIRCLE.save(scrolling==0);
+        Settings.LIQUID_GLASS_SHORTS_BUTTONS.save(shortsButtons.isChecked());
         Settings.LIQUID_GLASS_SHORTS_VIDEO.save(shortsVideo.isChecked());
         Settings.LIQUID_GLASS_PLAYER_VIDEO.save(playerVideo.isChecked());
         Settings.LIQUID_GLASS_UI_SNACKBAR.save(snackbar.isChecked());
